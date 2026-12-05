@@ -29,7 +29,7 @@ export const TOKENS = [
  * Rollen: één kleur voor één ding, los van de familie (in de ene DAW is demp oranje, in de
  * andere blauw of geel). Zonder waarde volgt een rol zijn familie, zoals in OhMyDAW Dark.
  */
-export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header", "button"] as const;
+export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header", "button", "lanes", "cap"] as const;
 export type BaseName = (typeof TOKENS)[number];
 export type RoleName = (typeof ROLES)[number];
 export type TokenName = BaseName | RoleName;
@@ -344,6 +344,8 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   out["--edit-cursor"] = tk.cursor ?? slot("blue80");
   out["--sel-range"] = tk.selRange ?? slot("blue74");
   out["--trk-hd"] = tk.header ?? slot("bg22");
+  // De banen van de tijdlijn, los van de lichtheidsschaal (Pro Tools en Studio One: een lichte tijdlijn in een donker thema).
+  out["--lanes"] = tk.lanes ?? slot("bg15");
   // Rasterlijnen: zonder rol een laagje licht (donker) over de tijdlijn, zoals altijd.
   out["--grid-bar"] = tk.gridBar ?? "color-mix(in srgb, var(--ovl) 15%, transparent)";
   out["--grid-group"] = tk.gridBar ? mix(tk.gridBar, tk.ink, 0.25) : "color-mix(in srgb, var(--ovl) 22%, transparent)";
@@ -362,7 +364,11 @@ export function themeCss(t: Theme): string {
   const btn = tk.button
     ? `.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b:not(.on){background:linear-gradient(180deg,var(--btn-hi),var(--btn-lo));color:var(--btn-ink)}.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b.rec:not(.on){color:var(--rec-lo)}`
     : "";
-  return `:root{color-scheme:${t.mode};${vars}}html:not([data-accent]){${acc}}${btn}`;
+  // Een eigen fader-kap (rol `cap`): een vlak verloop in die kleur met een donkere middenstreep, zoals de meeste DAW's.
+  const cap = tk.cap
+    ? `html .studio .mfader.v .knob{background:linear-gradient(180deg,${mix(tk.cap, WHITE, 0.25)},${tk.cap} 45%,${mix(tk.cap, BLACK, 0.18)})}html .studio .mfader:not(.v) .knob{background:linear-gradient(90deg,${mix(tk.cap, WHITE, 0.25)},${tk.cap} 45%,${mix(tk.cap, BLACK, 0.18)})}html .studio .mfader .knob::after{background:${mix(tk.cap, BLACK, 0.6)}}html .studio .mfader .knob::before{opacity:.35}`
+    : "";
+  return `:root{color-scheme:${t.mode};${vars}}html:not([data-accent]){${acc}}${btn}${cap}`;
 }
 
 /** Wat bij een slot hoort, voor de editor: welke ankers erop werken. */

@@ -2,17 +2,22 @@
 // worden, hoe de piano roll de aanslag toont, hoe ruim de spoorkoppen zijn en welke vorm de
 // knoppen hebben. Hoort bij de indeling (Layout.look), dus bij een workspace. Zonder React.
 
-export const CLIP_LOOKS = ["fill", "bar", "outline"] as const;
+export const CLIP_LOOKS = ["fill", "solid", "bright", "pastel", "bar", "outline"] as const;
 export const VELOCITY_LOOKS = ["shade", "bar"] as const;
 export const DENSITIES = ["compact", "normal", "roomy"] as const;
 export const BUTTON_SHAPES = ["square", "round", "pill"] as const;
 export const PLAYHEADS = ["line", "thick", "head"] as const;
 export const SCROLLS = ["page", "center"] as const;
 export const SELECTIONS = ["tint", "strong"] as const;
-export const NAMES = ["plain", "color"] as const;
+export const NAMES = ["plain", "color", "plates", "header"] as const;
 
 export interface Look {
-  /** fill: de hele clip in de spoorkleur (OhMyDAW, Ableton, Cubase); bar: een donker vlak met een gekleurde naambalk (Logic, FL Studio); outline: donker met een gekleurde rand. */
+  /**
+   * fill: de clip in de spoorkleur gemengd met de tijdlijn, golfvorm zwart (OhMyDAW); solid: de volle spoorkleur, golfvorm
+   * een donkere tint ervan (Ableton, Cubase, Studio One, Bitwig); bright: de volle kleur met een lichte golfvorm en de naam
+   * zonder balk (Logic, REAPER); pastel: een lichte vulling, golfvorm in de donkere spoorkleur, naam in een donker label
+   * (Pro Tools); bar: een donker vlak met een gekleurde naambalk (FL Studio); outline: donker met een gekleurde rand.
+   */
   clips: (typeof CLIP_LOOKS)[number];
   /** De aanslag van een noot: als lichtheid van de noot (OhMyDAW, Ableton), of als balkje in de noot (Cubase). Kleur naar aanslag is een keuze van de piano roll zelf (oogje). */
   velocity: (typeof VELOCITY_LOOKS)[number];
@@ -26,7 +31,7 @@ export interface Look {
   scroll: (typeof SCROLLS)[number];
   /** Een tijdselectie als zachte tint, of als duidelijk licht vlak (Ableton). */
   selection: (typeof SELECTIONS)[number];
-  /** De naam van een spoor in de spoorkop en op de strook: een gewoon veld, of in de spoorkleur met donkere letters (Ableton, Cubase). */
+  /** De spoornaam: een gewoon veld; color: naamveld in de kop en naambordje in de mixer in de spoorkleur (Ableton, Studio One, Bitwig); plates: alleen de naambordjes in de mixer (Logic); header: de hele spoorkop getint met de spoorkleur plus gekleurde naambordjes (Cubase, REAPER, FL Studio). */
   names: (typeof NAMES)[number];
 }
 

@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-05",
+    version: "0.232.0",
+    title: "DAW themes, measured from the real thing",
+    items: [
+      "The DAW themes now take their colors from screenshots of the current versions, measured pixel by pixel instead of guessed. Classic Pro Dark has the light grey timeline of Pro Tools, Studio One its light cool grey arrangement, Cubase its blue grey project area, FL Studio its slate playlist.",
+      "Three new clip looks: Solid (full track color with a dark waveform, like Ableton, Cubase, Studio One and Bitwig), Bright (full color with a light waveform and no title bar, like Logic and REAPER) and Pastel (a light fill with the waveform in a dark track color and the name in a small dark label, like Pro Tools).",
+      "Track names can now color only the mixer name plates, like Logic, or tint the whole track header, like Cubase, REAPER and FL Studio. Themes can also set the fader cap color.",
+    ],
+    media: [{ src: "/devlog/daw-themes-measured.jpg", alt: "OhMyDAW in Classic Pro Dark, Aluminium and Slate Dark: pastel, bright and solid clips" }],
+  },
+  {
+    date: "2026-12-05",
     version: "0.231.0",
     title: "Session button in the toolbar",
     items: [

@@ -91,7 +91,7 @@ body:has(.studio)::after { display: none; }
 .studio .list i { width: 8px; height: 8px; border-radius: 1px; flex: none; }
 
 /* de tijdlijn: kopkolom blijft staan, de rest schuift */
-.studio .edit { flex: 1; min-width: 0; overflow: auto; background: var(--bg15); position: relative; }
+.studio .edit { flex: 1; min-width: 0; overflow: auto; background: var(--lanes, var(--bg15)); position: relative; }
 .studio .lane { display: flex; position: relative; min-width: max-content; overflow: visible; height: auto; }
 .studio .lane > .hd {
   position: sticky; left: 0; z-index: 6; width: var(--hd); flex: none;
@@ -126,7 +126,7 @@ body:has(.studio)::after { display: none; }
 .studio .trk .info .slot { height: 18px; background: var(--bg17); border: 1px solid var(--ln10); border-radius: 3px; padding: 0 6px; line-height: 16px; white-space: nowrap; overflow: hidden; }
 .studio .trk .vol { width: 62px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink2); padding-top: 3px; }
 .studio .trk .vol b { color: var(--ink); font-weight: 600; }
-.studio .trk > .tl { height: 56px; background: var(--bg15); }
+.studio .trk > .tl { height: 56px; background: var(--lanes, var(--bg15)); }
 .studio .tl > .grid { position: absolute; inset: 0; pointer-events: none; }
 .studio .clip { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--shd) 55%, transparent); }
 .studio .clip .cn { position: absolute; left: 0; right: 0; top: 0; height: 12px; padding-left: 4px; font-size: 9.5px; font-weight: 600; line-height: 12px; color: var(--tx7); white-space: nowrap; overflow: hidden; z-index: 1; }

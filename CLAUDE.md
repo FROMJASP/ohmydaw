@@ -285,6 +285,9 @@ nooit een tweede.
   `themeCss` zet de regel erbij), look `names` (spoornaam in de spoorkleur, `--tc`/`--tci` op baan en naambordje), palet-veld
   `deep`; LaneCanvas let op `data-clips` met een MutationObserver. Waarden en bronnen in docs/themes.md onder
   "Herkenbaarheid", beelden met `.qa-out/site/themeshots.mjs`.
+  **Gemeten** (0.232.0, Jasper: "moet nog meer lijken"): kleuren komen uit echte schermafdrukken (`.qa-out/designs/daw-ref/`,
+  bron per bestand in `sources.json`, meten met `sample.mjs`), tabel in docs/themes.md "Ronde 3". Clips `solid`/`bright`/
+  `pastel`, namen `plates`/`header`, rollen `lanes` (banen los van de schaal) en `cap` (fader-kap).
   **Leesbaarheid** (0.226.0): `readable` in `themeVars` stelt elke tekst-token (lichtheid 50+) bij tot 3:1 op elk vlak
   (65+: 4,5:1), LCD-cijfers via `--lcd-1..3`, rode labeltekst via `--rec-text`; ook eigen thema's, de editor meldt het.
   Tekst als familiekleur (rood, groen) op een vlak: maak er een rol van in `readable`, niet de familie zelf. CI:

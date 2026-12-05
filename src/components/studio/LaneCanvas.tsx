@@ -8,6 +8,7 @@
 // voor wat in de buurt van het beeld ligt. Wie sleept tekent zichzelf (zoals vroeger)
 // en meldt dat hier, zodat het canvas hem dan overslaat.
 
+import { CLIP_LOOKS } from "@/lib/look";
 import { onThemeChange, themeColor } from "@/lib/theme";
 import { fadeLine } from "@/lib/fadeShape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -106,8 +107,8 @@ function withAlpha(color: string, a: number): string {
   return `rgba(${r},${g},${b},${a})`;
 }
 const hex = (c: [number, number, number]) => `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(",")})`;
-/** Zoals `color-mix(in srgb, kleur p%, var(--bg15))` in de CSS van de clips (de tijdlijn van het thema). */
-function mix(color: string, p: number, base: [number, number, number] = rgbOf(themeColor("--bg15"))): [number, number, number] {
+/** Zoals `color-mix(in srgb, kleur p%, var(--lanes))` in de CSS van de clips (de banen van het thema). */
+function mix(color: string, p: number, base: [number, number, number] = rgbOf(themeColor("--lanes", themeColor("--bg15")))): [number, number, number] {
   const c = rgbOf(color);
   return [c[0] * p + base[0] * (1 - p), c[1] * p + base[1] * (1 - p), c[2] * p + base[2] * (1 - p)];
 }
@@ -149,14 +150,18 @@ if (typeof window !== "undefined") {
 const askedTransients = new Set<string>();
 
 /**
- * Hoe clips eruitzien (Layout.look.clips, docs/themes.md): `fill` de hele clip in de spoorkleur,
- * `bar` een donker vlak met een gekleurde naambalk en een gekleurde golfvorm, `outline` donker
- * met een gekleurde rand. Gelezen van <html data-clips>, bij elke andere indeling opnieuw.
+ * Hoe clips eruitzien (Layout.look.clips, docs/themes.md, gemeten in schermafdrukken van elke DAW):
+ * `fill` de spoorkleur gemengd met de baan en een zwarte golfvorm; `solid` de volle kleur met een donkere
+ * tint als golfvorm; `bright` de volle kleur met een lichte golfvorm en de naam zonder balk; `pastel` een
+ * lichte vulling met de golfvorm in de donkere spoorkleur en de naam in een donker label; `bar` een donker
+ * vlak met een gekleurde naambalk en een gekleurde golfvorm; `outline` donker met een gekleurde rand.
+ * Gelezen van <html data-clips>, bij elke andere indeling opnieuw.
  */
-let clipLook: "fill" | "bar" | "outline" = "fill";
+type ClipLook = (typeof CLIP_LOOKS)[number];
+let clipLook: ClipLook = "fill";
 function readLook() {
   const v = typeof document === "undefined" ? "" : document.documentElement.dataset.clips;
-  const next = v === "bar" || v === "outline" ? v : "fill";
+  const next: ClipLook = (CLIP_LOOKS as readonly string[]).includes(v ?? "") ? (v as ClipLook) : "fill";
   if (next !== clipLook) {
     clipLook = next;
     redrawSoon();
@@ -168,15 +173,28 @@ if (typeof window !== "undefined") {
   // dan bleven de clips in de oude look tot er toevallig iets anders opnieuw tekende).
   new MutationObserver(readLook).observe(document.documentElement, { attributes: true, attributeFilter: ["data-clips"] });
 }
+const WHITE: [number, number, number] = [255, 255, 255];
+const BLACK: [number, number, number] = [0, 0, 0];
 /** Het vlak van een clip in deze look. */
 function clipFill(color: string, p: number): [number, number, number] {
-  return clipLook === "fill" ? mix(color, p) : mix(color, clipLook === "bar" ? 0.16 : 0.1, rgbOf(themeColor("--bg11")));
+  switch (clipLook) {
+    case "fill": return mix(color, p);
+    case "solid": case "bright": return rgbOf(color);
+    case "pastel": return mix(color, 0.42, WHITE);
+    case "bar": return mix(color, 0.16, rgbOf(themeColor("--bg11")));
+    default: return mix(color, 0.1, rgbOf(themeColor("--bg11")));
+  }
 }
-/** De golfvorm en de slagen: donker op een gekleurd vlak, in de spoorkleur op een donker vlak. */
+const rgba = ([r, g, b]: [number, number, number], a: number) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.min(1, a)})`;
+/** De golfvorm en de slagen: zwart, een donkere tint van de spoorkleur, of licht, wat bij de look hoort. */
 function inkInClip(color: string, alpha: number): string {
-  if (clipLook === "fill") return `rgba(0,0,0,${alpha})`;
-  const [r, g, b] = mix(color, 0.82, [255, 255, 255]);
-  return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.min(1, alpha + 0.2)})`;
+  switch (clipLook) {
+    case "fill": return `rgba(0,0,0,${alpha})`;
+    case "solid": return rgba(mix(color, 0.36, BLACK), alpha + 0.3);
+    case "pastel": return rgba(mix(color, 0.62, BLACK), alpha + 0.35);
+    case "bright": return rgba(mix(color, 0.22, WHITE), alpha + 0.3);
+    default: return rgba(mix(color, 0.82, WHITE), alpha + 0.2);
+  }
 }
 
 /** De kleur van de highlight (`--hl`), één keer gelezen. */
@@ -382,7 +400,8 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
     }
   }
   // Naambalk: geselecteerd donker met de spoorkleur als tekst; bij `outline` geen balk, de naam in de kleur.
-  const bar = clipLook !== "outline";
+  // `bright` (Logic): geen balk, de naam op de kleur; `pastel` (Pro Tools): de naam in een donker label.
+  const bar = clipLook !== "outline" && clipLook !== "bright" && clipLook !== "pastel";
   if (bar) {
     ctx.fillStyle = selected ? themeColor("--bg8") : hex(rgbOf(color));
     ctx.fillRect(x, y + 1, width, 12);
@@ -390,8 +409,16 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
   if (name && width > 12) {
     ctx.font = d.font;
     ctx.textBaseline = "middle";
-    ctx.fillStyle = selected || !bar ? hex(mix(color, 0.75, [255, 255, 255])) : inkOn(color);
-    ctx.fillText(name, Math.max(x, 0) + 5, y + 7.5, Math.max(0, x + width - Math.max(x, 0) - 8));
+    const tx = Math.max(x, 0) + 5;
+    const room = Math.max(0, x + width - Math.max(x, 0) - 8);
+    if (clipLook === "pastel") {
+      const tw = Math.min(room, ctx.measureText(name).width) + 6;
+      ctx.fillStyle = rgba(mix(color, 0.45, BLACK), 0.85);
+      roundRect(ctx, tx - 3, y + 1.5, tw, 12, 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+    } else ctx.fillStyle = selected || clipLook === "outline" ? hex(mix(color, 0.75, WHITE)) : inkOn(color);
+    ctx.fillText(name, tx, y + 7.5, room);
   }
   ctx.restore();
 }

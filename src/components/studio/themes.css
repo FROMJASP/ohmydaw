@@ -56,6 +56,8 @@ html[data-buttons="pill"] .studio .trk .b.solo, html[data-buttons="pill"] .studi
 
 /* Clips (Layout.look.clips): de DOM-clips (MIDI, tijdens slepen, staand bewerken) volgen het canvas (LaneCanvas). */
 html[data-clips="bar"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 16%, var(--bg11)) !important; }
+html:is([data-clips="solid"], [data-clips="bright"]) .studio :is(.clip, .vclip)[style*="--tc"] { background: var(--tc) !important; }
+html[data-clips="pastel"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 42%, var(--bg100)) !important; }
 html[data-clips="outline"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 10%, var(--bg11)) !important; border: 1.5px solid var(--tc); }
 html[data-clips="outline"] .studio .clip[style*="--tc"] .cn { background: transparent !important; color: color-mix(in srgb, var(--tc) 75%, var(--tx100)) !important; }
 html:is([data-clips="bar"], [data-clips="outline"]) .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 82%, var(--bg100)); }
@@ -83,8 +85,11 @@ html[data-selection="strong"] .studio .selr { background: color-mix(in srgb, var
 /* Spoornamen (Layout.look.names): `color` vult het naamveld in de spoorkop en het naambordje van de strook met de
    spoorkleur (Ableton, Cubase). De letters zwart of wit, wat het best leest op die kleur (`--tci`, inkOn). */
 html[data-names="color"] .studio .lane.trk[style*="--tc"] > .hd .name,
-html[data-names="color"] .studio .mixer .plate[style*="--tc"] {
+html:is([data-names="color"], [data-names="plates"], [data-names="header"]) .studio .mixer .plate[style*="--tc"] {
   background: var(--tc); border-color: color-mix(in srgb, var(--tc) 55%, var(--ln0));
   color: var(--tci);
 }
 html[data-names="color"] .studio .lane.trk[style*="--tc"] > .hd .name :is(.st, .vcatag) { background: color-mix(in srgb, var(--shd) 25%, transparent); color: inherit; }
+/* `header`: de hele spoorkop getint met de spoorkleur (Cubase, REAPER, FL Studio), de geselecteerde iets lichter. */
+html[data-names="header"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd { background: color-mix(in srgb, var(--tc) 24%, var(--trk-hd)); --ink3: var(--tx71); }
+html[data-names="header"] .studio .lane.trk.sel[style*="--tc"]:not(.special) > .hd { background: color-mix(in srgb, var(--tc) 30%, var(--seltrk)); }

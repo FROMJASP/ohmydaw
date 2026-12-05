@@ -174,6 +174,71 @@ schermafdrukken van de Edit- en Mix-vensters van Pro Tools 2023 tot 2025 en de b
 "approx.". Voor/na-beelden per thema (Edit en Mix): `.qa-out/designs/themes/voor` en `.../na`, gemaakt met
 `node .qa-out/site/themeshots.mjs` (`E2E_BASE`, `OUT`, `ONLY`).
 
+## Ronde 3: gemeten (5-12-2026, app 0.232.0)
+
+Jasper na 0.228.0: Classic Pro Dark is beter maar "moet nog meer lijken", en hoe bepaal je dit? Vanaf nu zo: recente
+schermafdrukken van de huidige versies (officiële productpagina's, handleidingen, What's New-pdf's van Avid; Sound On
+Sound en Production Expert waar de maker niets plats publiceert), lokaal in `.qa-out/designs/daw-ref/<daw>/` met de bron
+per bestand in `sources.json` (niet in de repo, niet publiceren buiten het bord voor Jasper), en de kleuren **gemeten**
+met `node .qa-out/designs/daw-ref/sample.mjs <beeld> x,y,w,h=naam ...` (mediaan per kanaal en de meest voorkomende kleuren
+in een vak). JPEG's van 1000 px (Cubase, REAPER, Studio One, FL) zijn over een vlak gemiddeld.
+
+### Gemeten waarden
+
+| | Pro Tools 2026 Dark | Logic Pro 11 | Ableton Live 12 | Cubase 14 | REAPER 7 | Studio Pro 8 / Studio One 7 | FL Studio 2025 | Bitwig 6 |
+|---|---|---|---|---|---|---|---|---|
+| Tijdlijn (banen) | `#b4b4b4` | `#141414` | `#303030`/`#343434` | `#242c38` | `#454545` (thema) | `#909498` | `#30444c` | `#242424` |
+| Spoorkop | `#383838` | `#242424` | in de spoorkleur | getint, links een strook | getint | `#4c5054` | sterk getint | `#484848` |
+| Gekozen spoor | naambordje `#fcfcfc` | `#404040` | lichtblauw | `#707074` | `#818989` | `#687078` | lichter | `#585858` |
+| Maatlijn / tel | `#6880a0` / lichter | `#262626` | `#1c1c1c` | | `#151515` | `#84888c` / `#8c9094` | `#22343a` / `#283c44` | |
+| Liniaal / balk | `#747c84` / `#404040` | `#141414` / `#2c2c2c` | `#363636` / `#2a2a2a` | `#1c1c20` / `#c4c4c8` | `#333333` | `#40484c` / `#303034` | `#3c4848` | `#303030` / `#606060` |
+| Region vulling | pastel: `#b0d8b4`, `#acc8e4`, `#cca0c8` | vol: `#346ca8`, `#18a030` | vol: `#90a4fc`, `#5cfce8` | vol: `#fc5860`, `#fcd448` | vol | vol: `#fc2c2c`, `#f4fc34` | donker lijf `#403c48` | vol: `#fcfc24`, `#34c4fc` |
+| Golfvorm | donkere spoorkleur `#702060`, `#30649c` | licht `#cce4fc` | bijna zwart `#1c2024` | bijna zwart `#183034` | licht | donkere tint `#680c0c` | licht | donkere tint `#58580c` |
+| Naam van de region | donker label linksboven, wit | witte tekst, geen balk | balk in dezelfde kleur, zwart | balk, zwart | balk | in de kleur | gekleurde kopbalk | balk in dezelfde kleur |
+| Selectie | clip `#84a8e4` | | `#b0ddeb` | | | `#3c7dd0` | rood | |
+| Playhead | donker op licht | `#fcfcfc` met kop | `#edffae` | wit | `#efc852` | wit met kop | groen `#709464` | wit |
+| Knoppen uit | lichtgrijs, donkere letters | `#343434` | `#1c1c1c` | `#4c6070` | `#4a4a4a` | `#5a5e62` | rond | `#606060` |
+| Rec aan | | `#ec6064` | `#ff5559` | | | | | `#f01400` |
+| Fader-kap | grijs | zilver `#9c9c9c` | driehoek | donker `#202024` | `#6c686a` | wit `#fcfcfc` | zilver | |
+| Meter | groen op olijf | groen | `#00f758` | cyaan `#00e4e0` | `#00fc94` | groen | groen/geel | groen |
+| Naambordje mixer | | spoorkleur `#1870b0` | spoorkleur | spoorkleur `#00acf0` | spoorkleur | spoorkleur `#0060e4` | | spoorkleur |
+
+### Regions per DAW en wat ons uiterlijk ervoor doet
+
+| DAW | Vulling | Golfvorm t.o.v. vulling | Naam | Look in OhMyDAW |
+|---|---|---|---|---|
+| Pro Tools | licht (pastel) | donkerder, in de spoorkleur | donker label linksboven | **Pastel** (nieuw) |
+| Logic | vol verzadigd | lichter | witte tekst op de kleur, geen balk | **Bright** (nieuw) |
+| REAPER | vol | lichter | balk | **Bright** |
+| Ableton, Cubase | vol | bijna zwart | balk in dezelfde kleur | **Solid** (nieuw) |
+| Studio One, Bitwig | vol | donkere tint van de kleur | balk / in de kleur | **Solid** |
+| FL Studio | donker lijf | licht | gekleurde kopbalk | **Title bar** |
+
+Geselecteerd: alle looks lichten op (`lit`); gedempt: doorschijnend (zoals Pro Tools en Logic). Randen: één donkere lijn
+van 1 px, Outline 1,5 px in de kleur.
+
+Nieuw in deze ronde (code): `Look.clips` heeft `solid`, `bright`, `pastel` (LaneCanvas `clipFill`, `inkInClip`, het
+naamlabel in `body`; DOM-clips in `themes.css`); `Look.names` heeft `plates` (alleen de mixer, Logic) en `header` (hele
+spoorkop getint, Cubase, REAPER, FL); rol `lanes` (de banen los van de schaal: de lichte tijdlijn van Pro Tools en Studio
+One in een donker thema) en `cap` (fader-kap, regel via `themeCss`).
+
+### Wat nog afwijkt (bord `ba ?set=themes-daw-3`)
+
+- **Pro Tools**: spoorkoppen staan bij ons rechts (indeling; de indeling Pro Tools zet ze links), hun naambordje is groot en
+  gecentreerd, de spoorkleur is een brede strook links, de linialen Key en Markers hebben hun eigen kleur (oker, groen),
+  insert- en send-vakken staan in de kop. De mixer-afbeelding is zwak (geen goede bron).
+- **Logic**: de spoorkop heeft een gekleurde nummerkolom en een icoon per spoor, de knoppen zijn kleine rechthoekjes met
+  een verloop; onze kop toont ingang en takes.
+- **Ableton**: Ableton kleurt de hele spoorkop, wij het naamveld; zijn fader is een driehoekje naast een smalle meter.
+- **Cubase**: de projectzone is blauwer dan het venster eromheen, de koppen hebben links een felle kleurstrook; de
+  MixConsole-stroken zijn zelf getint.
+- **REAPER**: de koppen zijn bitmap-panelen met eigen vormen; wij tinten alleen.
+- **Studio One**: de spoorkoppen zijn heel compact (Tiny) met de kleur in de nummerkolom; ons naamveld in de kleur is
+  sterker dan bij hen.
+- **FL Studio**: clips zijn patronen met een smalle kopbalk, de playlist heeft afwisselende maatvlakken; de mixer is een
+  rij smalle stroken met LED's.
+- **Bitwig**: zijn launcher-kolom tussen koppen en arranger hebben wij niet; de koppen zijn lichter grijs dan bij ons.
+
 `fromDaw` in `src/lib/themes.ts` zet een palet uit het onderzoek om naar onze ankers en rollen. Tekst
 wordt zo weinig mogelijk lichter of donkerder gemaakt tot hij leest (Ableton en REAPER hebben van
 zichzelf minder contrast dan WCAG AA), een te donkere lichte tijdlijn (Ableton Light) iets lichter, en
