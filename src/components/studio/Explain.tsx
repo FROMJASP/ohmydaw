@@ -44,6 +44,7 @@ export function useExplainOn(): boolean {
 
 const BLOCK_NAMES: Record<ToolBlock, string> = {
   views: "Edit | Mix",
+  session: "Session",
   grid: "Grid",
   tempo: "Tempo",
   transport: "Transport",

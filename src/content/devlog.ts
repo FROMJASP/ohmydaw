@@ -14,6 +14,15 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-05",
+    version: "0.231.0",
+    title: "Session button in the toolbar",
+    items: [
+      "Session View has its own button next to Edit and Mix. It lights up while the session is open, and a second click closes it. You can hide it or move it under Customize > Toolbar.",
+    ],
+    media: [{ src: "/devlog/session-button.jpg", alt: "The Session button lit next to Edit and Mix, with the Session View open" }],
+  },
+  {
+    date: "2026-12-05",
     version: "0.230.0",
     title: "Audio settings you can move",
     items: [

@@ -2024,12 +2024,17 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .tools .views.seg .b.on { background: var(--tb-on); color: var(--tx100); }
 .studio .tools .views.seg .b.on.away { background: color-mix(in srgb, var(--ovl) 6%, transparent); color: var(--ink2); }
 .studio .tools .gridbtn,
+.studio .tools .sessbtn,
 .studio .tools .row .b {
   height: var(--tb-h); box-sizing: border-box; padding: 0 11px; border: 1px solid var(--tb-line); border-radius: 5px;
   background: var(--tb-bg); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ovl) 5%, transparent); color: var(--ink2); font-size: 11.5px; font-weight: 600;
 }
 .studio .tools .gridbtn:hover, .studio .tools .row .b:hover { filter: none; background: linear-gradient(180deg, var(--bg21), var(--bg17)); color: var(--tx100); }
 .studio .tools .row .b.on { background: var(--tb-on); color: var(--tx100); }
+/* Session (Session View) naast Edit | Mix: hetzelfde vak, aan = lichter vlak, zoals Mix. */
+.studio .tools .sessbtn { display: inline-flex; align-items: center; cursor: var(--cur-pointer); }
+.studio .tools .sessbtn:hover:not(.on) { filter: none; background: linear-gradient(180deg, var(--bg21), var(--bg17)); color: var(--tx100); }
+.studio .tools .sessbtn.on { background: var(--tb-on); color: var(--tx100); }
 .studio .tools .tempobox .tapin { padding: 0 11px; border-left-color: var(--tb-line); }
 .studio .tools .tempobox .tapin.on { background: var(--tb-on); color: var(--tx100); }
 /* Transport: alleen iconen in één vak, aan is een kleur. */

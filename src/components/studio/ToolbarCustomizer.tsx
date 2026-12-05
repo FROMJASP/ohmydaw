@@ -113,6 +113,7 @@ export function ToolbarCustomizerBody({ s }: { s: StudioDict }) {
         <button className="b dark">{s.mix}</button>
       </span>
     )),
+    session: item("session", <button className="b dark sessbtn">{s.toolItems.session}</button>),
     grid: item("grid", (
       <button className="b dark gridbtn">
         <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M1 1h10v10H1zM5 1v10M8 1v10M1 5h10M1 8h10" fill="none" stroke="currentColor" strokeWidth="1" opacity=".8" /></svg>

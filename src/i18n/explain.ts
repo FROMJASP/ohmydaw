@@ -131,6 +131,7 @@ export const EXPLAIN_CMDS: Record<CommandId, string> = {
 /** De blokken van de gereedschapsbalk (wat geen commando heeft, of het blok als geheel). */
 export const EXPLAIN_BLOCKS: Record<ToolBlock, string> = {
   views: "Edit is where you record and arrange, Mix is where you balance. Right-click for a new window.",
+  session: EXPLAIN_CMDS.sessionView,
   grid: "The grid size: selections, moves and recording snap to it. Right-click turns it off.",
   tempo: "The tempo at the cursor. Drag up or down, or type. TAP: tap along to set it.",
   transport: "Play, record and loop. Right-click Play or Record for more options.",
@@ -152,6 +153,7 @@ export const EXPLAIN_HEAD: Record<Extract<ToolItem, "addTrack" | "showHidden" | 
 /** Waar een blok van de balk staat, om het onder de muis te vinden. */
 export const BLOCK_SELECTOR: Record<ToolBlock, string> = {
   views: ".views.intools",
+  session: ".sessbtn",
   grid: ".gridbtn, .editmode",
   tempo: ".tempobox",
   transport: ".transport",

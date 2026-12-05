@@ -35,7 +35,7 @@ export const BUILT_IN: Workspace[] = [
     name: "Voice-over",
     builtIn: true,
     // Het beeld in het zijpaneel rechts, breed genoeg om te kijken (videospoor, docs/video.md).
-    layout: { ...base(), timeBottom: false, toolbar: { place: "top", hide: ["grid", "tempo", "tap", "countIn", "preRoll", "loop", "tuner", "showHidden", "automation"] }, widths: { ...base().widths, panel: 440 } },
+    layout: { ...base(), timeBottom: false, toolbar: { place: "top", hide: ["session", "grid", "tempo", "tap", "countIn", "preRoll", "loop", "tuner", "showHidden", "automation"] }, widths: { ...base().widths, panel: 440 } },
     studio: { rulers: { ...ALL_OFF, minsec: true }, grid: 0, click: false, hideClick: true, hideMaster: true, armFollows: true, video: "dock" },
     capture: { seconds: 0, visible: false },
     starter: [{ name: "VO" }],

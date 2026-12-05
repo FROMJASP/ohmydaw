@@ -8809,6 +8809,21 @@ tb("views") && (
         </span>
 )
     ),
+    // Session View (Ableton): een eigen knop naast Edit | Mix, licht op zolang hij open is. Starten loopt via de motor van
+    // het hoofdvenster, dus niet in een extra venster.
+    session: (
+tb("session") && !follower && (
+        <button
+          className={`b dark sessbtn ${sessOpen ? "on" : ""}`}
+          {...hot.hk("sessionView")}
+          title={s.cmds.sessionView}
+          aria-pressed={sessOpen}
+          onClick={() => setSessOpen((v) => !v)}
+        >
+          {s.toolItems.session}
+        </button>
+)
+    ),
     grid: (
 tb("grid") && (
           <>

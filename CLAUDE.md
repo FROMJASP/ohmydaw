@@ -1194,6 +1194,11 @@ nooit een tweede.
   gaat het nieuwe arrangement meteen naar de motor. ● (`sessRec`): bij Stop of eind legt `sessionStop` dezelfde rekensom
   vast tot de maat van de stop, één undo "Session record". Alleen met de motor. `verify:parity` variant `session`,
   `scripts/verify-sessionview.ts`, `.qa-out/site/sessionview.mjs` (`DEVLOG=1`).
+  **Knop in de balk** (0.231.0, Jasper: "moet die niet als knop in je toolbar net als bijv mix window?"): blok `session`
+  (`TOOL_ITEMS`, `TOOL_BLOCKS`, `DEFAULT_ZONES` links direct na `views`; `cleanZones` zet hem in een oudere indeling achter
+  `views`), knop `.sessbtn` in hetzelfde vak als Grid, aan (`sessOpen`) is `--tb-on` zoals Mix, `hot.hk("sessionView")`.
+  Edit en Mix, niet in een extra venster (starten loopt via de motor van het hoofdvenster). Voice-over verbergt hem.
+  Test: `tests/e2e/sessionbar.mjs`.
 - **Scripts** (4-12-2026, app 0.150.0, alles in `docs/scripting.md`; zoals ReaScript, in JavaScript): sectie Scripts in het
   sneltoetsenvenster (`ScriptsSection.tsx`): ▶, een toets per script (een toets van een commando wordt geweigerd), code
   bewerken, + New script; per computer in `ohmydaw-scripts`, vier voorbeelden (`EXAMPLES`). `src/lib/scripting.ts`:
