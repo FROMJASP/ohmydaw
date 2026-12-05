@@ -29,6 +29,7 @@ export const TH = {
     playhead: "Playhead",
     scroll: "Scrolling",
     selection: "Selection",
+    names: "Track names",
   },
   lookValues: {
     fill: "Filled", bar: "Title bar", outline: "Outline",
@@ -38,6 +39,7 @@ export const TH = {
     line: "Line", thick: "Thick", head: "With head",
     page: "By page", center: "Centered",
     tint: "Tint", strong: "Strong",
+    plain: "Plain", color: "Track color",
   } as Record<string, string>,
   lookTips: {
     clips: "How regions and clips are drawn: the whole clip in the track color, a dark body with a colored title bar, or a dark body with a colored edge",
@@ -47,6 +49,7 @@ export const TH = {
     playhead: "How the playhead looks: a thin line, a thick line, or a line with a marker on the ruler",
     scroll: "While playing: jump a page when the playhead reaches the edge, or keep the playhead in the middle and move the timeline. Follow in the Play menu turns following on or off.",
     selection: "How a time selection looks: a soft tint or a clear light area",
+    names: "Track names in the headers and on the mixer strips: a plain field, or filled with the track color",
   } as Record<string, string>,
   groups: {
     surfaces: "Surfaces",
@@ -67,7 +70,7 @@ export const TH = {
     accHi: "Accent top", accLo: "Accent bottom", accInk: "Text on accent", sel: "Selection", selbg: "Selected row", seltrk: "Selected track", accText: "Accent text", hl: "Highlight", hlInk: "Text on highlight",
     rec: "Record", solo: "Solo", mute: "Mute", input: "Input monitor",
     meterLo: "Meter low", meterMid: "Meter mid", meterHi: "Meter clip",
-    playhead: "Playhead", cursor: "Edit cursor", selRange: "Time selection", gridBar: "Bar lines", gridBeat: "Beat lines", header: "Track header",
+    playhead: "Playhead", cursor: "Edit cursor", selRange: "Time selection", gridBar: "Bar lines", gridBeat: "Beat lines", header: "Track header", button: "Track buttons",
   } as Record<TokenName, string>,
   velBar: "Bar",
   readFixed: (what: string) => `Made readable: ${what}`,

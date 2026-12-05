@@ -29,7 +29,7 @@ export const TOKENS = [
  * Rollen: één kleur voor één ding, los van de familie (in de ene DAW is demp oranje, in de
  * andere blauw of geel). Zonder waarde volgt een rol zijn familie, zoals in OhMyDAW Dark.
  */
-export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header"] as const;
+export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header", "button"] as const;
 export type BaseName = (typeof TOKENS)[number];
 export type RoleName = (typeof ROLES)[number];
 export type TokenName = BaseName | RoleName;
@@ -329,6 +329,10 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   btn("input", "input", "green63", "green43", "green10");
   btn("solo", "solo", "yellow68", "yellow52", "yellow8");
   btn("mute", "mute", "orange65", "orange49", "orange8");
+  // Knoppen in spoorkop en strook die uit staan (Pro Tools: lichtgrijs met donkere letters). Zonder rol zoals altijd.
+  out["--btn-hi"] = tk.button ? mix(tk.button, WHITE, 0.14) : slot("bg36");
+  out["--btn-lo"] = tk.button ? mix(tk.button, BLACK, 0.1) : slot("bg27");
+  if (tk.button) out["--btn-ink"] = inkFor(tk.button);
   const lo = tk.meterLo, mid = tk.meterMid, hi = tk.meterHi;
   out["--meter-1"] = lo ? mix(lo, BLACK, 0.15) : slot("green47");
   out["--meter-2"] = lo ?? slot("green57");
@@ -353,7 +357,12 @@ export function themeCss(t: Theme): string {
   const tk = resolved(t);
   const vars = Object.entries(themeVars(t)).map(([k, v]) => `${k}:${v}`).join(";");
   const acc = ACCENT.map(([k, v]) => `--${v}:${tk[k]}`).join(";");
-  return `:root{color-scheme:${t.mode};${vars}}html:not([data-accent]){${acc}}`;
+  // Een thema met eigen knoppen (rol `button`): de knoppen in spoorkop en strook die uit staan krijgen die kleur.
+  // Vaste selectors, alleen variabelen: wat erin komt blijft een kleur die `cleanColor` doorliet.
+  const btn = tk.button
+    ? `.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b:not(.on){background:linear-gradient(180deg,var(--btn-hi),var(--btn-lo));color:var(--btn-ink)}.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b.rec:not(.on){color:var(--rec-lo)}`
+    : "";
+  return `:root{color-scheme:${t.mode};${vars}}html:not([data-accent]){${acc}}${btn}`;
 }
 
 /** Wat bij een slot hoort, voor de editor: welke ankers erop werken. */

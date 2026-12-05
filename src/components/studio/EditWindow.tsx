@@ -130,6 +130,7 @@ import { loadKitSamples, scheduleDrums } from "@/lib/drumPlay";
 import { ContextMenu, useContextMenu, type MenuItem } from "./ContextMenu";
 import { useTouch } from "./useTouch";
 import { groupPlugins, isEffectPlugin, pluginLibrary, scanPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
+import { inkOn } from "@/lib/ink";
 import { dbToFader, faderToDb } from "@/lib/mixer";
 import { fxKey, INST_FX, isActive, paramsOf, parseFx, type Automation, type AutoMode, type AutoPoint } from "@/lib/automation";
 import { cueChannel, cueTo, monitorCues, outLabel, outputPairs, trackCue } from "@/lib/cue";
@@ -9128,6 +9129,7 @@ tb("grid") && (
               return (
                 <Fragment key={tr.id}>
                 <div data-track={tr.id} className={`lane trk ${rowIx < pinnedRows.count ? "pinned" : ""} ${laneDrag?.id === tr.id ? "lifted" : ""} ${isHiddenTrack(tr) ? "ghost" : ""} ${chosen.has(tr.id) ? "sel" : ""} ${isGroup ? `isgroup ${tr.collapsed ? "" : "open"}` : ""} ${depth ? "member" : ""} ${lastMember ? "glast" : ""}`} style={{
+                  ...({ "--tc": color, "--tci": inkOn(color) } as React.CSSProperties),
                   ...(groupColor ? ({ "--gc": groupColor } as React.CSSProperties) : isGroup ? ({ "--gc": color } as React.CSSProperties) : {}),
                   ...(laneDrag?.id === tr.id ? { transform: `translateY(${laneDrag.dy}px)` } : {}),
                 }} onClick={(e) => {

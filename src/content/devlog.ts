@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-05",
+    version: "0.228.0",
+    title: "Themes that look like the DAW you know",
+    items: [
+      "The DAW themes now look the part at a glance. Classic Pro Dark is mid grey with light grey track buttons, blue grid lines and a blue selection, instead of almost black. Every other theme got the same treatment: Ableton names on track colors, Cubase's colored track names, Studio One's cool blue grey, Bitwig's lighter arranger, FL Studio's green grey.",
+      "Picking a built-in theme now also brings its look: clips, buttons, playhead, density and track names. Change any of them afterwards under Look.",
+      "New look option: Track names, a plain field or filled with the track color, in the track headers and on the mixer strips.",
+    ],
+    media: [{ src: "/devlog/daw-themes.jpg", alt: "Classic Pro Dark before and after: from almost black to the mid grey of Pro Tools with light track buttons" }],
+  },
+  {
+    date: "2026-12-05",
     version: "0.227.0",
     title: "Sharing in Customize, Edit menu in the Mix",
     items: [

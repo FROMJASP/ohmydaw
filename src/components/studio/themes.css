@@ -79,3 +79,12 @@ html[data-playhead="head"] .studio .vplayhead::before { content: ""; position: a
 
 /* Tijdselectie (Layout.look.selection): een zachte tint, of een duidelijk licht vlak zoals in Ableton. */
 html[data-selection="strong"] .studio .selr { background: color-mix(in srgb, var(--sel-range) 34%, transparent); box-shadow: inset 1px 0 0 var(--sel-range), inset -1px 0 0 var(--sel-range); }
+
+/* Spoornamen (Layout.look.names): `color` vult het naamveld in de spoorkop en het naambordje van de strook met de
+   spoorkleur (Ableton, Cubase). De letters zwart of wit, wat het best leest op die kleur (`--tci`, inkOn). */
+html[data-names="color"] .studio .lane.trk[style*="--tc"] > .hd .name,
+html[data-names="color"] .studio .mixer .plate[style*="--tc"] {
+  background: var(--tc); border-color: color-mix(in srgb, var(--tc) 55%, var(--ln0));
+  color: var(--tci);
+}
+html[data-names="color"] .studio .lane.trk[style*="--tc"] > .hd .name :is(.st, .vcatag) { background: color-mix(in srgb, var(--shd) 25%, transparent); color: inherit; }
