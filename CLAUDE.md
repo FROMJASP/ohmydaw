@@ -1789,6 +1789,12 @@ nooit een tweede.
   venster: `src/components/NewVersion.tsx` vraagt elke minuut en bij focus
   `/api/version` (de BUILD_ID) op en biedt "Herladen" aan, dat wacht tot de
   studio klaar is met opslaan (`window.__makemusicSaving`).
+- **Nood-updater** (5-12-2026, app 0.228.0, alles in `docs/nood-updater.md`; na 0.130.0 die op het foutscherm vastliep):
+  `src-tauri/src/rescue.rs` zoekt zelf (Rust, eigen thread) naar een update als het scherm zich niet binnen 15 s gezond
+  meldt (`app_alive` uit `AppAlive.tsx` in de studio-layouts) of het foutscherm `app_broken` meldt, en vraagt dan met een
+  venster van het systeem Install/Later. Gezond scherm: alleen de melding in het scherm. Nabootsen met
+  `OHMYDAW_RESCUE_TEST=crash|blank` en `OHMYDAW_UPDATE_URL` (nep-`latest.json`). Een nieuwe pagina buiten de studio-layouts
+  in de app: ook `<AppAlive />`, anders vraagt de app na 15 s om bij te werken.
 - **Updates zijn ondertekend.** De sleutel staat alleen op de Mini in
   `~/.tauri/makemusic-updater.key` (wachtwoord in `.password` ernaast) en in de
   GitHub-geheimen `TAURI_SIGNING_PRIVATE_KEY` en

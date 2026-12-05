@@ -14,6 +14,14 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-05",
+    version: "0.228.0",
+    title: "Updates even when the screen gets stuck",
+    items: [
+      "If OhMyDAW ever fails to open properly, the app now checks for a fix on its own and asks in a regular system window whether to install the new version and restart. No more trips to the website to download it again.",
+    ],
+  },
+  {
+    date: "2026-12-05",
     version: "0.227.0",
     title: "Sharing in Customize, Edit menu in the Mix",
     items: [

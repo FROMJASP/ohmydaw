@@ -9,6 +9,7 @@ import { DEFAULT_THEME_CSS } from "@/lib/themes";
 import { ThemeHost } from "@/components/studio/ThemeHost";
 import { getLang } from "@/i18n/server";
 import { HotkeysProvider } from "@/components/studio/Hotkeys";
+import { AppAlive } from "@/components/studio/AppAlive";
 import { AppOnly } from "@/components/studio/AppOnly";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -21,7 +22,7 @@ export default async function StudioLayout({ children }: { children: React.React
       <style dangerouslySetInnerHTML={{ __html: DEFAULT_THEME_CSS }} />
       <ThemeHost />
       <AppOnly lang={lang}>
-        <HotkeysProvider lang={lang}>{children}</HotkeysProvider>
+        <HotkeysProvider lang={lang}><AppAlive />{children}</HotkeysProvider>
       </AppOnly>
     </div>
   );

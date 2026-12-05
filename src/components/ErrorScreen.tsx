@@ -7,6 +7,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
 import { canUpdate, updateNow, type UpdateStatus } from "@/lib/appUpdate";
+import { reportBroken } from "@/lib/appHealth";
 
 async function appVersion(): Promise<string> {
   try {
@@ -28,6 +29,9 @@ export function ErrorScreen({ error, retry }: { error: Error & { digest?: string
   const inApp = useSyncExternalStore(noop, canUpdate, () => false);
   const details = `${error.name}: ${error.message}${error.digest ? `\ndigest ${error.digest}` : ""}\n${typeof location !== "undefined" ? location.href : ""}\n${app}\n\n${error.stack ?? ""}`;
 
+  // De app biedt dan zelf een update aan (nood-updater), ook als deze knop niet werkt.
+  useEffect(() => reportBroken(`${error.name}: ${error.message}`), [error]);
+
   useEffect(() => {
     let sent = false;
     void appVersion().then((v) => {
@@ -43,7 +47,7 @@ export function ErrorScreen({ error, retry }: { error: Error & { digest?: string
 
   const btn: React.CSSProperties = { font: "inherit", fontSize: 13, fontWeight: 600, padding: "7px 14px", borderRadius: 5, border: "1px solid #3a3a3d", background: "#2a2a2c", color: "#eee", cursor: "var(--cur-pointer, pointer)" };
   return (
-    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#0b0b0c", color: "#e8e8e8", fontFamily: "system-ui, -apple-system, sans-serif", padding: 24 }}>
+    <div data-error-screen="" style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#0b0b0c", color: "#e8e8e8", fontFamily: "system-ui, -apple-system, sans-serif", padding: 24 }}>
       <div style={{ width: "min(560px, 100%)", display: "grid", gap: 12 }}>
         <h1 style={{ margin: 0, fontSize: 20 }}>This screen hit a snag</h1>
         <p style={{ margin: 0, color: "#a8a8ad", fontSize: 14, lineHeight: 1.5 }}>

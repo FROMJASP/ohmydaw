@@ -10,6 +10,7 @@ import "@/components/studio/themes.css";
 import { DEFAULT_THEME_CSS } from "@/lib/themes";
 import { ThemeHost } from "@/components/studio/ThemeHost";
 import { HotkeysProvider } from "@/components/studio/Hotkeys";
+import { AppAlive } from "@/components/studio/AppAlive";
 import { StaticShell } from "@/components/studio/StaticStudio";
 import { CarryOver } from "@/components/studio/CarryOver";
 
@@ -22,7 +23,7 @@ export default function StaticStudioLayout({ children }: { children: React.React
       <ThemeHost />
       <StaticShell>
         <CarryOver>
-          <HotkeysProvider lang="en">{children}</HotkeysProvider>
+          <HotkeysProvider lang="en"><AppAlive />{children}</HotkeysProvider>
         </CarryOver>
       </StaticShell>
     </div>

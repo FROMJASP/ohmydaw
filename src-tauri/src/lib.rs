@@ -17,6 +17,7 @@ mod auth;
 mod link;
 mod projects;
 mod remote;
+mod rescue;
 mod samples;
 mod peakreaders;
 mod statusbin;
@@ -872,7 +873,12 @@ const SERVER_GUARD: &str = r##"(function () {
 })();"##;
 
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // Proefstand van de nood-updater (docs/nood-updater.md): het scherm gooit een fout.
+    if let Some(js) = rescue::test_script() {
+        builder = builder.plugin(tauri::plugin::Builder::<tauri::Wry, ()>::new("rescue-test").js_init_script(js.to_string()).build());
+    }
+    builder
         // Eén app tegelijk: een tweede start (dubbelklik op een projectbestand terwijl
         // de app al open is) geeft zijn bestand aan het open venster.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| projects::open_from_args(app, &args)))
@@ -889,6 +895,7 @@ pub fn run() {
         // Open- en opslaan-vensters voor projectmappen; alleen de app roept ze aan, niet de pagina.
         .plugin(tauri_plugin_dialog::init())
         .manage(Audio::default())
+        .manage(rescue::Rescue::default())
         .manage(peakreaders::PeakReaders::default())
         // Eén balk bovenin: op Windows en Linux tekent het scherm zelf de
         // titelbalk met de vensterknoppen; op de Mac zweven de drie bolletjes
@@ -924,11 +931,15 @@ pub fn run() {
             // Telefoon en tablet (docs/remote.md): stond Remote aan, dan weer aan.
             app.manage(remote::Remote::new());
             remote::boot(app.handle());
+            // Nood-updater: bijwerken ook als het scherm niet opkomt (docs/nood-updater.md).
+            rescue::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             plugins_scan_progress,
             plugins_scan_cancel,
+            rescue::app_alive,
+            rescue::app_broken,
             auth::auth_token_get,
             auth::auth_token_set,
             remote::remote_get,
