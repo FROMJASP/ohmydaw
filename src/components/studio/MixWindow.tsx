@@ -16,6 +16,7 @@ import { MeterFader, mfPos } from "./MeterFader";
 import { useFlip } from "./useFlip";
 import { effectName, MAX_INSERTS, type Effect } from "@/lib/effects";
 import { MAX_SENDS } from "@/lib/sends";
+import { inkOn } from "@/lib/ink";
 import { SENDS } from "@/i18n/sends";
 import type { SendView } from "./sendMenu";
 import { autoId, useAutoValue } from "@/lib/autoLive";
@@ -376,7 +377,7 @@ const Strip = memo(function Strip({ st, s, rows, inst = false, dx = 0, dropOver 
       ) : (
         <div
           className="plate"
-          style={{ borderTopColor: st.color }}
+          style={{ borderTopColor: st.color, ...({ "--tc": st.color, "--tci": inkOn(st.color) } as React.CSSProperties) }}
           title={st.onRename ? `${st.name}. ${s.renameHint}` : st.name}
           onDoubleClick={() => st.onRename && setRenaming(true)}
           onPointerDown={onPlateDown ? (e) => onPlateDown(st.id, e) : undefined}

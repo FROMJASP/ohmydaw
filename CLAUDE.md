@@ -280,6 +280,11 @@ nooit een tweede.
   of gecentreerd, in `keepInView`; Follow in het Play-menu blijft aan/uit), selectie (tint of sterk); de indelingen Pro
   Tools/Logic/Ableton nemen hun look mee. **Nieuwe kleur in CSS: een bestaand token**,
   iets met een eigen betekenis wordt een rol. Test: `tests/e2e/themes.mjs`.
+  **Herkenbaar per DAW** (0.228.0, Jasper: Classic Pro Dark leek "helemaal niet op pro tools"): een ingebouwd thema
+  kiezen neemt zijn uiterlijk mee (`pick` in ThemeWindow); rol `button` (knoppen in spoorkop en strook die uit staan,
+  `themeCss` zet de regel erbij), look `names` (spoornaam in de spoorkleur, `--tc`/`--tci` op baan en naambordje), palet-veld
+  `deep`; LaneCanvas let op `data-clips` met een MutationObserver. Waarden en bronnen in docs/themes.md onder
+  "Herkenbaarheid", beelden met `.qa-out/site/themeshots.mjs`.
   **Leesbaarheid** (0.226.0): `readable` in `themeVars` stelt elke tekst-token (lichtheid 50+) bij tot 3:1 op elk vlak
   (65+: 4,5:1), LCD-cijfers via `--lcd-1..3`, rode labeltekst via `--rec-text`; ook eigen thema's, de editor meldt het.
   Tekst als familiekleur (rood, groen) op een vlak: maak er een rol van in `readable`, niet de familie zelf. CI:

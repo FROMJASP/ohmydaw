@@ -10,7 +10,7 @@ import { TH } from "@/i18n/themes";
 import { BASE, ROLES, TOKENS, cleanColor, readabilityFixes, resolved, slotColor, type Theme, type TokenName } from "@/lib/themeClean";
 import { BUILT_IN_THEMES, type BuiltInTheme } from "@/lib/themes";
 import { activeThemeId, deleteTheme, newThemeId, previewTheme, saveTheme, setActiveTheme, themeFile, themeFromFile, useThemes } from "@/lib/theme";
-import { BUTTON_SHAPES, CLIP_LOOKS, DEFAULT_LOOK, DENSITIES, PLAYHEADS, SCROLLS, SELECTIONS, VELOCITY_LOOKS, cleanLook, type Look } from "@/lib/look";
+import { BUTTON_SHAPES, CLIP_LOOKS, DEFAULT_LOOK, DENSITIES, NAMES, PLAYHEADS, SCROLLS, SELECTIONS, VELOCITY_LOOKS, cleanLook, type Look } from "@/lib/look";
 import { layoutNow, setLayout } from "@/lib/layout";
 import { useLayout } from "./LayoutUI";
 import { askConfirm, askText } from "./Dialog";
@@ -20,7 +20,7 @@ const GROUPS: { id: keyof typeof TH.groups; tokens: TokenName[] }[] = [
   { id: "text", tokens: ["ink", "ink2", "ink3", "inkDim", "inkOn", "inkHi", "inkDeep"] },
   { id: "lines", tokens: ["line", "line2", "lineHi", "lineDeep", "lineBright"] },
   { id: "accent", tokens: ["hl", "hlInk", "accHi", "accLo", "accInk", "sel", "selbg", "seltrk", "accText"] },
-  { id: "controls", tokens: ["rec", "solo", "mute", "input"] },
+  { id: "controls", tokens: ["rec", "solo", "mute", "input", "button"] },
   { id: "meters", tokens: ["meterLo", "meterMid", "meterHi"] },
   { id: "timeline", tokens: ["playhead", "cursor", "selRange", "gridBar", "gridBeat", "header"] },
   { id: "colors", tokens: ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "overlay", "shadow"] },
@@ -34,7 +34,7 @@ function roleShown(t: Theme, k: TokenName): string {
   const tk = resolved(t);
   const v = tk[k as keyof typeof tk];
   if (v) return v;
-  const from: Partial<Record<TokenName, string>> = { rec: "red57", solo: "yellow61", mute: "orange65", input: "green57", meterLo: "green57", meterMid: "yellow61", meterHi: "red62", playhead: "bg100", cursor: "blue80", selRange: "blue74", header: "bg22", gridBar: "bg30", gridBeat: "bg20" };
+  const from: Partial<Record<TokenName, string>> = { rec: "red57", solo: "yellow61", mute: "orange65", input: "green57", meterLo: "green57", meterMid: "yellow61", meterHi: "red62", playhead: "bg100", cursor: "blue80", selRange: "blue74", header: "bg22", button: "bg30", gridBar: "bg30", gridBeat: "bg20" };
   return from[k] ? slotColor(from[k]!, tk) : tk.ink3;
 }
 
@@ -76,7 +76,11 @@ export function ThemeSection() {
 
   const pick = (t: Theme) => {
     flush();
-    setActiveTheme(t.id);
+    // Een ingebouwd DAW-thema neemt zijn uiterlijk mee (Jasper, 5-12-2026: Classic Pro Dark leek "helemaal niet op pro
+    // tools"): kleuren alleen zijn niet genoeg. Daarna blijft elke keuze onder Look gewoon vrij.
+    const look = "look" in t ? (t as BuiltInTheme).look : undefined;
+    if (look) setLayout({ ...layoutNow(), theme: t.id, look });
+    else setActiveTheme(t.id);
     setEditing(own.some((o) => o.id === t.id) ? t : null);
   };
   const copy = (t: Theme) => {
@@ -169,6 +173,7 @@ function LookPicker({ look, set }: { look: Look; set: <K extends keyof Look>(k: 
       {line("playhead", PLAYHEADS)}
       {line("scroll", SCROLLS)}
       {line("selection", SELECTIONS)}
+      {line("names", NAMES)}
       {JSON.stringify(look) !== JSON.stringify(DEFAULT_LOOK) && (
         <button className="b dark thm-reset" onClick={() => setLayout({ ...layoutNow(), look: DEFAULT_LOOK })}>{TH.reset}</button>
       )}

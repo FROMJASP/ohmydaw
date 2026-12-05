@@ -18,6 +18,21 @@ ok(light !== dark && /rgb\((2[0-9]{2}), /.test(light), "OhMyDAW Light maakt de t
 const ph = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--playhead").trim());
 ok(ph !== "#ffffff", "de playhead is niet wit op een licht thema", ph);
 
+// Een DAW-thema neemt zijn uiterlijk mee (5-12-2026): Session Grey de spoornaam in de spoorkleur, Classic Pro Dark
+// lichtgrijze knoppen in de spoorkop en een middengrijze tijdlijn in plaats van bijna zwart.
+await p.locator(".thm-row", { hasText: "Session Grey" }).click();
+await p.waitForTimeout(300);
+ok((await p.evaluate(() => document.documentElement.dataset.names)) === "color", "Session Grey: namen in de spoorkleur");
+await p.locator(".thm-row", { hasText: "Classic Pro Dark" }).click();
+await p.waitForTimeout(300);
+ok((await p.evaluate(() => document.documentElement.dataset.names)) === "plain", "Classic Pro Dark: gewone namen");
+const ptEdit = await bgOf(".studio .edit");
+ok(/rgb\((7[0-9]), /.test(ptEdit), "Classic Pro Dark: middengrijze tijdlijn", ptEdit);
+const ptBtn = await p.evaluate(() => { const b = document.querySelector(".hd.th .th-btns .b.solo:not(.on)"); return b ? getComputedStyle(b).color : ""; });
+ok(/rgb\((\d|[1-5]\d), /.test(ptBtn), "Classic Pro Dark: donkere letters op de knoppen", ptBtn);
+await p.locator(".thm-row", { hasText: "OhMyDAW Light" }).click();
+await p.waitForTimeout(300);
+
 // Een kopie bewerken: live te zien.
 await p.getByRole("button", { name: "Edit a copy" }).click();
 await p.locator(".thm-c", { hasText: "Timeline" }).locator(".thm-hex").fill("#123456");

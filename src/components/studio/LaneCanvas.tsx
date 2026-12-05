@@ -9,7 +9,6 @@
 // en meldt dat hier, zodat het canvas hem dan overslaat.
 
 import { onThemeChange, themeColor } from "@/lib/theme";
-import { subscribeLayout } from "@/lib/layout";
 import { fadeLine } from "@/lib/fadeShape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { regionName } from "@/i18n/stretch";
@@ -165,7 +164,9 @@ function readLook() {
 }
 if (typeof window !== "undefined") {
   readLook();
-  subscribeLayout(() => queueMicrotask(readLook));
+  // Op het attribuut zelf letten: applyLook zet het pas nadat de indeling veranderde (een microtask erna was te vroeg,
+  // dan bleven de clips in de oude look tot er toevallig iets anders opnieuw tekende).
+  new MutationObserver(readLook).observe(document.documentElement, { attributes: true, attributeFilter: ["data-clips"] });
 }
 /** Het vlak van een clip in deze look. */
 function clipFill(color: string, p: number): [number, number, number] {

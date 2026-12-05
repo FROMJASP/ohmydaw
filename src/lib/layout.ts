@@ -287,7 +287,7 @@ export function applyAccent(a: Accent) {
 }
 
 /** Voor in <head>: de accentkleur zetten voor de eerste tekening. */
-export const ACCENT_SCRIPT = `try{var l=JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})||"null");if(l&&${JSON.stringify(ACCENTS.slice(1))}.indexOf(l.accent)>=0)document.documentElement.dataset.accent=l.accent;var k=l&&l.look,d=document.documentElement.dataset;if(k){d.clips=k.clips;d.vel=k.velocity;d.density=k.density;d.buttons=k.buttons;d.playhead=k.playhead;d.scroll=k.scroll;d.selection=k.selection}}catch(e){}`;
+export const ACCENT_SCRIPT = `try{var l=JSON.parse(localStorage.getItem(${JSON.stringify(KEY)})||"null");if(l&&${JSON.stringify(ACCENTS.slice(1))}.indexOf(l.accent)>=0)document.documentElement.dataset.accent=l.accent;var k=l&&l.look,d=document.documentElement.dataset;if(k){d.clips=k.clips;d.vel=k.velocity;d.density=k.density;d.buttons=k.buttons;d.playhead=k.playhead;d.scroll=k.scroll;d.selection=k.selection;d.names=k.names||"plain"}}catch(e){}`;
 
 // ---------------------------------------------------------------- account
 

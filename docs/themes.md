@@ -37,7 +37,8 @@ onthoudt zijn kleur en het verschil met de schaal wordt bij elk thema opgeteld (
   alleen zolang je bij de indeling geen eigen accentkleur koos (`html:not([data-accent])`).
 - **Rollen**, los van de familie: `rec`, `solo`, `mute`, `input` (knoppen die aan staan: licht boven,
   de kleur onder, tekst die leest), `meterLo`, `meterMid`, `meterHi`, `playhead`, `cursor`, `selRange`
-  (tijdselectie), `gridBar`, `gridBeat`, `header` (spoorkop). In Logic is demp blauw, in Cubase geel,
+  (tijdselectie), `gridBar`, `gridBeat`, `header` (spoorkop), `button` (knoppen in spoorkop en strook die uit staan:
+  verloop en tekst volgen uit die ene kleur; zonder deze rol zoals altijd, met deze rol zet `themeCss` er een regel bij). In Logic is demp blauw, in Cubase geel,
   in Ableton is solo cyaan: daarom rollen en niet de familie (die kleurt ook waarschuwingen).
 
 Wat een thema niet zet komt van het basisthema van zijn modus (`DARK` of `LIGHT`). In een licht thema
@@ -108,6 +109,7 @@ gekozen in het themavenster onder Look. Op `<html>` als `data-clips`, `data-vel`
 | Playhead | Line, Thick, With head | Een dunne of dikke lijn, of een lijn met een driehoek net onder de linialen (sticky, `--rulers-h`) | Pro Tools, Ableton; REAPER; Logic, Studio One |
 | Scrolling | By page, Centered | Tijdens afspelen een pagina verder als de playhead de rand haalt, of de playhead in het midden en de tijdlijn schuift (`keepInView` in EditWindow). Of het beeld meegaat blijft Follow in het Play-menu | Pro Tools; Logic en Ableton met scrollen tijdens afspelen |
 | Selection | Tint, Strong | Een tijdselectie als zachte tint, of als licht vlak met randen | de meeste; Ableton |
+| Track names | Plain, Track color | Het naamveld in de spoorkop en het naambordje in de mixer gewoon, of gevuld met de spoorkleur (`--tc`, letters `--tci` via `inkOn`) | de meeste; Ableton, Cubase |
 
 Jasper (5-12-2026): "hoe de playhead eruit ziet is trouwens ook een belangrijke voor veel mensen". De kleur van playhead,
 cursor en selectie zijn rollen van het thema (`playhead`, `cursor`, `selRange`); de vorm hoort bij het uiterlijk.
@@ -118,8 +120,9 @@ niet van het uiterlijk: één handeling, één naam.
 Tekenen: `LaneCanvas` leest `data-clips` (`clipLook`, opnieuw bij elke andere indeling) en tekent het vlak
 (`clipFill`), de golfvorm en slagen (`inkInClip`) en de rand. De DOM-clips (MIDI-blokken, een stuk tijdens
 slepen, staand bewerken) dragen `--tc` (de spoorkleur) en volgen met CSS. Een ingebouwd thema heeft een
-eigen uiterlijk; "Also use its look" in het venster zet het erbij (een thema kiezen verandert de vorm niet
-vanzelf).
+eigen uiterlijk en **een ingebouwd thema kiezen neemt dat uiterlijk mee** (sinds 0.228.0; Jasper: Classic Pro Dark leek
+"helemaal niet op pro tools", kleuren alleen zijn niet genoeg). Daarna is elke keuze onder Look vrij; "Also use its look"
+zet het weer terug.
 
 ## Ingebouwde thema's
 
@@ -132,12 +135,44 @@ gevoel (kleuren, dichtheid, vorm), met onze eigen tekening.
 |---|---|---|---|
 | Session Grey, Session Light | Ableton Live 12 | donker, licht | eigen themabestanden van Live (exact) |
 | Workshop Dark, Workshop Light | REAPER 7, REAPER 5 | donker, licht | eigen themabestand van REAPER 7 (exact), 5 geschat |
-| Classic Pro Dark, Classic Pro | Pro Tools (Dark, Classic) | donker, licht | geschat |
+| Classic Pro Dark, Classic Pro | Pro Tools (Dark, Classic) | donker, licht | geschat (ronde 2: middengrijs, zie Herkenbaarheid) |
 | Aluminium | Logic Pro | donker | geschat (Logic heeft geen echt licht thema) |
 | Console Dark | Cubase | donker | geschat (Cubase heeft geen licht thema) |
 | Slate Dark, Slate Light | Studio One | donker, licht | geschat |
 | Pattern Dark, Pattern Light | FL Studio | donker, licht | geschat |
 | Modular Dark | Bitwig Studio | donker | geschat |
+
+## Herkenbaarheid (ronde 2, 5-12-2026, app 0.228.0)
+
+Jasper testte op Windows: "kies ik voor pro tools thema lijkt het helemaal niet op pro tools". Classic Pro Dark had vlakken
+van `#232323` tot `#343434`, bijna gelijk aan OhMyDAW Dark, en het uiterlijk ging niet mee. Wat er veranderde:
+
+- **Kiezen neemt het uiterlijk mee** (zie Uiterlijk), en het canvas van de tijdlijn let op `data-clips` zelf
+  (`MutationObserver` in `LaneCanvas`), zodat clips meteen in de nieuwe vorm staan.
+- **Rol `button`**: Pro Tools heeft lichtgrijze knoppen met donkere letters, Ableton en Cubase donkere. Geldt voor
+  ●, I, S, M en Ø in spoorkop en strook die uit staan (`--btn-hi`, `--btn-lo`, `--btn-ink`).
+- **Look `names`**: de spoornaam in de spoorkleur (Ableton, Cubase).
+- **Palet-veld `deep`** (optioneel): de diepste vlakken (balk bovenin, linialen) los van `bg`, voor Pro Tools middengrijs.
+
+Per DAW waar je hem aan herkent en wat het thema daarvoor zet (hex in `src/lib/themes.ts`, bron hieronder per DAW):
+
+| Thema | Herken je aan | Belangrijkste keuzes |
+|---|---|---|
+| Classic Pro Dark (Pro Tools 2024 Dark) | middengrijs in plaats van bijna zwart, lichtgrijze S/M/I-knoppen met donkere letters, blauwige rasterlijnen, blauwe selectie, geel solo, oranje mute, groen/geel/rode meters | `bg #363636`, `timeline #4a4a4a`, `header #525252`, `button #a8a8a8`, `gridBar #6f8db8`, `selection #8fb3ee`, `solo #e3dc2b`, `mute #f2a531` |
+| Classic Pro (Pro Tools Classic) | lichtgrijs, witte geselecteerde spoorkop, knoppen bijna wit, donkerblauwe selectie | `timeline #d0d0d0`, `button #e2e2e2`, `selection #4b6aa8` (sterk), `gridBar #5f82b8` |
+| Session Grey/Light (Ableton Live 12) | naam in de spoorkleur, lichtblauwe sterke tijdselectie, oranje "aan", cyaan solo, compact | exact uit de .ask-bestanden; `names: color`, `selection: strong` |
+| Workshop (REAPER 7) | grijze banen, gouden playhead (dik), teal edit-cursor en accent | exact uit Default_7.0; `cursor #339887`, `playhead #efc852`, `playhead: thick` |
+| Aluminium (Logic Pro 11) | heel donker, regions met naambalk, ronde knopjes, playhead met kop, gele solo en blauwe mute | `clips: bar`, `buttons: pill`, `playhead: head` |
+| Console Dark (Cubase 13/14) | zwarte rand, gekleurde spoornaam, gele mute en rode solo, aanslag als balkje | `names: color`, `velocity: bar`, `solo = rec #e2352d`, `mute #e8c034` |
+| Slate (Studio One 6/7) | koel blauwgrijs, ruim, ronde knoppen, playhead met kop | `bg #232830`, `header #343c47`, `density: roomy`, `buttons: round` |
+| Pattern (FL Studio 21/24) | groengrijs met een blauwe zweem, naambalk-clips, ronde lampjes, groene dikke playhead, rode selectie | `timeline #3a474e`, `clips: bar`, `buttons: round`, `playhead #9be564` |
+| Modular Dark (Bitwig 5) | donkere panelen om een lichtere grijze arranger, oranje accent, zilveren geselecteerde spoorkop | `timeline #454545` boven `panel #262626`, `accent #ff8a1f` |
+
+Bronnen: Ableton en REAPER exact uit hun themabestanden (links verderop). De andere zes zijn geschat: geen openbaar
+themabestand. Pro Tools: Dark is "charcoal, not black" (postaudiotips), UI Theme Classic/Dark (pcaudiolabs), de rest uit
+schermafdrukken van de Edit- en Mix-vensters van Pro Tools 2023 tot 2025 en de beschrijving hieronder; elke hex daar is
+"approx.". Voor/na-beelden per thema (Edit en Mix): `.qa-out/designs/themes/voor` en `.../na`, gemaakt met
+`node .qa-out/site/themeshots.mjs` (`E2E_BASE`, `OUT`, `ONLY`).
 
 `fromDaw` in `src/lib/themes.ts` zet een palet uit het onderzoek om naar onze ankers en rollen. Tekst
 wordt zo weinig mogelijk lichter of donkerder gemaakt tot hij leest (Ableton en REAPER hebben van
@@ -312,7 +347,11 @@ Sources:
 
 ## 3. Pro Tools (Dark theme 2020.3+ through 2025, and Classic)
 
-All hex approx. from screenshots.
+All hex approx. from screenshots. Round 2 (5-12-2026): the first estimate below (charcoal `#232323` to `#343434`) was too
+dark and read as OhMyDAW Dark. The current Dark values: window `#363636`, deepest bars `#2e2e2e`, panels `#424242`,
+playlist `#4a4a4a`, track header `#525252` (selected `#6c6c6c`), track buttons light grey `#a8a8a8` with dark letters,
+grid bar lines blue-grey `#6f8db8`, beat lines `#57616e`, edit selection blue `#8fb3ee`. Classic: playlist `#d0d0d0`,
+buttons `#e2e2e2`. The table below is the first estimate, kept for reference.
 
 ### Palette
 
