@@ -254,7 +254,13 @@ body:has(.studio)::after { display: none; }
 .studio .win { width: min(760px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--bg17); border: 1px solid var(--ln0); border-radius: 6px; box-shadow: 0 20px 60px color-mix(in srgb, var(--shd) 60%, transparent); overflow: hidden; }
 .studio .win .wt { height: 28px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 12px;
   background: linear-gradient(180deg, var(--bg24), var(--bg20)); border-bottom: 1px solid var(--ln7); font-size: 12px; font-weight: 600; }
-.studio .win .wb { overflow: auto; padding: 16px; user-select: text; }
+.studio .win .wb { overflow: auto; padding: 16px; user-select: none; }
+/* Labels en knoppen zijn geen tekst om te selecteren (slepen aan de kop selecteerde ze allemaal); invoer en codes wel. */
+.studio .win .wb :is(input, textarea, code, kbd, .selectable) { user-select: text; }
+.studio .win .wt { user-select: none; }
+.studio .win.placed .wt { cursor: var(--cur-grab); }
+/* Een te verslepen venster (SetupWindow): de plek komt uit useDragWindow. */
+.studio .win-overlay .win.placed { position: absolute; }
 .studio .win .prefs h3 { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); margin: 4px 0 8px; }
 .studio .win .prefs .langs { display: flex; gap: 6px; margin-bottom: 18px; }
 .studio .win .prefs .langs .b { height: 24px; padding: 0 12px; }
@@ -1929,8 +1935,8 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .mfader:not(.v) .lanes { top: 50%; bottom: auto; transform: translateY(-50%); }
 .studio .mfader:not(.v) .zero { top: 2px; bottom: 2px; }
 
-/* Low Latency Mode: een oranje "LL" naast de opnameknop zolang hij aan staat (klik zet uit),
-   en de schakelaar onder Setup > Audio. Zelfde oranje als het TAPE-label. */
+/* Low Latency Mode: een blauw "LL" naast de opnameknop zolang hij aan staat (klik zet uit),
+   en de schakelaar onder Tools > Audio. Zelfde blauw als de bliksem in de balk (--c-ll), nooit oranje. */
 .studio .lltag {
   all: unset;
   cursor: var(--cur-pointer);
@@ -1941,20 +1947,20 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
   line-height: 1;
   padding: 3px 5px 2px;
   border-radius: 3px;
-  color: var(--orange6);
-  background: var(--orange56);
+  color: var(--blue21);
+  background: var(--blue71);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--shd) 40%, transparent) inset;
 }
-.studio button.lltag:hover { background: var(--orange64); }
-.studio .lltag.refused { background: transparent; color: var(--orange56); box-shadow: 0 0 0 1px var(--orange56) inset; }
+.studio button.lltag:hover { background: var(--blue78); }
+.studio .lltag.refused { background: transparent; color: var(--blue71); box-shadow: 0 0 0 1px var(--blue71) inset; outline: 1px dashed var(--blue71); outline-offset: -1px; }
 .studio .engset .llswitch { display: grid; gap: 4px; padding: 9px 10px; background: var(--well); border: 1px solid var(--ln7); border-radius: 4px; }
-.studio .engset .llswitch.on { border-color: color-mix(in srgb, var(--orange56) 55%, transparent); }
+.studio .engset .llswitch.on { border-color: color-mix(in srgb, var(--blue71) 55%, transparent); }
 .studio .engset .llswitch > button { all: unset; cursor: var(--cur-pointer); display: flex; align-items: center; gap: 8px; }
 .studio .engset .llswitch > button b { color: var(--ink); font-weight: 600; }
 .studio .engset .llswitch .knob { position: relative; width: 26px; height: 14px; border-radius: 7px; background: var(--bg17); box-shadow: 0 0 0 1px var(--ln7) inset; transition: background 0.15s; }
 .studio .engset .llswitch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink3); transition: transform 0.15s, background 0.15s; }
-.studio .engset .llswitch.on .knob { background: var(--orange26); }
-.studio .engset .llswitch.on .knob::after { transform: translateX(12px); background: var(--orange56); }
+.studio .engset .llswitch.on .knob { background: color-mix(in srgb, var(--blue71) 35%, var(--bg17)); }
+.studio .engset .llswitch.on .knob::after { transform: translateX(12px); background: var(--blue71); }
 
 /* Knoppen boven de spoorkoppen (in de kop van de bovenste liniaal): spoor erbij, verborgen sporen tonen. */
 .studio .hdtools { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: flex-end; gap: 8px; padding: 0 12px 7px 14px; background: var(--bg17); border-bottom: 1px solid var(--ln7); box-sizing: border-box; }

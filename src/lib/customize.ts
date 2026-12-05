@@ -46,3 +46,8 @@ export function setCustomizeHost(h: CustomizeHost | null) {
   host = h;
 }
 export const customizeHost = () => host;
+
+/** Tools > Audio openen (Preferences heeft een regel "Audio…" die hierheen gaat: één venster voor audio). */
+export function openAudioSetup() {
+  window.dispatchEvent(new Event("studio:audio"));
+}

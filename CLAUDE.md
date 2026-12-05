@@ -2181,6 +2181,11 @@ nooit een tweede.
   `useEngineEpoch` laat EditWindow meeluisteren, ingangen en gains opnieuw sturen. `Status.bufferFrames` is
   de echte callbackgrootte. cpal kent geen WASAPI-exclusief: op Windows is ASIO de weg naar kleine buffers.
   Test: `.qa-out/site/lowlatency.mjs`; `cargo run -p ohmydaw-engine --example probe` (Mini: 32 frames, 2,9 ms uit).
+  Sinds 0.230.0 (testronde op Jaspers MacBook) zijn schakelaar en LL-label onder Tools > Audio blauw (`--blue71`, zoals de
+  bliksem), nooit oranje. Tools > Audio, Remote en de triad-trainer zijn `SetupWindow` in StudioMenus.tsx: te verslepen
+  aan de kop (`useDragWindow("setup-<venster>")`, plek bewaard), labels niet selecteerbaar (`.win .wb` user-select none,
+  invoer en `.selectable` wel), een klik ernaast sluit. Customize > Preferences heeft een knop "Audio…" (`openAudioSetup`
+  in customize.ts, event `studio:audio`: Customize dicht, Audio open); één venster voor audio. Test: `tests/e2e/setupwin.mjs`.
 - **Ableton Link** (3-12-2026, app 0.71.0, alles in `docs/link.md`): tempo, maat (phase) en start/stop delen met
   andere apps op het netwerk. SDK via crate `rusty_link` (GPL-2.0-or-later, onder GPL-3.0 samen met onze AGPL; CMake en
   libclang nodig bij het bouwen; `target` staat in de exclude van tsconfig, want CMake legt daar `compiler_depend.ts`).

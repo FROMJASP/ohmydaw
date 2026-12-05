@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
-import { CUSTOMIZE_SECTIONS, customizeHost, rememberSection, type CustomizeSection } from "@/lib/customize";
+import { CUSTOMIZE_SECTIONS, customizeHost, openAudioSetup, rememberSection, type CustomizeSection } from "@/lib/customize";
 import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspace, useWorkspaces } from "@/lib/workspace";
 import { captureNow } from "@/lib/captureSettings";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
@@ -171,6 +171,9 @@ function PrefsSection({ s }: { s: StudioDict }) {
   return (
     <div className="prefs legacy cz-prefs">
       <ExplainToggle />
+      <section className="cz-audio">
+        <button type="button" className="b" data-audio-setup onClick={openAudioSetup}>{s.audioSetup}</button>
+      </section>
       <UpdateSettings />
       <RadialPrefsRow keyLabel={hot.label("radialMenu")} />
       {CURSOR_PICKER && <CursorPicker s={s} />}

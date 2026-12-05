@@ -22,6 +22,7 @@ import { hasEngine } from "@/lib/engine";
 import { AudioSettings } from "@/components/AudioSettings";
 import { announceMenu, onOtherMenu } from "@/lib/menus";
 import { useHotkeys } from "./Hotkeys";
+import { useDragWindow } from "./useDragWindow";
 import { CustomizeWindow } from "./CustomizeWindow";
 import { ExplainBar } from "./Explain";
 import { lastSection, openCustomize, type CustomizeSection } from "@/lib/customize";
@@ -142,8 +143,18 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
   useEffect(() => () => announceWin(null), []);
   useEffect(() => {
     const onToggle = (e: Event) => void winKeys.current((e as CustomEvent<CommandId>).detail);
+    // Preferences > Audio…: Customize dicht, Tools > Audio open.
+    const onAudio = () => {
+      setMenu(null);
+      setCz(null);
+      setWin("engine");
+    };
     window.addEventListener("studio:toggle", onToggle);
-    return () => window.removeEventListener("studio:toggle", onToggle);
+    window.addEventListener("studio:audio", onAudio);
+    return () => {
+      window.removeEventListener("studio:toggle", onToggle);
+      window.removeEventListener("studio:audio", onAudio);
+    };
   }, []);
   // De menubalk van macOS: Tools en Setup.
   useEffect(() => {
@@ -269,22 +280,37 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
       {/* Het stemapparaat zweeft: je ziet en bedient de rest gewoon (5-12-2026). */}
       {win === "tuner" && <TunerWindow onClose={() => setWin(null)} />}
       {win && win !== "tuner" && (
-        <div className="win-overlay" onPointerDown={(e) => e.target === e.currentTarget && setWin(null)}>
-          <div className="win" role="dialog" aria-label={titles[win]}>
-            <div className="wt">
-              <span>{titles[win]}</span>
-              <button className="b dark" onClick={() => setWin(null)} aria-label={s.close}>×</button>
-            </div>
-            <div className="wb legacy">
-              {win === "triads" && <TriadTrainer />}
-              {win === "engine" && (hasEngine() ? <EngineSettings s={s} /> : <div className="prefs"><AudioSettings /></div>)}
-              {win === "remote" && <RemoteSetup />}
-            </div>
-          </div>
-        </div>
+        <SetupWindow key={win} kind={win} title={titles[win]} closeLabel={s.close} onClose={() => setWin(null)}>
+          {win === "triads" && <TriadTrainer />}
+          {win === "engine" && (hasEngine() ? <EngineSettings s={s} /> : <div className="prefs"><AudioSettings /></div>)}
+          {win === "remote" && <RemoteSetup />}
+        </SetupWindow>
       )}
       <ExplainBar />
       {cz && <CustomizeWindow s={s} section={cz} onSection={setCz} onClose={() => setCz(null)} account={!!account} />}
     </>
+  );
+}
+
+/** Breedte van Audio, Remote en de triad-trainer (zoals `.win` in studio.css). */
+const SETUP_W = 760;
+
+/**
+ * Audio, Remote en de triad-trainer: te verslepen aan de kop (plek per venster bewaard), een klik ernaast sluit.
+ * Daarvoor stond het venster vast in het midden en selecteerde slepen aan de kop alle labels als tekst.
+ */
+function SetupWindow({ kind, title, closeLabel, onClose, children }: { kind: string; title: string; closeLabel: string; onClose(): void; children: React.ReactNode }) {
+  const w = Math.min(SETUP_W, typeof window === "undefined" ? SETUP_W : window.innerWidth - 48);
+  const drag = useDragWindow(`setup-${kind}`, w, () => ({ x: Math.round((window.innerWidth - w) / 2), y: Math.max(24, Math.round(window.innerHeight * 0.12)) }));
+  return (
+    <div className="win-overlay" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="win placed" role="dialog" aria-label={title} data-setup={kind} style={drag.style}>
+        <div className="wt" {...drag.handle}>
+          <span>{title}</span>
+          <button className="b dark" onClick={onClose} aria-label={closeLabel}>×</button>
+        </div>
+        <div className="wb legacy">{children}</div>
+      </div>
+    </div>
   );
 }

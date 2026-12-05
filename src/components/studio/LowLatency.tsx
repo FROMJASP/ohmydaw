@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import { engineStatus, roundTripMs, useLowLatency, watchEngine } from "@/lib/nativePlayback";
 
-/** Het oranje "LL" naast de opnameknop zolang de stand aan staat; klik zet hem uit. */
+/** Het blauwe "LL" naast de opnameknop zolang de stand aan staat; klik zet hem uit. */
 export function LowLatencyTag({ s, show }: { s: StudioDict; show: boolean }) {
   const [on, set, info] = useLowLatency();
   if (!show || !on) return null;

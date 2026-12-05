@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-05",
+    version: "0.230.0",
+    title: "Audio settings you can move",
+    items: [
+      "The Audio window moves when you drag its title bar, and dragging no longer selects the labels. It opens where you left it.",
+      "Low Latency Mode is blue when it is on, like the lightning bolt in the toolbar.",
+      "Preferences has an Audio… button that takes you straight to your interface, sample rate and buffer.",
+    ],
+    media: [{ src: "/devlog/audio-window.jpg", alt: "The Audio window with Low Latency Mode on in blue" }],
+  },
+  {
+    date: "2026-12-05",
     version: "0.229.0",
     title: "Updates even when the screen gets stuck",
     items: [
