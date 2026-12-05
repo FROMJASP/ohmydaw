@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { SLOTS } from "../src/lib/themeSlots";
 import { DARK, type BaseName, readabilityFixes, themeVars, cleanTheme, cleanThemeSync, contrast, mergeThemes, resolved, slotColor, themeCss, type Theme } from "../src/lib/themeClean";
 import { BUILT_IN_THEMES, DEFAULT_THEME_CSS } from "../src/lib/themes";
+import { cleanLook } from "../src/lib/look";
 
 let fails = 0;
 const ok = (cond: unknown, msg: string) => {
@@ -113,5 +114,22 @@ for (const f of walk("src/components/studio")) {
 if (fails) {
   console.error(`verify-themes: ${fails} fout(en)`);
   process.exit(1);
+}
+// Ronde 4 (docs/themes.md): elk DAW-thema zet ook de vorm van sporen en regions zelf, met geldige waarden, en geen twee
+// DAW's hebben precies dezelfde vorm.
+{
+  const SHAPE = ["corners", "title", "wave", "inset", "strip", "grid"] as const;
+  const shapes = new Map<string, string>();
+  for (const th of BUILT_IN_THEMES) {
+    if (!("like" in th) || !th.like || !th.look) continue;
+    const l = th.look;
+    ok(JSON.stringify(cleanLook(l)) === JSON.stringify(l), `${th.id}: ongeldige look`);
+    const daw = th.like.replace(/ (Classic|5)$/, "");
+    const key = SHAPE.map((k) => l[k]).join("/") + "/" + l.clips + "/" + l.names;
+    const prev = [...shapes].find(([d, k]) => k === key && d !== daw);
+    ok(!prev, `${th.id}: zelfde vorm als ${prev?.[0]}`);
+    shapes.set(daw, key);
+  }
+  ok(shapes.size >= 8, `vorm voor elke DAW (nu ${shapes.size})`);
 }
 console.log(`verify-themes: ${Object.keys(SLOTS).length} tokens, ${BUILT_IN_THEMES.length} thema's, CSS zonder vaste kleuren`);

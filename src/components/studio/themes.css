@@ -93,3 +93,34 @@ html[data-names="color"] .studio .lane.trk[style*="--tc"] > .hd .name :is(.st, .
 /* `header`: de hele spoorkop getint met de spoorkleur (Cubase, REAPER, FL Studio), de geselecteerde iets lichter. */
 html[data-names="header"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd { background: color-mix(in srgb, var(--tc) 24%, var(--trk-hd)); --ink3: var(--tx71); }
 html[data-names="header"] .studio .lane.trk.sel[style*="--tc"]:not(.special) > .hd { background: color-mix(in srgb, var(--tc) 30%, var(--seltrk)); }
+
+/* ---------------------------------------------------------------- ronde 4: vorm van sporen en regions (docs/themes.md)
+   Het canvas (LaneCanvas) leest dezelfde attributen; dit is voor de DOM-clips (MIDI, slepen, staand) en de spoorkop. */
+
+/* Hoeken (Layout.look.corners): recht (Pro Tools, Ableton, REAPER, FL Studio) of rond (Logic, Studio One). */
+html[data-corners="square"] .studio :is(.clip, .vclip) { border-radius: 0; }
+html[data-corners="round"] .studio :is(.clip, .vclip) { border-radius: 6px; }
+/* Tegen de randen van de baan (Layout.look.inset): Ableton, Cubase, REAPER, FL Studio, Bitwig. */
+html[data-inset="flush"] .studio .lane .clip { top: .5px; bottom: .5px; }
+
+/* De naam van een clip (Layout.look.title). `label`: een kort label linksboven in plaats van een hele balk (Pro Tools).
+   `text`: geen balk, de naam op de vulling (Logic, Studio One); op een donkere vulling licht in de spoorkleur. */
+html[data-title="label"] .studio .clip .cn[style*="--tc"] { right: auto; max-width: calc(100% - 4px); padding-right: 5px; border-radius: 0 0 3px 0; }
+html[data-title="text"] .studio .clip .cn[style*="--tc"] { background: transparent !important; }
+html[data-title="text"]:is([data-clips="bar"], [data-clips="outline"], [data-clips="fill"]) .studio .clip .cn[style*="--tc"] { color: color-mix(in srgb, var(--tc) 70%, var(--tx100)) !important; }
+html:is([data-title="bar"], [data-title="auto"]):is([data-clips="solid"], [data-clips="bright"]) .studio .clip .cn[style*="--tc"] { box-shadow: 0 1px 0 color-mix(in srgb, var(--tc) 45%, var(--shd)); }
+
+/* De kleur van een spoor in zijn kop (Layout.look.strip): een brede strook (Pro Tools, Cubase), of een kolom met het
+   spoornummer in de spoorkleur (Logic, Studio One, REAPER). Het nummer telt de sporen zoals ze er staan. */
+html[data-strip="wide"] .studio .lane.trk > .hd.th > .cb { width: 12px; }
+html[data-strip="number"] .studio .edit { counter-reset: omd-trk; }
+html[data-strip="number"] .studio .lane.trk > .hd.th > .cb { width: 24px; display: grid; place-items: center; }
+html[data-strip="number"] .studio .lane.trk[data-track]:not(.special) { counter-increment: omd-trk; }
+html[data-strip="number"] .studio .lane.trk[data-track][style*="--tc"]:not(.special) > .hd.th > .cb::after {
+  content: counter(omd-trk); color: var(--tci); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+
+/* Het raster (Layout.look.grid): om de maat een iets donkerder vlak (Ableton, FL Studio). EditWindow tekent de laag
+   altijd, met deze kleur; zonder `tiles` is hij doorzichtig. */
+.studio { --grid-tile: transparent; }
+html[data-grid="tiles"] .studio { --grid-tile: color-mix(in srgb, var(--shd) 13%, transparent); }

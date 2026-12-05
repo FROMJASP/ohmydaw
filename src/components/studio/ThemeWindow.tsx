@@ -10,7 +10,7 @@ import { TH } from "@/i18n/themes";
 import { BASE, ROLES, TOKENS, cleanColor, readabilityFixes, resolved, slotColor, type Theme, type TokenName } from "@/lib/themeClean";
 import { BUILT_IN_THEMES, type BuiltInTheme } from "@/lib/themes";
 import { activeThemeId, deleteTheme, newThemeId, previewTheme, saveTheme, setActiveTheme, themeFile, themeFromFile, useThemes } from "@/lib/theme";
-import { BUTTON_SHAPES, CLIP_LOOKS, DEFAULT_LOOK, DENSITIES, NAMES, PLAYHEADS, SCROLLS, SELECTIONS, VELOCITY_LOOKS, cleanLook, type Look } from "@/lib/look";
+import { BUTTON_SHAPES, CLIP_LOOKS, CORNERS, DEFAULT_LOOK, DENSITIES, GRIDS, INSETS, NAMES, PLAYHEADS, SCROLLS, SELECTIONS, STRIPS, TITLES, VELOCITY_LOOKS, WAVES, cleanLook, type Look } from "@/lib/look";
 import { layoutNow, setLayout } from "@/lib/layout";
 import { useLayout } from "./LayoutUI";
 import { askConfirm, askText } from "./Dialog";
@@ -158,7 +158,7 @@ function LookPicker({ look, set }: { look: Look; set: <K extends keyof Look>(k: 
       <span>{TH.lookNames[k]}</span>
       <span className="seg">
         {values.map((v) => (
-          <button key={v} className={`b ${look[k] === v ? "on" : "dark"}`} onClick={() => set(k, v)}>{k === "velocity" && v === "bar" ? TH.velBar : TH.lookValues[v]}</button>
+          <button key={v} className={`b ${look[k] === v ? "on" : "dark"}`} onClick={() => set(k, v)}>{k === "velocity" && v === "bar" ? TH.velBar : (TH.lookValuesBy[k]?.[v] ?? TH.lookValues[v])}</button>
         ))}
       </span>
     </div>
@@ -174,6 +174,12 @@ function LookPicker({ look, set }: { look: Look; set: <K extends keyof Look>(k: 
       {line("scroll", SCROLLS)}
       {line("selection", SELECTIONS)}
       {line("names", NAMES)}
+      {line("corners", CORNERS)}
+      {line("title", TITLES)}
+      {line("wave", WAVES)}
+      {line("inset", INSETS)}
+      {line("strip", STRIPS)}
+      {line("grid", GRIDS)}
       {JSON.stringify(look) !== JSON.stringify(DEFAULT_LOOK) && (
         <button className="b dark thm-reset" onClick={() => setLayout({ ...layoutNow(), look: DEFAULT_LOOK })}>{TH.reset}</button>
       )}

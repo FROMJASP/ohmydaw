@@ -244,6 +244,73 @@ wordt zo weinig mogelijk lichter of donkerder gemaakt tot hij leest (Ableton en 
 zichzelf minder contrast dan WCAG AA), een te donkere lichte tijdlijn (Ableton Light) iets lichter, en
 een lichte geselecteerde spoorkop (Pro Tools, Bitwig) wordt een zweem als onze tekst er niet op leest.
 
+
+## Ronde 4: sporen en regions (6-12-2026, app 0.233.0)
+
+Jasper (6-12-2026): "Hoe de tracks en regions er qua ui/ux uitzien kunnen we dat ook overnemen?" Ronde 3 deed de kleuren
+en de vulling van een clip; deze ronde de vorm. Bekeken in de beelden van `.qa-out/designs/daw-ref/` en het bord
+`ba ?set=themes-daw-3` (DAW links, OhMyDAW rechts).
+
+### Wat elke DAW doet
+
+| DAW | Naam van een region | Golfvorm | Hoeken en randen | Marge in de baan | Spoorkop | Raster en banen |
+|---|---|---|---|---|---|---|
+| Pro Tools | donker label linksboven, wit, alleen zo breed als de naam | gevuld, donkere spoorkleur op pastel | recht, 1 px donkere rand | ja, 1 tot 2 px | brede kleurstrook links, groot naambordje, R I S M in een rij | lichte tijdlijn, dikke donkere lijn tussen sporen, blauwe maatlijnen |
+| Logic | witte tekst op de kleur, geen balk | gevuld, licht op verzadigd | rond, ongeveer 5 px | ja, een paar px | gekleurde kolom met het spoornummer, icoon, M S R I, liggende fader | bijna zwart, zachte maatlijnen |
+| Ableton | balk in dezelfde kleur met zwarte tekst, een lijn eronder | gevuld, bijna zwart | recht | nee, tegen de randen | hele kop in de spoorkleur, rechts van de banen | om de maat een iets donkerder vlak (`ArrangerGridTiles`) |
+| Cubase | balk, iets donkerder dan het event | gevuld, bijna zwart | licht afgerond | nee | felle kleurstrook links, getinte kop | blauwgrijze projectzone |
+| REAPER | balk bovenin het item | gevuld, licht | recht | nee | spoornummer in een kolom, getinte kop (bitmap) | grijze banen, lijn tussen sporen |
+| Studio One | naam op de kleur, geen balk | gevuld met een donkere omtrek | rond | ja, klein | kleur in de nummerkolom, compact | lichte koel-grijze arrangement |
+| FL Studio | gekleurde kopbalk op een donker lijf | dunne lijn, licht | recht | nee, tegen de randen | sterk getinte kop met de naam | om de maat afwisselende vlakken |
+| Bitwig | balk in dezelfde kleur | gevuld, donkere tint | licht afgerond | nee, bijna | smalle kleurstreep links, lichte kop | donker, zachte maatlijnen |
+
+Fades tekenen alle acht als een lijn van stil naar vol met de stilte donkerder; dat doen wij al. Een geselecteerde region
+licht op of krijgt een rand; ook dat hebben we (`lit`).
+
+### Wat ons uiterlijk ervoor doet
+
+Zes nieuwe keuzes in `Look` (`src/lib/look.ts`), onder Customize > Theme, als `data-*` op html. Het canvas
+(`LaneCanvas.tsx`: `R`, `PAD`, `titleOf`, `waveLook`, gelezen in `readLook` met dezelfde MutationObserver als de clips)
+en de DOM-clips en spoorkoppen (`themes.css`, blok "ronde 4") lezen ze.
+
+| Keuze | Waarden | Wat |
+|---|---|---|
+| `corners` | soft (3 px, OhMyDAW), square, round (6 px) | hoeken van regions en clips |
+| `title` | auto (volgt de clips, zoals tot 0.232.0), bar, label, text | waar de naam staat; een balk op een volle vulling krijgt een donkere lijn eronder |
+| `wave` | fill, outline | outline: zachte vulling plus de omtrek als lijn |
+| `inset` | gap (2 px), flush (0,5 px) | marge boven en onder in de baan |
+| `strip` | thin (6 px), wide (12 px), number (24 px met het spoornummer) | de kleur in de spoorkop; het nummer is een CSS-teller over `.lane.trk[data-track]`, dus de volgorde op het scherm |
+| `grid` | lines, tiles | tiles: om de maat een vlak in `--grid-tile` (laag in `gridBg` van EditWindow, doorzichtig zonder tiles) |
+
+| Thema | corners | title | wave | inset | strip | grid |
+|---|---|---|---|---|---|---|
+| Classic Pro (Pro Tools) | square | label | fill | gap | wide | lines |
+| Session (Ableton) | square | bar | fill | flush | thin | tiles |
+| Aluminium (Logic) | round | text | fill | gap | number | lines |
+| Console (Cubase) | soft | bar | fill | flush | wide | lines |
+| Workshop (REAPER) | square | bar | fill | flush | number | lines |
+| Slate (Studio One) | round | text | outline | gap | number | lines |
+| Pattern (FL Studio) | square | bar | outline | flush | thin | tiles |
+| Modular (Bitwig) | soft | bar | fill | flush | thin | lines |
+
+OhMyDAW Dark en Light blijven precies zoals ze waren (alle nieuwe velden op hun standaard). Een oude bewaarde look zonder
+deze velden krijgt de standaard (`cleanLook`). `verify-themes.ts` eist dat elk DAW-thema geldige waarden heeft en dat geen
+twee DAW's precies dezelfde vorm hebben; `tests/e2e/tracklook.mjs` kiest elk DAW-thema en controleert de attributen, de
+breedte en het nummer van de kleurstrook, de rasterlaag, en op het canvas de hoek en de bovenrand van een region (dekking
+van de pixel).
+
+Voor/na: bord `ba ?set=tracks-regions-4` (de DAW, OhMyDAW 0.232.0, OhMyDAW nu). Beelden maken:
+`E2E_BASE=http://localhost:4027 OUT=<map> node .qa-out/site/themeshots.mjs`.
+
+### Wat nog afwijkt
+
+- Ableton kleurt de hele spoorkop; wij het naamveld (`names: color`). Een hele gekleurde kop met al zijn knoppen leest niet
+  in elke kleur.
+- Logic en Pro Tools hebben een icoon per spoor; wij niet (geen eigen iconen van anderen).
+- De dikke lijn tussen sporen van Pro Tools en de rijen van Logic: nog de gewone lijn.
+- FL Studio tekent audio als dunne lijn; wij met `outline` een zachte vulling met omtrek.
+- MIDI-blokken op de tijdlijn zijn DOM (`MidiClip.tsx`): hoeken, marge en naam volgen via `themes.css`, de noten niet.
+
 ---
 
 Research date: 5-12-2026. Goal: recreate the general feel (colors, density, clip and button style) of eight DAWs with our own drawing. No logos, no artwork, no brand names in theme names.

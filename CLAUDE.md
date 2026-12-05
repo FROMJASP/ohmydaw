@@ -288,6 +288,12 @@ nooit een tweede.
   **Gemeten** (0.232.0, Jasper: "moet nog meer lijken"): kleuren komen uit echte schermafdrukken (`.qa-out/designs/daw-ref/`,
   bron per bestand in `sources.json`, meten met `sample.mjs`), tabel in docs/themes.md "Ronde 3". Clips `solid`/`bright`/
   `pastel`, namen `plates`/`header`, rollen `lanes` (banen los van de schaal) en `cap` (fader-kap).
+  **Sporen en regions** (0.233.0, ronde 4 in docs/themes.md, Jasper: "Hoe de tracks en regions er qua ui/ux uitzien kunnen
+  we dat ook overnemen?"): `Look` heeft ook `corners` (soft/square/round), `title` (auto/bar/label/text), `wave`
+  (fill/outline), `inset` (gap/flush), `strip` (thin/wide/number: spoornummer via een CSS-teller) en `grid` (lines/tiles,
+  laag `--grid-tile` in `gridBg`). Canvas: `R`, `PAD`, `titleOf`, `waveLook` in LaneCanvas (gelezen van html zoals
+  `data-clips`; een nieuwe maat in een region: `PAD`/`R` gebruiken, geen vaste 2 of 3); DOM: blok "ronde 4" in themes.css.
+  Elk DAW-thema zet zijn eigen combinatie (verify-themes eist geldig en per DAW anders). Test: `tests/e2e/tracklook.mjs`.
   **Leesbaarheid** (0.226.0): `readable` in `themeVars` stelt elke tekst-token (lichtheid 50+) bij tot 3:1 op elk vlak
   (65+: 4,5:1), LCD-cijfers via `--lcd-1..3`, rode labeltekst via `--rec-text`; ook eigen thema's, de editor meldt het.
   Tekst als familiekleur (rood, groen) op een vlak: maak er een rol van in `readable`, niet de familie zelf. CI:

@@ -10,6 +10,12 @@ export const PLAYHEADS = ["line", "thick", "head"] as const;
 export const SCROLLS = ["page", "center"] as const;
 export const SELECTIONS = ["tint", "strong"] as const;
 export const NAMES = ["plain", "color", "plates", "header"] as const;
+export const CORNERS = ["soft", "square", "round"] as const;
+export const TITLES = ["auto", "bar", "label", "text"] as const;
+export const WAVES = ["fill", "outline"] as const;
+export const INSETS = ["gap", "flush"] as const;
+export const STRIPS = ["thin", "wide", "number"] as const;
+export const GRIDS = ["lines", "tiles"] as const;
 
 export interface Look {
   /**
@@ -33,9 +39,21 @@ export interface Look {
   selection: (typeof SELECTIONS)[number];
   /** De spoornaam: een gewoon veld; color: naamveld in de kop en naambordje in de mixer in de spoorkleur (Ableton, Studio One, Bitwig); plates: alleen de naambordjes in de mixer (Logic); header: de hele spoorkop getint met de spoorkleur plus gekleurde naambordjes (Cubase, REAPER, FL Studio). */
   names: (typeof NAMES)[number];
+  /** Hoeken van regions en clips: zacht (3 px, OhMyDAW, Cubase, Bitwig), recht (Pro Tools, Ableton, REAPER, FL Studio) of rond (6 px, Logic, Studio One). Ronde 4 in docs/themes.md. */
+  corners: (typeof CORNERS)[number];
+  /** De naam van een region: auto volgt de clips (zoals tot 0.232.0); bar een balk bovenin (Ableton, Cubase, REAPER, Bitwig, FL Studio); label een donker label linksboven (Pro Tools); text alleen de naam op de kleur (Logic, Studio One). */
+  title: (typeof TITLES)[number];
+  /** De golfvorm: gevuld, of een zachte vulling met de omtrek als lijn (Studio One, FL Studio). */
+  wave: (typeof WAVES)[number];
+  /** Regions met een kleine marge in de baan (Pro Tools, Logic, Studio One), of tegen de randen van de baan (Ableton, Cubase, REAPER, FL Studio, Bitwig). */
+  inset: (typeof INSETS)[number];
+  /** De kleur van een spoor in zijn kop: een smalle streep, een brede strook (Pro Tools, Cubase), of een kolom met het spoornummer (Logic, Studio One, REAPER). */
+  strip: (typeof STRIPS)[number];
+  /** Het raster in de tijdlijn: alleen lijnen, of ook om de maat een iets donkerder vlak (Ableton, FL Studio). */
+  grid: (typeof GRIDS)[number];
 }
 
-export const DEFAULT_LOOK: Look = { clips: "fill", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain" };
+export const DEFAULT_LOOK: Look = { clips: "fill", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain", corners: "soft", title: "auto", wave: "fill", inset: "gap", strip: "thin", grid: "lines" };
 
 const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T => ((list as readonly string[]).includes(v as string) ? (v as T) : d);
 
@@ -50,10 +68,16 @@ export function cleanLook(x: unknown): Look {
     scroll: pick(SCROLLS, o.scroll, DEFAULT_LOOK.scroll),
     selection: pick(SELECTIONS, o.selection, DEFAULT_LOOK.selection),
     names: pick(NAMES, o.names, DEFAULT_LOOK.names),
+    corners: pick(CORNERS, o.corners, DEFAULT_LOOK.corners),
+    title: pick(TITLES, o.title, DEFAULT_LOOK.title),
+    wave: pick(WAVES, o.wave, DEFAULT_LOOK.wave),
+    inset: pick(INSETS, o.inset, DEFAULT_LOOK.inset),
+    strip: pick(STRIPS, o.strip, DEFAULT_LOOK.strip),
+    grid: pick(GRIDS, o.grid, DEFAULT_LOOK.grid),
   };
 }
 
-/** Het uiterlijk op <html> zetten, zodat de CSS het kan volgen (data-clips, data-vel, data-density, data-buttons, data-playhead, data-scroll, data-selection, data-names). */
+/** Het uiterlijk op <html> zetten, zodat de CSS het kan volgen (data-clips, data-vel, data-density, data-buttons, data-playhead, data-scroll, data-selection, data-names, data-corners, data-title, data-wave, data-inset, data-strip, data-grid). */
 export function applyLook(l: Look): void {
   if (typeof document === "undefined") return;
   const d = document.documentElement.dataset;
@@ -65,4 +89,10 @@ export function applyLook(l: Look): void {
   d.scroll = l.scroll;
   d.selection = l.selection;
   d.names = l.names;
+  d.corners = l.corners;
+  d.title = l.title;
+  d.wave = l.wave;
+  d.inset = l.inset;
+  d.strip = l.strip;
+  d.grid = l.grid;
 }

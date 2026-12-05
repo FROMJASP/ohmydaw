@@ -8,7 +8,7 @@
 // voor wat in de buurt van het beeld ligt. Wie sleept tekent zichzelf (zoals vroeger)
 // en meldt dat hier, zodat het canvas hem dan overslaat.
 
-import { CLIP_LOOKS } from "@/lib/look";
+import { CLIP_LOOKS, CORNERS, INSETS, TITLES, WAVES } from "@/lib/look";
 import { onThemeChange, themeColor } from "@/lib/theme";
 import { fadeLine } from "@/lib/fadeShape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -159,19 +159,45 @@ const askedTransients = new Set<string>();
  */
 type ClipLook = (typeof CLIP_LOOKS)[number];
 let clipLook: ClipLook = "fill";
+/**
+ * De vorm (ronde 4, docs/themes.md): hoeken (`R`), marge boven en onder in de baan (`PAD`), waar de naam staat
+ * (`titleLook`) en hoe de golfvorm getekend wordt (`waveLook`). Ook van <html>, zoals de clips.
+ */
+let R = 3;
+let PAD = 2;
+let titleLook: (typeof TITLES)[number] = "auto";
+let waveLook: (typeof WAVES)[number] = "fill";
+const RADIUS: Record<(typeof CORNERS)[number], number> = { soft: 3, square: 0, round: 6 };
+const PADS: Record<(typeof INSETS)[number], number> = { gap: 2, flush: 0.5 };
+const oneOf = <T extends string>(list: readonly T[], v: string | undefined, d: T): T => ((list as readonly string[]).includes(v ?? "") ? (v as T) : d);
 function readLook() {
-  const v = typeof document === "undefined" ? "" : document.documentElement.dataset.clips;
-  const next: ClipLook = (CLIP_LOOKS as readonly string[]).includes(v ?? "") ? (v as ClipLook) : "fill";
-  if (next !== clipLook) {
+  if (typeof document === "undefined") return;
+  const ds = document.documentElement.dataset;
+  const next: ClipLook = oneOf(CLIP_LOOKS, ds.clips, "fill");
+  const r = RADIUS[oneOf(CORNERS, ds.corners, "soft")];
+  const pad = PADS[oneOf(INSETS, ds.inset, "gap")];
+  const title = oneOf(TITLES, ds.title, "auto");
+  const wave = oneOf(WAVES, ds.wave, "fill");
+  if (next !== clipLook || r !== R || pad !== PAD || title !== titleLook || wave !== waveLook) {
     clipLook = next;
+    R = r;
+    PAD = pad;
+    titleLook = title;
+    waveLook = wave;
     redrawSoon();
   }
+}
+/** Waar de naam van een stuk staat: een eigen keuze, of (auto) wat bij de clips hoort, zoals tot 0.232.0. */
+function titleOf(): "bar" | "label" | "text" {
+  if (titleLook !== "auto") return titleLook;
+  if (clipLook === "pastel") return "label";
+  return clipLook === "outline" || clipLook === "bright" ? "text" : "bar";
 }
 if (typeof window !== "undefined") {
   readLook();
   // Op het attribuut zelf letten: applyLook zet het pas nadat de indeling veranderde (een microtask erna was te vroeg,
   // dan bleven de clips in de oude look tot er toevallig iets anders opnieuw tekende).
-  new MutationObserver(readLook).observe(document.documentElement, { attributes: true, attributeFilter: ["data-clips"] });
+  new MutationObserver(readLook).observe(document.documentElement, { attributes: true, attributeFilter: ["data-clips", "data-corners", "data-inset", "data-title", "data-wave"] });
 }
 const WHITE: [number, number, number] = [255, 255, 255];
 const BLACK: [number, number, number] = [0, 0, 0];
@@ -385,10 +411,10 @@ interface DrawCtx {
 function body(d: DrawCtx, left: number, width: number, fill: [number, number, number], selected: boolean, name: string, away: boolean) {
   const { ctx, h, color } = d;
   const x = left - d.x0;
-  const y = 2;
-  const hh = h - 4;
+  const y = PAD;
+  const hh = h - 2 * PAD;
   ctx.save();
-  roundRect(ctx, x, y, width, hh, 3);
+  roundRect(ctx, x, y, width, hh, R);
   ctx.fillStyle = hex(selected ? lit(fill) : fill);
   ctx.fill();
   ctx.clip();
@@ -399,25 +425,32 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
       ctx.fillRect(x, y, width, hh);
     }
   }
-  // Naambalk: geselecteerd donker met de spoorkleur als tekst; bij `outline` geen balk, de naam in de kleur.
-  // `bright` (Logic): geen balk, de naam op de kleur; `pastel` (Pro Tools): de naam in een donker label.
-  const bar = clipLook !== "outline" && clipLook !== "bright" && clipLook !== "pastel";
-  if (bar) {
+  // Naambalk (`bar`): geselecteerd donker met de spoorkleur als tekst. `text` (Logic, Studio One): geen balk, de naam op
+  // de vulling; `label` (Pro Tools): de naam in een donker label. Bij een volle vulling krijgt de balk een donkere
+  // lijn eronder, anders valt hij weg in de kleur (Ableton, Cubase).
+  const title = titleOf();
+  if (title === "bar") {
     ctx.fillStyle = selected ? themeColor("--bg8") : hex(rgbOf(color));
     ctx.fillRect(x, y + 1, width, 12);
+    if (!selected && (clipLook === "solid" || clipLook === "bright")) {
+      ctx.fillStyle = hex(mix(color, 0.5, BLACK));
+      ctx.fillRect(x, y + 13, width, 1);
+    }
   }
   if (name && width > 12) {
     ctx.font = d.font;
     ctx.textBaseline = "middle";
     const tx = Math.max(x, 0) + 5;
     const room = Math.max(0, x + width - Math.max(x, 0) - 8);
-    if (clipLook === "pastel") {
+    if (title === "label") {
       const tw = Math.min(room, ctx.measureText(name).width) + 6;
       ctx.fillStyle = rgba(mix(color, 0.45, BLACK), 0.85);
       roundRect(ctx, tx - 3, y + 1.5, tw, 12, 2);
       ctx.fill();
       ctx.fillStyle = "#fff";
-    } else ctx.fillStyle = selected || clipLook === "outline" ? hex(mix(color, 0.75, WHITE)) : inkOn(color);
+    } else if (selected || clipLook === "outline") ctx.fillStyle = hex(mix(color, 0.75, WHITE));
+    // Zonder balk staat de naam op de vulling zelf: zwart of wit, wat daarop leest.
+    else ctx.fillStyle = title === "bar" ? inkOn(color) : inkOn(hex(fill));
     ctx.fillText(name, tx, y + 7.5, room);
   }
   ctx.restore();
@@ -426,7 +459,7 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
 function border(d: DrawCtx, left: number, width: number) {
   const { ctx, h } = d;
   ctx.save();
-  roundRect(ctx, left - d.x0 + 0.5, 2.5, width - 1, h - 5, 3);
+  roundRect(ctx, left - d.x0 + 0.5, PAD + 0.5, width - 1, h - 2 * PAD - 1, R);
   ctx.strokeStyle = clipLook === "outline" ? d.color : "rgba(0,0,0,.55)";
   ctx.lineWidth = clipLook === "outline" ? 1.5 : 1;
   ctx.stroke();
@@ -453,8 +486,8 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
   // De golfvorm onder de naambalk, alleen het stuk in beeld.
   const inX = left - d.x0 + 1;
   const inW = width - 2;
-  const top = 15;
-  const wh = h - 3 - top;
+  const top = PAD + 13;
+  const wh = h - PAD - 1 - top;
   if (!away && it.take && wh > 2 && inW > 1) {
     const dpr = window.devicePixelRatio || 1;
     const cols = Math.max(1, Math.min(20000, Math.round(inW * dpr)));
@@ -464,7 +497,9 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
       ctx.beginPath();
       ctx.rect(inX, top, inW, wh);
       ctx.clip();
-      ctx.fillStyle = inkInClip(d.color, 0.62);
+      // `outline` (Studio One, FL Studio): een zachte vulling en de omtrek als lijn.
+      const outline = waveLook === "outline";
+      ctx.fillStyle = inkInClip(d.color, outline ? 0.05 : 0.62);
       const level = Math.min(2, Math.pow(10, (r.gainDb ?? 0) / 20));
       const rows = Math.min(2, pk.lanes.length);
       const rowH = wh / rows;
@@ -476,10 +511,28 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
         const n = lane.length;
         const mid = top + rowH * k + rowH / 2;
         const full = inW * dpr;
+        const edge: number[] = [];
         for (let px = from; px < to; px++) {
           const v = lane[Math.min(n - 1, Math.floor(warp(px / full) * n))] ?? 0;
           const hh = Math.max(1, waveHeight(v * level, d.scale) * (rowH * dpr - 2)) / dpr;
           ctx.fillRect(inX + px / dpr, mid - hh / 2, 1 / dpr, hh);
+          if (outline) edge.push(hh / 2);
+        }
+        if (outline && edge.length) {
+          ctx.save();
+          ctx.strokeStyle = inkInClip(d.color, 0.6);
+          ctx.lineWidth = 1;
+          for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            edge.forEach((e, i) => {
+              const ex = inX + (from + i) / dpr;
+              const ey = mid + sign * e;
+              if (i) ctx.lineTo(ex, ey);
+              else ctx.moveTo(ex, ey);
+            });
+            ctx.stroke();
+          }
+          ctx.restore();
         }
         if (k > 0) ctx.fillRect(inX, Math.round(top + rowH * k), inW, 1);
       }
@@ -522,7 +575,7 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
     const x = left - d.x0;
     const geo = gainLinePath(r, rt, barW, width, h);
     ctx.save();
-    roundRect(ctx, x, 2, width, h - 4, 3);
+    roundRect(ctx, x, PAD, width, h - 2 * PAD, R);
     ctx.clip();
     ctx.strokeStyle = d.gainEdit ? themeColor("--green64") : withAlpha(themeColor("--green64"), 0.55);
     ctx.lineWidth = 1.25;
@@ -542,10 +595,10 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
     ctx.restore();
   }
   if (!away && !d.gainEdit && (it.selected || g !== 0)) {
-    const gy = 3 + 12 + (1 - dbToFader(g)) * Math.max(0, h - 4 - 12);
+    const gy = PAD + 13 + (1 - dbToFader(g)) * Math.max(0, h - 2 * PAD - 12);
     const x = left - d.x0;
     ctx.save();
-    roundRect(ctx, x, 2, width, h - 4, 3);
+    roundRect(ctx, x, PAD, width, h - 2 * PAD, R);
     ctx.clip();
     if (it.selected) {
       ctx.fillStyle = "rgba(255,255,255,.75)";
@@ -599,8 +652,8 @@ function drawDrum(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>) {
     const len = patternBars(p);
     const phase = clipPhase(c, len);
     const rows = it.pads.length || 1;
-    const top = 2 + 1 + 13;
-    const dh = h - 2 - 1 - 2 - 15;
+    const top = PAD + 14;
+    const dh = h - 2 * PAD - 16;
     const stepW = (len * barW) / p.steps;
     const rowH = dh / rows;
     const x = left - d.x0 + 1;
@@ -639,8 +692,8 @@ function drawDrumQuarters(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>, m
   const c = it.clip;
   const p = it.pattern!;
   const rows = it.pads.length || 1;
-  const top = 2 + 1 + 13;
-  const dh = h - 2 - 1 - 2 - 15;
+  const top = PAD + 14;
+  const dh = h - 2 * PAD - 16;
   const rowH = dh / rows;
   const x = left - d.x0 + 1;
   const xOfQ = (q: number) => x + (map.barOfQ(q) - c.start) * barW;

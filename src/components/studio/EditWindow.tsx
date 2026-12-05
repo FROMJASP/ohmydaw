@@ -7151,6 +7151,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     ...(grid > 1 ? [`repeating-linear-gradient(90deg, var(--grid-group) 0 1px, transparent 1px ${grid * barW}px)`] : []),
     ...(subW >= 5 ? [`repeating-linear-gradient(90deg, var(--grid-beat) 0 1px, transparent 1px ${subW}px)`] : []),
     ...(meterSub ? [meterSub] : []),
+    // Om de maat een vlak (Layout.look.grid "tiles", Ableton en FL Studio); zonder die keuze doorzichtig (themes.css).
+    `repeating-linear-gradient(90deg, transparent 0 ${barW}px, var(--grid-tile) ${barW}px ${2 * barW}px)`,
   ].join(", ");
   const lat = settings.latencyMs;
 

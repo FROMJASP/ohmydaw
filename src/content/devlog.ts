@@ -13,6 +13,16 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-06",
+    version: "0.233.0",
+    title: "Tracks and regions shaped like your DAW",
+    items: [
+      "The DAW themes now also take the shape of tracks and regions from their DAW. Aluminium and Slate have round regions and a numbered color column in the track header, Classic Pro has square regions with a small name label and a wide color stripe, Session and Pattern put regions right against the lane edges and shade every other bar.",
+      "Six new choices under Customize > Theme: Corners, Clip names (bar, label or just text), Waveform (filled or outline), Clip edges, Track color (thin, wide or numbered) and Grid (lines or bar tiles). Mix them however you like, or press Also use its look to take a theme's own set.",
+    ],
+    media: [{ src: "/devlog/tracks-regions.jpg", alt: "OhMyDAW in Aluminium, Classic Pro Dark and Session Grey: round regions with track numbers, square regions with a name label, and regions against the lane edges with bar tiles" }],
+  },
+  {
     date: "2026-12-05",
     version: "0.232.0",
     title: "DAW themes, measured from the real thing",
