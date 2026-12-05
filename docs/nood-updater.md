@@ -1,6 +1,6 @@
 # Nood-updater
 
-Vanaf app 0.228.0. Aanleiding: 0.130.0 liep op Jaspers MacBook bij het openen vast op het foutscherm
+Vanaf app 0.229.0. Aanleiding: 0.130.0 liep op Jaspers MacBook bij het openen vast op het foutscherm
 ("TypeError: Attempted to assign to readonly property"). De updater zat alleen in het scherm
 (`UpdateCheck.tsx`, de knop op `ErrorScreen`), dus zo'n versie kreeg nooit een update.
 

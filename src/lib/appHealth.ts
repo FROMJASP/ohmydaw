@@ -1,7 +1,7 @@
 // Gezond- en kapot-signaal voor de nood-updater in de app (docs/nood-updater.md). Komt er binnen
 // 15 s geen `app_alive`, of meldt het foutscherm `app_broken`, dan biedt de app zelf (in Rust, met
 // een venster van het systeem) een nieuwere versie aan. Hangt nergens van af: ook het foutscherm
-// gebruikt dit. Een app van voor 0.228.0 kent de commando's niet; dat geeft niets.
+// gebruikt dit. Een app van voor 0.229.0 kent de commando's niet; dat geeft niets.
 
 type Internals = { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
 

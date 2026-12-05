@@ -1789,7 +1789,7 @@ nooit een tweede.
   venster: `src/components/NewVersion.tsx` vraagt elke minuut en bij focus
   `/api/version` (de BUILD_ID) op en biedt "Herladen" aan, dat wacht tot de
   studio klaar is met opslaan (`window.__makemusicSaving`).
-- **Nood-updater** (5-12-2026, app 0.228.0, alles in `docs/nood-updater.md`; na 0.130.0 die op het foutscherm vastliep):
+- **Nood-updater** (5-12-2026, app 0.229.0, alles in `docs/nood-updater.md`; na 0.130.0 die op het foutscherm vastliep):
   `src-tauri/src/rescue.rs` zoekt zelf (Rust, eigen thread) naar een update als het scherm zich niet binnen 15 s gezond
   meldt (`app_alive` uit `AppAlive.tsx` in de studio-layouts) of het foutscherm `app_broken` meldt, en vraagt dan met een
   venster van het systeem Install/Later. Gezond scherm: alleen de melding in het scherm. Nabootsen met
