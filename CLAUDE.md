@@ -273,8 +273,8 @@ nooit een tweede.
   Pattern, Modular; per DAW gegroepeerd als kaarten met een mini-studio sinds 0.234.0). Actief thema en uiterlijk in `Layout.theme`/`Layout.look`, dus
   per workspace; eigen thema's in `ohmydaw-themes` en `users.prefs.themes`. Toepassen: `<style id="omd-theme">`
   (`applyTheme` in theme.ts, CSS ook in `ohmydaw-theme-css` voor `THEME_SCRIPT`); canvas via `themeColor()` en
-  `onThemeChange`. Onderdeel Theme in Customize (`ThemeSection` in `ThemeWindow.tsx`, sinds 0.224.0 geen eigen venster; sinds 0.234.0 met
-  Accent en alleen Clips, Timeline en Piano roll: de spoorkop-keuzes van `Look` staan onder Track headers, `scroll` onder Preferences; `view:theme`,
+  `onThemeChange`. Onderdeel Theme in Customize (`ThemeSection` in `ThemeWindow.tsx`, sinds 0.224.0 geen eigen venster; sinds 0.235.0 alleen
+  thema's en accent: alles van `Look` over sporen en regions staat onder Customize > Tracks, `scroll` onder Preferences; `view:theme`,
   event `studio:theme`). Uiterlijk (`look.ts`, `themes.css`, `data-clips`/`data-vel`/`data-density`/`data-buttons` op
   html): clips Filled/Title bar/Outline (`clipLook` in LaneCanvas, DOM-clips met `--tc`), aanslag Shade/Bar, dichtheid,
   knopvorm, playhead (lijn, dik, met kop: sticky onder de linialen via `--rulers-h`), meeschuiven (`data-scroll`: per pagina
@@ -1659,6 +1659,11 @@ nooit een tweede.
   `LookControls.tsx`) met een getekend stukje studio (`MiniStudio` in `LookPreview.tsx`, SVG in het actieve thema, alleen kleuren
   uit het thema); aanwijzen toont het in de studio. Thema's als kaarten met mini-studio per DAW (Dark en Light naast elkaar).
   Zoekveld bovenin, Reset naast de titel (`RESETS`). Bord `ba ?set=customize-5`.
+  **Tracks** (0.235.0, Jasper: "TRACKS maken in customize met EDIT TRACKS en MIXER TRACKS"): onderdeel `headers` heet Tracks
+  (`TracksCustomizer.tsx`), tabs Edit tracks (spoorkop, knopvolgorde `Look.btnOrder`, onderdelen, regions, tijdlijn, piano roll)
+  en Mixer tracks (`Look.mixWidth`, `mixOrder`, `mixHide`); per tab presets per DAW (`src/lib/trackPresets.ts`), een DAW-thema
+  zet de preset van zijn DAW. Theme houdt alleen kleuren en accent. Een nieuw vak in de mixerstrook: in `MIX_SECTIONS`, de
+  `order`-regels in themes.css en `MiniMixer`.
 - **Uitlegvak** (5-12-2026, app 0.224.0, Jasper: "uitleg die standaard aanstaat maar die gebruiker ook kan hiden"): zoals de Info
   View van Ableton, `Explain.tsx` (in StudioMenus). Wijs een knop aan: linksonder wat hij doet. Teksten op één plek:
   `src/i18n/explain.ts` (`EXPLAIN_CMDS` per commando, `EXPLAIN_BLOCKS` per balkblok, `BLOCK_SELECTOR`); een knop met

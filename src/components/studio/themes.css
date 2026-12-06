@@ -124,3 +124,30 @@ html[data-strip="number"] .studio .lane.trk[data-track][style*="--tc"]:not(.spec
    altijd, met deze kleur; zonder `tiles` is hij doorzichtig. */
 .studio { --grid-tile: transparent; }
 html[data-grid="tiles"] .studio { --grid-tile: color-mix(in srgb, var(--shd) 13%, transparent); }
+
+/* Customize > Tracks (6-12-2026, look.ts btnOrder, mixWidth, mixOrder, mixHide; zet applyLook als --o-*, --mo-*, data-mixw,
+   data-mixhide). Knoppen in de volgorde van de DAW (Pro Tools R I S M, Logic M S R I); in de strook binnen hun rij. */
+.studio :is(.th-btns, .mixer .sec.bt .row) > * { order: 10; }
+.studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.rec, .thc-p:has(> .b.rec)) { order: var(--o-rec, 0); }
+.studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.inp, .thc-p:has(> .b.inp)) { order: var(--o-monitor, 1); }
+.studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.solo, .thc-p:has(> .b.solo)) { order: var(--o-solo, 2); }
+.studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.mute, .thc-p:has(> .b.mute)) { order: var(--o-mute, 3); }
+.studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.phase, .thc-p:has(> .b.phase)) { order: var(--o-phase, 4); }
+/* Strook: het instrument bovenaan, getal en naambordje onderaan, de vakken ertussen in de gekozen volgorde. */
+.studio .mixer :is(.strip, .labels) > * { order: 20; }
+.studio .mixer :is(.strip, .labels) > .sec.inst { order: 0; }
+.studio .mixer :is(.strip, .labels) > .sec.ins { order: var(--mo-ins, 1); }
+.studio .mixer :is(.strip, .labels) > .sec.snd { order: var(--mo-snd, 2); }
+.studio .mixer :is(.strip, .labels) > .sec.io { order: var(--mo-io, 3); }
+.studio .mixer :is(.strip, .labels) > .sec.pn { order: var(--mo-pn, 4); }
+.studio .mixer :is(.strip, .labels) > .sec.bt { order: var(--mo-bt, 5); }
+.studio .mixer :is(.strip, .labels) > .sec.fd { order: var(--mo-fd, 6); }
+html[data-mixhide~="ins"] .studio .mixer .sec.ins,
+html[data-mixhide~="snd"] .studio .mixer .sec.snd,
+html[data-mixhide~="io"] .studio .mixer .sec.io,
+html[data-mixhide~="pn"] .studio .mixer .sec.pn,
+html[data-mixhide~="bt"] .studio .mixer .sec.bt { display: none; }
+html[data-mixw="narrow"] .studio .mixer .strip:not(.master) { width: 80px; }
+html[data-mixw="narrow"] .studio .mixer .strip.master { width: 92px; }
+html[data-mixw="wide"] .studio .mixer .strip:not(.master) { width: 132px; }
+html[data-mixw="wide"] .studio .mixer .strip.master { width: 144px; }

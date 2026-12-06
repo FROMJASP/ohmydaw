@@ -16,6 +16,13 @@ export const WAVES = ["fill", "outline"] as const;
 export const INSETS = ["gap", "flush"] as const;
 export const STRIPS = ["thin", "wide", "number"] as const;
 export const GRIDS = ["lines", "tiles"] as const;
+/** De knoppen van een spoor, in de volgorde van links naar rechts (spoorkop en mixerstrook). */
+export const TRACK_BUTTONS = ["rec", "monitor", "solo", "mute", "phase"] as const;
+export type TrackButton = (typeof TRACK_BUTTONS)[number];
+/** De vakken van een mixerstrook van boven naar onder (het instrument staat altijd bovenaan, het naambordje onderaan). */
+export const MIX_SECTIONS = ["ins", "snd", "io", "pn", "bt", "fd"] as const;
+export type MixSection = (typeof MIX_SECTIONS)[number];
+export const MIX_WIDTHS = ["narrow", "normal", "wide"] as const;
 
 export interface Look {
   /**
@@ -51,11 +58,27 @@ export interface Look {
   strip: (typeof STRIPS)[number];
   /** Het raster in de tijdlijn: alleen lijnen, of ook om de maat een iets donkerder vlak (Ableton, FL Studio). */
   grid: (typeof GRIDS)[number];
+  /** Volgorde van ● I S M Ø (Pro Tools R I S M, Logic M S R I, Ableton M S R). Sinds 0.235.0, Customize > Tracks. */
+  btnOrder: TrackButton[];
+  /** Mixerstrook: smal (Logic, Ableton, FL, Bitwig), gewoon of breed. */
+  mixWidth: (typeof MIX_WIDTHS)[number];
+  /** Mixerstrook: de vakken van boven naar onder; de fader mag overal staan (Studio One zet I/O eronder). */
+  mixOrder: MixSection[];
+  /** Mixerstrook: verborgen vakken (Ableton en Bitwig tonen geen inserts in de strook). De fader nooit. */
+  mixHide: MixSection[];
 }
 
-export const DEFAULT_LOOK: Look = { clips: "fill", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain", corners: "soft", title: "auto", wave: "fill", inset: "gap", strip: "thin", grid: "lines" };
+export const DEFAULT_LOOK: Look = { clips: "fill", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain", corners: "soft", title: "auto", wave: "fill", inset: "gap", strip: "thin", grid: "lines", btnOrder: [...TRACK_BUTTONS], mixWidth: "normal", mixOrder: [...MIX_SECTIONS], mixHide: [] };
 
 const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T => ((list as readonly string[]).includes(v as string) ? (v as T) : d);
+
+/** Een volgorde: alleen bekende namen, elk één keer, ontbrekende achteraan in hun standaardvolgorde. */
+function cleanOrder<T extends string>(list: readonly T[], v: unknown): T[] {
+  const seen = new Set<T>();
+  for (const k of Array.isArray(v) ? v : []) if ((list as readonly unknown[]).includes(k)) seen.add(k as T);
+  for (const k of list) seen.add(k);
+  return [...seen];
+}
 
 export function cleanLook(x: unknown): Look {
   const o = (x && typeof x === "object" ? x : {}) as Partial<Record<keyof Look, unknown>>;
@@ -74,6 +97,10 @@ export function cleanLook(x: unknown): Look {
     inset: pick(INSETS, o.inset, DEFAULT_LOOK.inset),
     strip: pick(STRIPS, o.strip, DEFAULT_LOOK.strip),
     grid: pick(GRIDS, o.grid, DEFAULT_LOOK.grid),
+    btnOrder: cleanOrder(TRACK_BUTTONS, o.btnOrder),
+    mixWidth: pick(MIX_WIDTHS, o.mixWidth, DEFAULT_LOOK.mixWidth),
+    mixOrder: cleanOrder(MIX_SECTIONS, o.mixOrder),
+    mixHide: MIX_SECTIONS.filter((k) => k !== "fd" && Array.isArray(o.mixHide) && o.mixHide.includes(k)),
   };
 }
 
@@ -95,4 +122,9 @@ export function applyLook(l: Look): void {
   d.inset = l.inset;
   d.strip = l.strip;
   d.grid = l.grid;
+  d.mixw = l.mixWidth;
+  d.mixhide = l.mixHide.join(" ");
+  const st = document.documentElement.style;
+  l.btnOrder.forEach((k, i) => st.setProperty(`--o-${k}`, String(i)));
+  l.mixOrder.forEach((k, i) => st.setProperty(`--mo-${k}`, String(i + 1)));
 }

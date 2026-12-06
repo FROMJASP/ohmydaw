@@ -10,10 +10,12 @@ import { TH } from "@/i18n/themes";
 import { BASE, ROLES, TOKENS, cleanColor, readabilityFixes, resolved, slotColor, type Theme, type TokenName } from "@/lib/themeClean";
 import { BUILT_IN_THEMES, DEFAULT_THEME, type BuiltInTheme } from "@/lib/themes";
 import { activeThemeId, deleteTheme, newThemeId, previewTheme, saveTheme, setActiveTheme, themeFile, themeFromFile, useThemes } from "@/lib/theme";
-import { CLIP_LOOKS, CORNERS, DEFAULT_LOOK, GRIDS, INSETS, PLAYHEADS, SELECTIONS, TITLES, VELOCITY_LOOKS, WAVES, cleanLook, type Look } from "@/lib/look";
+import { cleanLook } from "@/lib/look";
 import { ACCENTS, layoutNow, setLayout } from "@/lib/layout";
 import { ACCENT_SWATCH, useLayout } from "./LayoutUI";
-import { LookRow, useActivePalette } from "./LookControls";
+import { dawOf, presetForTheme, presetLook, sameTracks, withPreset } from "@/lib/trackPresets";
+import { openCustomize } from "@/lib/customize";
+import { useActivePalette } from "./LookControls";
 import { MiniStudio, paletteOf } from "./LookPreview";
 import { askConfirm, askText } from "./Dialog";
 
@@ -37,29 +39,13 @@ function roleShown(t: Theme, k: TokenName): string {
   return from[k] ? slotColor(from[k]!, tk) : tk.ink3;
 }
 
-/** De DAW van een ingebouwd thema ("Pro Tools Classic" en "REAPER 5" horen bij hun DAW): zo staan Dark en Light naast elkaar. */
-function dawOf(t: BuiltInTheme | Theme): string {
-  const like = "like" in t ? t.like : undefined;
-  return like ? like.replace(/ (Classic|\d+)$/, "") : "OhMyDAW";
-}
-
-/** De keuzes onder Theme (tijdlijn en clips); de spoorkop staat onder Track headers, meeschuiven onder Preferences. */
-export const THEME_LOOK = { clips: ["clips", "title", "wave", "corners"], timeline: ["inset", "grid", "selection", "playhead"], roll: ["velocity"] } as const;
-const VALUES = { clips: CLIP_LOOKS, title: TITLES, wave: WAVES, corners: CORNERS, inset: INSETS, grid: GRIDS, selection: SELECTIONS, playhead: PLAYHEADS, velocity: VELOCITY_LOOKS } as const;
-type ThemeLookKey = keyof typeof VALUES;
-const THEME_KEYS = Object.keys(VALUES) as ThemeLookKey[];
-
-/** Alles van Theme terug naar de standaard: OhMyDAW Dark, geen eigen accent, de tijdlijn en clips zoals OhMyDAW. */
+/** Theme terug naar de standaard: OhMyDAW Dark en geen eigen accent. Hoe sporen eruitzien staat onder Tracks. */
 export function resetThemeSection() {
-  const l = layoutNow();
-  const look = cleanLook(l.look);
-  for (const k of THEME_KEYS) (look as unknown as Record<string, unknown>)[k] = DEFAULT_LOOK[k];
-  setLayout({ ...l, theme: undefined, accent: "neutral", look });
+  setLayout({ ...layoutNow(), theme: undefined, accent: "neutral" });
 }
 export function themeSectionIsDefault(): boolean {
   const l = layoutNow();
-  const look = cleanLook(l.look);
-  return (!l.theme || l.theme === DEFAULT_THEME.id) && l.accent === "neutral" && THEME_KEYS.every((k) => look[k] === DEFAULT_LOOK[k]);
+  return (!l.theme || l.theme === DEFAULT_THEME.id) && l.accent === "neutral";
 }
 
 export function ThemeSection() {
@@ -91,8 +77,10 @@ export function ThemeSection() {
     flush();
     // Een ingebouwd DAW-thema neemt zijn uiterlijk mee (Jasper, 5-12-2026: Classic Pro Dark leek "helemaal niet op pro
     // tools"): kleuren alleen zijn niet genoeg. Daarna blijft elke keuze onder Look gewoon vrij.
-    const look = "look" in t ? (t as BuiltInTheme).look : undefined;
-    if (look) setLayout({ ...layoutNow(), theme: t.id, look });
+    // Sinds 0.235.0 zet een ingebouwd thema de Tracks-preset van zijn DAW (Edit en Mixer), met de vormen van dit thema zelf
+    // (Classic Pro licht heeft een sterkere selectie dan Classic Pro Dark).
+    const pr = "look" in t ? presetForTheme(t) : undefined;
+    if (pr) setLayout(withPreset({ ...layoutNow(), theme: t.id }, pr, "both", (t as BuiltInTheme).look));
     else setActiveTheme(t.id);
     setEditing(own.some((o) => o.id === t.id) ? t : null);
   };
@@ -107,8 +95,9 @@ export function ThemeSection() {
 
   const all: (BuiltInTheme | Theme)[] = [...BUILT_IN_THEMES, ...own];
   const current = all.find((t) => t.id === active);
-  const curLook = current && "look" in current ? (current as BuiltInTheme).look : undefined;
-  const lookMatches = !!curLook && JSON.stringify(cleanLook(curLook)) === JSON.stringify(look);
+  const curPreset = current && "look" in current ? presetForTheme(current) : undefined;
+  const curLook = curPreset && current ? (current as BuiltInTheme).look : undefined;
+  const tracksMatch = !!curPreset && sameTracks(layout, withPreset(layout, curPreset, "both", curLook));
 
   // Per DAW één groep, Dark en Light naast elkaar.
   const groups: { daw: string; list: (BuiltInTheme | Theme)[] }[] = [];
@@ -141,7 +130,6 @@ export function ThemeSection() {
     );
   };
 
-  const lookRows = (keys: readonly ThemeLookKey[]) => keys.map((k) => <LookRow key={k} k={k} values={VALUES[k] as readonly Look[typeof k][]} p={p} />);
 
   return (
     <div className="thm thm2" data-setting="theme">
@@ -188,15 +176,14 @@ export function ThemeSection() {
         ))}
       </div>
 
-      <div className="thm-lookh">
-        <h3>{TH.look}</h3>
-        {curLook && (lookMatches
-          ? <span className="thm-lookfrom" data-look-from={current!.id}><MiniStudio className="thm-lookmini" p={p} look={curLook} />{TH.lookFrom(current!.name)}</span>
-          : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout({ ...layoutNow(), look: curLook })}><MiniStudio className="thm-lookmini" p={p} look={curLook} />{TH.takeLook(current!.name)}</button>)}
-      </div>
-      <div className="lk-group" data-group="clips"><div className="lk-gh">{TH.lookGroups.clips}</div>{lookRows(THEME_LOOK.clips)}</div>
-      <div className="lk-group" data-group="timeline"><div className="lk-gh">{TH.lookGroups.timeline}</div>{lookRows(THEME_LOOK.timeline)}</div>
-      <div className="lk-group" data-group="roll"><div className="lk-gh">{TH.lookGroups.roll}</div>{lookRows(THEME_LOOK.roll)}</div>
+      {curPreset && (
+        <div className="thm-lookh" data-setting="theme.tracks">
+          {tracksMatch
+            ? <span className="thm-lookfrom" data-look-from={current!.id}><MiniStudio className="thm-lookmini" p={p} look={look} parts={layout.parts} />{TH.lookFrom(curPreset.name)}</span>
+            : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout(withPreset(layoutNow(), curPreset, "both", curLook))}><MiniStudio className="thm-lookmini" p={p} look={presetLook(curPreset)} parts={curPreset.parts} />{TH.takeLook(curPreset.name)}</button>}
+          <button className="thm-totracks" onClick={() => openCustomize("headers")}>{TH.toTracks}</button>
+        </div>
+      )}
     </div>
   );
 }

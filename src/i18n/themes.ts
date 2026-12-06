@@ -20,8 +20,9 @@ export const TH = {
   done: "Done",
   reset: "Reset",
   look: "Look",
-  takeLook: (n: string) => `Use the ${n} look`,
-  lookFrom: (n: string) => `${n} look`,
+  takeLook: (n: string) => `Use ${n} tracks`,
+  lookFrom: (n: string) => `${n} tracks`,
+  toTracks: "Tracks…",
   lookGroups: { clips: "Clips", timeline: "Timeline", roll: "Piano roll" },
   accent: "Accent",
   accentNames: { neutral: "Theme", blue: "Blue", green: "Green", orange: "Orange", purple: "Purple" } as Record<string, string>,
@@ -29,7 +30,7 @@ export const TH = {
     clips: "Clips",
     velocity: "Velocity",
     density: "Density",
-    buttons: "Buttons",
+    buttons: "Button shape",
     playhead: "Playhead",
     scroll: "Scrolling",
     selection: "Selection",
@@ -40,6 +41,7 @@ export const TH = {
     inset: "Clip edges",
     strip: "Track color",
     grid: "Grid",
+    mixWidth: "Width",
   },
   /** Namen per keuze waar dezelfde waarde elders iets anders heet (square, bar, fill, line). */
   lookValuesBy: {
@@ -59,6 +61,7 @@ export const TH = {
     page: "By page", center: "Centered",
     tint: "Tint", strong: "Strong",
     plain: "Plain", color: "Track color", plates: "Mixer only", header: "Tinted header",
+    narrow: "Narrow", wide: "Wide",
   } as Record<string, string>,
   lookTips: {
     clips: "How regions and clips are drawn: filled, solid track color with a dark waveform, solid with a light waveform, pastel with a dark colored waveform, a dark body with a colored title bar, or a colored edge",
@@ -75,6 +78,7 @@ export const TH = {
     inset: "Clips with a small gap to the edges of the lane, or right against them",
     strip: "How a track header shows the track color: a thin stripe, a wide stripe, or a column with the track number",
     grid: "The timeline grid: only lines, or every other bar slightly darker",
+    mixWidth: "How wide a mixer strip is",
   } as Record<string, string>,
   groups: {
     surfaces: "Surfaces",

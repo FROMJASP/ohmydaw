@@ -112,14 +112,18 @@ const seen = {};
 for (const sec of ["workspace", "layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"]) {
   await win.locator(`[data-cz="${sec}"]`).click();
   await p.waitForTimeout(150);
-  for (const id of await win.locator(".cz-main [data-setting]").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.setting))])) {
-    ok(!seen[id] || seen[id] === sec, `${id} staat op één plek`, `${seen[id]} en ${sec}`);
-    seen[id] = sec;
+  for (const tab of sec === "headers" ? ["edit", "mixer"] : [null]) {
+    if (tab) await win.locator(`[data-tracks-tab="${tab}"]`).click();
+    for (const id of await win.locator(".cz-main [data-setting]").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.setting))])) {
+      ok(!seen[id] || seen[id] === sec, `${id} staat op één plek`, `${seen[id]} en ${sec}`);
+      seen[id] = sec;
+    }
   }
 }
 const index = await p.evaluate(() => window.__czIndex.map((e) => [e.id, e.section]));
 for (const [id, sec] of index) ok(seen[id] === sec, `${id} staat onder ${sec}`, seen[id]);
-ok(!Object.keys(seen).some((k) => ["look.names", "look.strip", "look.density", "look.buttons", "look.scroll"].includes(k) && seen[k] === "theme"), "spoorkop en meeschuiven niet meer onder Theme");
+ok(!Object.keys(seen).some((k) => k.startsWith("look.") && seen[k] === "theme"), "Theme heeft alleen kleuren (6-12-2026)");
+ok(seen["look.clips"] === "headers" && seen["look.strip"] === "headers" && seen["look.mixWidth"] === "headers" && seen["look.scroll"] === "prefs", "sporen en regions onder Tracks, meeschuiven onder Preferences");
 ok((await p.locator(".czwin .lc.parts, .czwin .acc").count()) === 0, "geen onderdelen van de kop of accent onder Layout");
 
 // Zoeken over alle onderdelen: Enter springt erheen.
@@ -128,7 +132,14 @@ await p.waitForTimeout(150);
 ok((await win.locator('.cz-hits [data-hit="look.strip"]').count()) === 1, "zoeken vindt Track color");
 await win.locator(".cz-search input").press("Enter");
 await p.waitForTimeout(300);
-ok((await section()) === "headers", "Enter opent Track headers", await section());
+ok((await section()) === "headers", "Enter opent Tracks", await section());
+// Zoeken naar iets in de andere tab wisselt de tab.
+await win.locator(".cz-search input").fill("sections");
+await p.waitForTimeout(150);
+await win.locator(".cz-search input").press("Enter");
+await p.waitForTimeout(300);
+ok((await win.locator('[data-tracks-tab="mixer"]').getAttribute("aria-selected")) === "true", "zoeken naar Sections opent Mixer tracks");
+await win.locator('[data-tracks-tab="edit"]').click();
 
 // Terugzetten per onderdeel.
 const reset = win.locator('[data-reset="headers"]');
@@ -139,17 +150,58 @@ await reset.click();
 await p.waitForTimeout(150);
 ok((await p.evaluate(() => document.documentElement.dataset.density)) === "normal" && (await reset.isDisabled()), "Reset zet de spoorkop terug");
 
-// Elk voorbeeld laat zijn eigen keuze zien en volgt het thema; aanwijzen toont het al in de studio.
+// Presets "zoals in" een DAW, per tab (6-12-2026, Jasper: "In ableton ziet een track er in je edit window bijv heel anders
+// uit dan in pro tools").
+await win.locator('[data-preset="logic"]').click();
+await p.waitForTimeout(150);
+const css = (v) => p.evaluate((x) => getComputedStyle(document.documentElement).getPropertyValue(x).trim(), v);
+ok((await css("--o-mute")) === "0" && (await css("--o-rec")) === "2", "Logic: M S R I", `${await css("--o-mute")} ${await css("--o-rec")}`);
+ok((await win.locator('[data-preset="logic"]').getAttribute("aria-pressed")) === "true", "de gekozen preset licht op");
+await win.locator('[data-tracks-tab="mixer"]').click();
+await win.locator('[data-preset="ableton"]').click();
+await p.waitForTimeout(150);
+const ds = () => p.evaluate(() => ({ w: document.documentElement.dataset.mixw, h: document.documentElement.dataset.mixhide }));
+ok(JSON.stringify(await ds()) === JSON.stringify({ w: "narrow", h: "ins" }), "Ableton-mixer: smal, zonder inserts", JSON.stringify(await ds()));
+ok((await css("--o-mute")) === "0", "de mixer-preset laat Edit staan");
+// Vakken verzetten en verbergen.
+await win.locator('[data-ord="snd"] .ord-t').click();
+await p.waitForTimeout(100);
+ok((await ds()).h === "ins snd", "Sends verbergen", (await ds()).h);
+await win.locator('[data-ord="fd"] .ord-mv').first().click();
+await p.waitForTimeout(100);
+const order = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look.mixOrder.join(" "));
+ok(order === "io snd pn fd bt ins", "Fader een plek omhoog", order);
+// Een DAW-thema zet de sporen van zijn DAW.
 await win.locator('[data-cz="theme"]').click();
+await win.locator(".thm-row", { hasText: "Classic Pro Dark" }).click();
 await p.waitForTimeout(200);
-const tiles = () => win.locator(".lk-row").evaluateAll((rows) => rows.map((r) => [r.dataset.setting, [...r.querySelectorAll('.lk-tile:not([data-v="auto"]) .lk-pv')].map((x) => x.innerHTML)])); // Auto tekent als wat hij volgt
+ok(JSON.stringify(await ds()) === JSON.stringify({ w: "normal", h: "" }) && (await css("--o-rec")) === "0", "Classic Pro Dark zet de Pro Tools-sporen");
+ok((await win.locator('[data-look-from="classic-pro-dark"]').count()) === 1, "Theme zegt dat de Pro Tools-sporen in gebruik zijn");
+await win.locator('[data-cz="headers"]').click();
+await win.locator('[data-reset="headers"]').click();
+await p.waitForTimeout(150);
+await win.locator('[data-cz="theme"]').click();
+ok((await win.locator("[data-use-look]").count()) === 1, "na Reset biedt Theme de Pro Tools-sporen weer aan");
+await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
+
+// Elk voorbeeld laat zijn eigen keuze zien en volgt het thema; aanwijzen toont het al in de studio.
+await win.locator('[data-cz="headers"]').click();
+await win.locator('[data-tracks-tab="edit"]').click();
+await p.waitForTimeout(200);
+const tiles = () => win.locator('.lk-row[data-setting^="look."]').evaluateAll((rows) => rows.map((r) => [r.dataset.setting, [...r.querySelectorAll('.lk-tile:not([data-v="auto"]) .lk-pv')].map((x) => x.innerHTML)])); // Auto tekent als wat hij volgt
 const before = await tiles();
 for (const [id, list] of before) ok(new Set(list).size === list.length, `${id}: elke tegel anders`);
+await win.locator('[data-cz="theme"]').click();
 await win.locator(".thm-row", { hasText: "Classic Pro" }).first().click();
+await p.waitForTimeout(300);
+await win.locator('[data-cz="headers"]').click();
+await win.locator('[data-reset="headers"]').click();
 await p.waitForTimeout(300);
 const after = await tiles();
 ok(before.every(([id, list], i) => after[i][0] === id && after[i][1][0] !== list[0]), "de tegels volgen het thema");
+await win.locator('[data-cz="theme"]').click();
 await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
+await win.locator('[data-cz="headers"]').click();
 await p.waitForTimeout(200);
 await win.locator('[data-setting="look.grid"] .lk-tile[data-v="tiles"]').hover();
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", "aanwijzen toont Bar tiles in de studio");

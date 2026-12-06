@@ -6,7 +6,7 @@
 // waar die keuze over gaat (viewBox), met precies die ene waarde anders. Geen vaste kleuren: alles komt uit het thema.
 
 import { resolved, slotColor, mix, type Theme, type TokenName } from "@/lib/themeClean";
-import { cleanLook, type Look } from "@/lib/look";
+import { cleanLook, type Look, type MixSection, type TrackButton } from "@/lib/look";
 
 export interface Palette {
   win: string; panel: string; head: string; lanes: string; line: string; ink: string; ink2: string; ink3: string;
@@ -66,7 +66,10 @@ function Region({ x, y, w, h, c, p, look, name }: { x: number; y: number; w: num
 }
 
 /** Een klein stukje studio. `look` mag deels zijn: de rest is de standaard. */
-export function MiniStudio({ p, look: l, focus = "all", className, title }: { p: Palette; look: Partial<Look>; focus?: Focus; className?: string; title?: string }) {
+const BTN_LETTER: Record<TrackButton, string> = { rec: "R", monitor: "I", solo: "S", mute: "M", phase: "Ø" };
+const SHOWN_DEFAULT: Partial<Record<TrackButton, boolean>> = { rec: true, monitor: true, solo: true, mute: true };
+
+export function MiniStudio({ p, look: l, focus = "all", className, title, parts = SHOWN_DEFAULT }: { p: Palette; look: Partial<Look>; focus?: Focus; className?: string; title?: string; parts?: Partial<Record<string, boolean>> }) {
   const look = cleanLook(l);
   const rowH = look.density === "compact" ? 28 : look.density === "roomy" ? 38 : 33;
   const rows = [12, 12 + rowH + 2, 12 + 2 * (rowH + 2)];
@@ -97,10 +100,10 @@ export function MiniStudio({ p, look: l, focus = "all", className, title }: { p:
             {look.strip === "number" && <text x={4} y={y + 6} fontSize={4.6} fontWeight={700} textAnchor="middle" fill={p.dark}>{i + 1}</text>}
             <rect x={nx} y={y + 2.5} width={hw - nx - 2} height={6} rx={0.8} fill={look.names === "color" ? c : mix(headBg, p.dark, 0.25)} />
             <text x={nx + 1.5} y={y + 7} fontSize={4.4} fontWeight={600} fill={look.names === "color" ? p.dark : p.ink}>{["Gtr", "Bass", "Vox"][i]}</text>
-            {["S", "M"].map((t, j) => (
-              <g key={t}>
-                <rect x={nx + j * 7.5} y={y + 11} width={look.buttons === "round" ? 5.2 : 6.5} height={5.2} rx={btnR} fill={p.btn} />
-                <text x={nx + j * 7.5 + (look.buttons === "round" ? 2.6 : 3.25)} y={y + 15} fontSize={3.6} fontWeight={700} textAnchor="middle" fill={p.ink}>{t}</text>
+            {look.btnOrder.filter((b) => parts[b]).map((b, j) => (
+              <g key={b} data-btn={b}>
+                <rect x={nx + j * 6.4} y={y + 11} width={look.buttons === "round" ? 5 : 5.6} height={5} rx={btnR} fill={b === "rec" ? mix(p.btn, p.tracks[0], 0) : p.btn} />
+                <text x={nx + j * 6.4 + (look.buttons === "round" ? 2.5 : 2.8)} y={y + 14.8} fontSize={3.4} fontWeight={700} textAnchor="middle" fill={p.ink}>{BTN_LETTER[b]}</text>
               </g>
             ))}
             <rect x={nx} y={y + rowH - 5} width={hw - nx - 3} height={1.6} rx={0.8} fill={mix(p.btn, p.dark, 0.3)} />
@@ -147,6 +150,64 @@ export function MiniScroll({ p, mode }: { p: Palette; mode: Look["scroll"] }) {
       {mode === "page"
         ? <><line x1={100} x2={100} y1={0} y2={40} stroke={p.play} strokeWidth={1} /><path d="M78 36h18M92 33l4 3-4 3" stroke={p.ink2} strokeWidth={1} fill="none" /></>
         : <><line x1={55} x2={55} y1={0} y2={40} stroke={p.play} strokeWidth={1} /><path d="M44 36H26M30 33l-4 3 4 3" stroke={p.ink2} strokeWidth={1} fill="none" /></>}
+    </svg>
+  );
+}
+
+/** Een mixer van vier stroken en de master: breedte, volgorde van de vakken en verborgen vakken zoals gekozen. */
+export function MiniMixer({ p, look: l, className }: { p: Palette; look: Partial<Look>; className?: string }) {
+  const look = cleanLook(l);
+  const w = look.mixWidth === "narrow" ? 22 : look.mixWidth === "wide" ? 36 : 28;
+  const H: Record<MixSection, number> = { ins: 16, snd: 10, io: 7, pn: 8, bt: 8, fd: 0 };
+  const shown = look.mixOrder.filter((k) => !look.mixHide.includes(k));
+  const fixed = shown.reduce((a, k) => a + H[k], 0);
+  const fdH = Math.max(16, 90 - 4 - 7 - fixed);
+  const btnR = look.buttons === "pill" ? 2 : look.buttons === "round" ? 1.8 : 0.6;
+  const strip = (x: number, c: string, name: string, master = false) => {
+    let y = 2;
+    const sw = master ? w + 4 : w;
+    const out: React.ReactNode[] = [];
+    for (const k of shown) {
+      const h = k === "fd" ? fdH : H[k];
+      const g = (
+        <g key={k} data-sec={k}>
+          {k === "ins" && [0, 1, 2].map((i) => <rect key={i} x={x + 2} y={y + 1 + i * 5} width={sw - 4} height={4} rx={0.6} fill={i < 2 ? mix(p.btn, p.tracks[1], 0.25) : mix(p.btn, p.dark, 0.3)} />)}
+          {k === "snd" && [0, 1].map((i) => <rect key={i} x={x + 2} y={y + 1 + i * 4.5} width={sw - 4} height={3.6} rx={0.6} fill={mix(p.btn, p.tracks[2], i ? 0 : 0.3)} />)}
+          {k === "io" && <rect x={x + 2} y={y + 1} width={sw - 4} height={5} rx={0.6} fill={mix(p.panel, p.dark, 0.3)} />}
+          {k === "pn" && <circle cx={x + sw / 2} cy={y + h / 2} r={3} fill={p.btn} stroke={p.ink2} strokeWidth={0.5} />}
+          {k === "bt" && look.btnOrder.filter((b) => b === "solo" || b === "mute" || (!master && b === "rec")).map((b, i, a) => {
+            const bw = Math.min(6, (sw - 4) / a.length - 1);
+            return <rect key={b} x={x + 2 + i * (bw + 1)} y={y + 1.5} width={bw} height={5} rx={btnR} fill={b === "rec" ? mix(p.btn, p.dark, 0.1) : p.btn} />;
+          })}
+          {k === "fd" && <>
+            <rect x={x + sw / 2 - 0.8} y={y + 2} width={1.6} height={h - 4} fill={mix(p.panel, p.dark, 0.5)} />
+            <rect x={x + sw / 2 + 2.5} y={y + 2 + (h - 4) * 0.35} width={1.6} height={(h - 4) * 0.65} fill={p.tracks[1]} />
+            <rect x={x + sw / 2 - 3.5} y={y + (h - 4) * 0.3} width={7} height={4} rx={0.6} fill={p.ink2} />
+          </>}
+          <line x1={x} x2={x + sw} y1={y + h} y2={y + h} stroke={p.line} strokeWidth={0.4} />
+        </g>
+      );
+      out.push(g);
+      y += h;
+    }
+    const plate = look.names === "plain" ? mix(p.panel, p.dark, 0.3) : c;
+    return (
+      <g key={name}>
+        <rect x={x} y={0} width={sw} height={90} fill={master ? p.win : p.head} stroke={p.line} strokeWidth={0.4} />
+        {out}
+        <rect x={x + 1} y={83} width={sw - 2} height={6} rx={0.6} fill={plate} />
+        {look.names === "plain" && <rect x={x + 1} y={83} width={sw - 2} height={1} fill={c} />}
+        <text x={x + sw / 2} y={87.6} fontSize={3.6} fontWeight={600} textAnchor="middle" fill={look.names === "plain" ? p.ink : p.dark}>{name}</text>
+      </g>
+    );
+  };
+  const names = ["Gtr", "Bass", "Vox", "Keys"];
+  const x0 = 4;
+  return (
+    <svg className={className} viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      <rect width={160} height={90} fill={p.panel} />
+      {names.map((n, i) => strip(x0 + i * (w + 1), p.tracks[i % 3], n))}
+      {strip(160 - w - 8, p.ink2, "Master", true)}
     </svg>
   );
 }

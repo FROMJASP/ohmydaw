@@ -94,3 +94,44 @@
 .czwin .thm-lookfrom { color: var(--tx67); }
 .czwin .thm-lookmini { width: 40px; height: 22px; border-radius: 3px; }
 .czwin .thm2 .thm-uselook { height: 28px; padding: 0 10px 0 4px; }
+
+/* Customize > Tracks (TracksCustomizer.tsx): tabs Edit tracks en Mixer tracks, DAW-presets, rechts een levend voorbeeld. */
+.czwin .trk-cz { display: flex; flex-direction: column; gap: 14px; }
+.czwin .trk-tabs { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border-radius: 7px; background: color-mix(in srgb, var(--shd) 30%, transparent); border: 1px solid var(--ln7); }
+.czwin .trk-tabs button { all: unset; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 14px; border-radius: 5px; font-size: 12.5px; color: var(--tx71); cursor: var(--cur-pointer); }
+.czwin .trk-tabs button:hover { color: var(--tx89); }
+.czwin .trk-tabs button.on { background: color-mix(in srgb, var(--ovl) 10%, transparent); color: var(--tx100); }
+.czwin .trk-tabs svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; }
+.czwin .trk-tabs button.on svg { stroke: var(--hl); }
+.czwin .trk-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.czwin .trk-preset { all: unset; display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 6px; border: 1px solid var(--ln7); font-size: 11.5px; color: var(--tx71); text-align: center; cursor: var(--cur-pointer); }
+.czwin .trk-preset:hover { border-color: var(--ln29); color: var(--tx89); }
+.czwin .trk-preset.on { border-color: var(--hl); box-shadow: inset 0 0 0 1px var(--hl); color: var(--tx100); font-weight: 600; }
+.czwin .trk-pthumb { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 4px; }
+.czwin .trk-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: 16px; align-items: start; }
+.czwin .trk-ctl { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.czwin .trk-live { position: sticky; top: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--ln15); }
+.czwin .trk-big { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; }
+.czwin .trk-cz .cz-th { gap: 10px; }
+.czwin .trk-cz .thw-demos { overflow-x: auto; }
+/* Volgordes: chips met pijltjes, uit = doorgestreept grijs. */
+.czwin .ord { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.czwin .ord.vert { flex-direction: column; flex-wrap: nowrap; gap: 3px; }
+.czwin .ord-i { display: inline-flex; align-items: center; height: 26px; border-radius: 5px; border: 1px solid var(--ln15); background: color-mix(in srgb, var(--shd) 18%, transparent); }
+.czwin .ord.vert .ord-i { width: 200px; }
+.czwin .ord-i button { all: unset; display: inline-flex; align-items: center; justify-content: center; height: 100%; cursor: var(--cur-pointer); }
+.czwin .ord-mv { width: 18px; font-size: 10px; color: var(--tx54); }
+.czwin .ord-mv:hover:not(:disabled) { color: var(--tx100); }
+.czwin .ord-mv:disabled { opacity: .25; cursor: default; }
+.czwin .ord-t { min-width: 26px; padding: 0 6px; font-size: 12px; color: var(--tx89); }
+.czwin .ord.vert .ord-t { flex: 1; justify-content: flex-start; }
+.czwin .ord-t:disabled { cursor: default; }
+.czwin .ord-i.off .ord-t { color: var(--tx54); text-decoration: line-through; }
+.czwin .ord-i.off { border-style: dashed; }
+.czwin .ord-b.b-rec { color: var(--rec-hi); }
+.czwin .thm-totracks { all: unset; font-size: 12px; color: var(--tx67); text-decoration: underline; text-underline-offset: 2px; cursor: var(--cur-pointer); }
+.czwin .thm-totracks:hover { color: var(--tx100); }
+/* Track names geldt voor spoorkop en mixer: beide in één tegel. */
+.czwin .lk-duo { display: flex; width: 100%; height: 100%; }
+.czwin .lk-duo svg:first-child { width: 62%; }
+.czwin .lk-duo svg:last-child { width: 38%; }

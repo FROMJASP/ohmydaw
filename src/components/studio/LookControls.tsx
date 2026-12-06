@@ -12,7 +12,7 @@ import { layoutNow, setLayout } from "@/lib/layout";
 import { activeThemeId, themeById, useThemes } from "@/lib/theme";
 import { DEFAULT_THEME } from "@/lib/themes";
 import { ACCENT_SWATCH, useLayout } from "./LayoutUI";
-import { MiniScroll, MiniStudio, MiniVelocity, paletteOf, type Focus, type Palette } from "./LookPreview";
+import { MiniMixer, MiniScroll, MiniStudio, MiniVelocity, paletteOf, type Focus, type Palette } from "./LookPreview";
 
 /** De kleuren van het thema dat nu actief is (met de accentkleur van de indeling). */
 export function useActivePalette(): Palette {
@@ -22,10 +22,12 @@ export function useActivePalette(): Palette {
   return useMemo(() => paletteOf(themeById(id) ?? DEFAULT_THEME, l.accent !== "neutral" ? ACCENT_SWATCH[l.accent] : undefined), [id, own, l.accent]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const ATTR: Partial<Record<keyof Look, string>> = { velocity: "vel" };
-const FOCUS: Record<keyof Look, Focus> = {
+const ATTR: Partial<Record<keyof Look, string>> = { velocity: "vel", mixWidth: "mixw" };
+/** De keuzes met één waarde (de volgordes hebben hun eigen lijst in TracksCustomizer.tsx). */
+export type SimpleLookKey = Exclude<keyof Look, "btnOrder" | "mixOrder" | "mixHide">;
+const FOCUS: Record<SimpleLookKey, Focus> = {
   clips: "clip", title: "clip", wave: "clip", corners: "clip", inset: "lanes", grid: "lanes", selection: "lanes", playhead: "lanes",
-  velocity: "clip", scroll: "lanes", density: "head", buttons: "head", names: "head", strip: "head",
+  velocity: "clip", scroll: "lanes", density: "head", buttons: "head", names: "head", strip: "head", mixWidth: "all",
 };
 
 /** Een keuze even op de studio zetten (aanwijzen); null zet het uiterlijk van de indeling terug. */
@@ -40,11 +42,11 @@ export function setLookKey<K extends keyof Look>(k: K, v: Look[K]) {
   setLayout({ ...l, look: { ...cleanLook(l.look), [k]: v } });
 }
 
-export function lookLabel<K extends keyof Look>(k: K, v: Look[K]): string {
+export function lookLabel<K extends SimpleLookKey>(k: K, v: Look[K]): string {
   return k === "velocity" && v === "bar" ? TH.velBar : (TH.lookValuesBy[k]?.[v as string] ?? TH.lookValues[v as string] ?? String(v));
 }
 
-export function LookRow<K extends keyof Look>({ k, values, p }: { k: K; values: readonly Look[K][]; p: Palette }) {
+export function LookRow<K extends SimpleLookKey>({ k, values, p }: { k: K; values: readonly Look[K][]; p: Palette }) {
   const layout = useLayout();
   const look = cleanLook(layout.look);
   const attr = ATTR[k] ?? k;
@@ -68,7 +70,7 @@ export function LookRow<K extends keyof Look>({ k, values, p }: { k: K; values: 
             onClick={() => setLookKey(k, v)}
           >
             <span className="lk-pv">
-              {k === "velocity" ? <MiniVelocity p={p} mode={v as Look["velocity"]} /> : k === "scroll" ? <MiniScroll p={p} mode={v as Look["scroll"]} /> : <MiniStudio p={p} look={{ ...look, [k]: v }} focus={FOCUS[k]} />}
+              {k === "names" ? <span className="lk-duo"><MiniStudio p={p} look={{ ...look, [k]: v }} focus="head" /><MiniMixer p={p} look={{ ...look, [k]: v }} /></span> : k === "velocity" ? <MiniVelocity p={p} mode={v as Look["velocity"]} /> : k === "mixWidth" ? <MiniMixer p={p} look={{ ...look, [k]: v }} /> : k === "scroll" ? <MiniScroll p={p} mode={v as Look["scroll"]} /> : <MiniStudio p={p} look={{ ...look, [k]: v }} focus={FOCUS[k]} />}
             </span>
             <span className="lk-l">{lookLabel(k, v)}</span>
           </button>

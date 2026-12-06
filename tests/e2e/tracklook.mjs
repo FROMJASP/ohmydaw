@@ -63,11 +63,12 @@ for (const [name, want] of Object.entries(EXPECT)) {
   }
 }
 
-// Een keuze in Customize > Theme werkt los van het thema en staat in de indeling.
+// Een keuze in Customize > Tracks werkt los van het thema en staat in de indeling.
 await p.evaluate(() => window.dispatchEvent(new Event("studio:theme")));
 await p.locator(".czwin[data-section=theme]").waitFor();
-await p.locator(".thm-look", { hasText: "Corners" }).getByRole("button", { name: "Round", exact: true }).click();
 await p.locator('.czwin [data-cz="headers"]').click();
+await p.locator('.czwin [data-tracks-tab="edit"]').click();
+await p.locator(".thm-look", { hasText: "Corners" }).getByRole("button", { name: "Round", exact: true }).click();
 await p.locator(".thm-look", { hasText: "Track color" }).getByRole("button", { name: "Number", exact: true }).click();
 const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look);
 ok(saved?.corners === "round" && saved?.strip === "number", "vormkeuzes staan in de indeling", JSON.stringify(saved));

@@ -95,9 +95,9 @@ demp of de playhead) wordt een rol.
 
 ## Uiterlijk (stap 3)
 
-Sinds 0.234.0 (docs/customize.md, ronde 2) staat elke keuze op één plek: Clips, Clip names, Waveform, Corners, Clip edges,
-Grid, Selection, Playhead en Velocity onder Customize > Theme, Density, Buttons, Track names en Track color onder Track
-headers, Scrolling onder Preferences. Elke keuze is een tegel met een getekend voorbeeld (`LookPreview.tsx`).
+Sinds 0.235.0 (docs/customize.md, ronde 3) staat alles van het uiterlijk over sporen en regions onder Customize > Tracks
+(Edit tracks en Mixer tracks, met presets per DAW), Scrolling onder Preferences; Theme houdt alleen kleuren. Elke keuze is
+een tegel met een getekend voorbeeld (`LookPreview.tsx`). Een DAW-thema kiezen zet de Tracks-preset van die DAW.
 
 Naast de kleuren: `Layout.look` (`src/lib/look.ts`, `cleanLook`), dus per workspace en met het account mee,
 gekozen in het themavenster onder Look. Op `<html>` als `data-clips`, `data-vel`, `data-density`,

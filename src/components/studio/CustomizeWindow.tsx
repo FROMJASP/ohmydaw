@@ -22,11 +22,12 @@ import { CURSOR_PICKER } from "@/lib/cursor";
 import { UpdateSettings } from "@/components/UpdateCheck";
 import { CursorPicker } from "./CursorPicker";
 import { askConfirm, askText } from "./Dialog";
-import { HeaderCustomizerBody, headersAreDefault, resetHeaders } from "./HeaderCustomizer";
+import { headersAreDefault, resetHeaders } from "./HeaderCustomizer";
 import { HotkeysPanel, useHotkeys } from "./Hotkeys";
 import { LayoutControls, panelName, useLayout } from "./LayoutUI";
 import { MouseMappings } from "./MouseMappings";
-import { ThemeSection, THEME_LOOK, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
+import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
+import { TracksSection, showTracksTab } from "./TracksCustomizer";
 import { LookRow, useActivePalette } from "./LookControls";
 import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
@@ -47,7 +48,7 @@ const ICONS: Record<CustomizeSection, React.ReactNode> = {
 };
 
 /** Eén instelling: waar ze staat en hoe je haar vindt. Elke `id` staat als data-setting in precies één onderdeel. */
-export interface SettingEntry { id: string; section: CustomizeSection; label: string; words?: string }
+export interface SettingEntry { id: string; section: CustomizeSection; label: string; words?: string; tab?: "edit" | "mixer" }
 
 export function settingsIndex(s: StudioDict): SettingEntry[] {
   const look = (k: keyof typeof TH.lookNames, section: CustomizeSection): SettingEntry => ({ id: `look.${k}`, section, label: TH.lookNames[k], words: TH.lookTips[k] });
@@ -57,14 +58,19 @@ export function settingsIndex(s: StudioDict): SettingEntry[] {
     ...PANELS.map((p): SettingEntry => ({ id: `panel.${p}`, section: "layout", label: panelName(p, s), words: "panel left right hidden" })),
     { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
     { id: "toolbar", section: "toolbar", label: CZ.sections.toolbar, words: "buttons top bottom left right tuner transport" },
-    { id: "headers.side", section: "headers", label: CZ.side, words: "left right track headers" },
-    { id: "headers.parts", section: "headers", label: s.layTrackParts, words: Object.values(s.partNames).join(" ") },
-    look("density", "headers"), look("buttons", "headers"), look("names", "headers"), look("strip", "headers"),
+    { id: "tracks.editPreset", section: "headers", tab: "edit", label: CZ.editTracks, words: "preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
+    { id: "headers.side", section: "headers", tab: "edit", label: CZ.side, words: "left right track headers" },
+    { id: "tracks.btnOrder", section: "headers", tab: "edit", label: CZ.btnOrder, words: "record input solo mute phase order" },
+    { id: "headers.parts", section: "headers", tab: "edit", label: CZ.parts, words: Object.values(s.partNames).join(" ") },
+    ...(["density", "buttons", "names", "strip", "clips", "title", "wave", "corners", "inset", "grid", "selection", "playhead", "velocity"] as const).map((k) => ({ ...look(k, "headers"), tab: "edit" as const })),
+    { id: "tracks.mixPreset", section: "headers", tab: "mixer", label: CZ.mixerTracks, words: "mixer strip preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
+    { ...look("mixWidth", "headers"), tab: "mixer" },
+    { id: "tracks.mixOrder", section: "headers", tab: "mixer", label: CZ.mixSections, words: "mixer inserts sends io pan fader order hide" },
     { id: "mouse", section: "mouse", label: CZ.sections.mouse, words: "drag modifier slip razor scrub" },
     { id: "keys", section: "keys", label: CZ.sections.keys, words: "shortcuts hotkeys midi scripts" },
     { id: "theme", section: "theme", label: CZ.sections.theme, words: "colors dark light pro tools logic ableton cubase reaper studio one fl bitwig" },
+    { id: "theme.tracks", section: "theme", label: TH.toTracks, words: "look tracks preset" },
     { id: "accent", section: "theme", label: TH.accent, words: "highlight color" },
-    ...[...THEME_LOOK.clips, ...THEME_LOOK.timeline, ...THEME_LOOK.roll].map((k) => look(k, "theme")),
     { id: "prefs.explain", section: "prefs", label: CZ.explain, words: "help info" },
     { id: "prefs.audio", section: "prefs", label: s.audioSetup, words: "interface buffer sample rate" },
     { id: "prefs.updates", section: "prefs", label: CZ.updates, words: "version update" },
@@ -123,6 +129,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   }, [index]);
   const go = (e: SettingEntry) => {
     onSection(e.section);
+    if (e.tab) showTracksTab(e.tab);
     setQ("");
     setTimeout(() => {
       const el = document.querySelector<HTMLElement>(`.czwin [data-setting="${e.id}"]`);
@@ -191,7 +198,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
           {section === "workspace" && <WorkspaceSection s={s} />}
           {section === "layout" && <LayoutSection s={s} account={account} onClose={onClose} />}
           {section === "toolbar" && <div data-setting="toolbar"><ToolbarCustomizerBody s={s} /></div>}
-          {section === "headers" && <HeaderCustomizerBody s={s} />}
+          {section === "headers" && <TracksSection s={s} />}
           {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
           {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
           {section === "theme" && <ThemeSection />}

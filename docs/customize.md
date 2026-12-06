@@ -58,6 +58,47 @@ alles al standaard is (`RESETS`).
 
 Bord: hub `ba ?set=customize-5` (0.233 en nu).
 
+## Ronde 3: Tracks met Edit tracks en Mixer tracks (6-12-2026, app 0.235.0)
+
+Jasper: "kunnen we trouwens niet beter gewoon TRACKS maken in customize met EDIT TRACKS en MIXER TRACKS en dan kan je daar
+bepalen hoe je wil dat die eruit zien en heb je ook opties om ze er precies zo uit te laten zien als dat je gewend bent in
+andere daws? In ableton ziet een track er in je edit window bijv heel anders uit dan in pro tools". Track headers heet nu
+Tracks (id blijft `headers`, dus rechtsklik > Customize… en oude sneltoetsen werken), `TracksCustomizer.tsx`. Theme houdt
+alleen kleuren (thema's en accent).
+
+| Instelling | Was (0.234.0) | Nu |
+|---|---|---|
+| Clips, Clip names, Waveform, Corners, Clip edges | Theme > Clips/Timeline | Tracks > Edit tracks > Regions |
+| Grid, Selection, Playhead | Theme > Timeline | Tracks > Edit tracks > Timeline |
+| Velocity | Theme > Piano roll | Tracks > Edit tracks > Piano roll |
+| Side, Density, Button shape, Track names, Track color | Track headers | Tracks > Edit tracks > Track header |
+| Onderdelen van de spoorkop (vier hoogtes) | Track headers | Tracks > Edit tracks > Parts |
+| Volgorde van ● I S M Ø (nieuw, `Look.btnOrder`) | niet | Tracks > Edit tracks > Button order |
+| Breedte van een mixerstrook (nieuw, `Look.mixWidth`) | niet | Tracks > Mixer tracks > Width |
+| Vakken van de strook, volgorde en verbergen (nieuw, `Look.mixOrder`, `Look.mixHide`) | niet | Tracks > Mixer tracks > Sections |
+| "Use the ... look" | Theme | Theme: "Use Pro Tools tracks" (zet de Tracks-preset van die DAW) |
+
+**Presets** (`src/lib/trackPresets.ts`): OhMyDAW, Pro Tools, Logic Pro, Ableton Live, Cubase, Studio One, REAPER, FL Studio,
+Bitwig Studio. Per tab een rij kaarten met een getekend voorbeeld; klikken zet alleen die tab (`applyPreset(p, tab)`). Edit
+komt uit het uiterlijk van het DAW-thema (gemeten in docs/themes.md, ronde 3 en 4) plus knopvolgorde, onderdelen en kant;
+Mixer is breedte, volgorde en verborgen vakken:
+
+| DAW | Knoppen | Kop | Mixerstrook (boven naar onder) |
+|---|---|---|---|
+| Pro Tools | R I S M | links, geen fader | inserts, sends, I/O, pan, knoppen, fader |
+| Logic Pro | M S R I | links | smal: I/O, inserts, sends, pan, fader, knoppen |
+| Ableton Live | M S R | rechts, volume en pan | smal: I/O, sends, pan, knoppen, fader (geen inserts) |
+| Cubase | M S R I | links | I/O, inserts, sends, pan, knoppen, fader |
+| Studio One | M S R I | links, volume | inserts, sends, pan, knoppen, fader, I/O |
+| REAPER | R I Ø M S | links, alles | smal: inserts, sends, I/O, pan, fader, knoppen |
+| FL Studio | M S | links, volume en pan | smal: pan, knoppen, fader (rest verborgen) |
+| Bitwig Studio | M S R I | links, volume | smal: sends, pan, knoppen, fader, I/O (geen inserts) |
+
+Een ingebouwd thema kiezen zet de preset van zijn DAW in beide tabs (`withPreset(..., "both", thema.look)`, met de vormen
+van dat thema zelf). Rechts in Tracks een levend voorbeeld (`MiniStudio` of `MiniMixer`) van je huidige keuzes in je thema.
+In de studio: `applyLook` zet `--o-<knop>` (CSS `order` in `.th-btns` en in de rijen van `.sec.bt`), `--mo-<vak>`,
+`data-mixw`, `data-mixhide` (themes.css). Reset bij Tracks zet beide tabs op OhMyDAW.
+
 ## Openen
 
 `openCustomize(onderdeel?, toggle?)` (`src/lib/customize.ts`, event `studio:customize`). Zonder onderdeel: waar je het

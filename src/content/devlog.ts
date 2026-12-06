@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.235.0",
+    title: "Tracks: make them look like the DAW you know",
+    items: [
+      "Customize has a Tracks part with two tabs. Edit tracks covers everything about a track in the Edit window: which buttons the header shows and in what order, side, density, names and color stripe, regions and the timeline. Mixer tracks sets how wide a strip is and which sections it shows, top to bottom.",
+      "Each tab starts with presets: Pro Tools, Logic, Ableton Live, Cubase, Studio One, REAPER, FL Studio and Bitwig. Pick Logic and the header reads M S R I; pick Ableton for the mixer and strips go narrow with I/O on top and no inserts. A live preview shows a few tracks as you change things.",
+      "Choosing a DAW theme now also sets that DAW's tracks. Theme itself is only about colors.",
+    ],
+    media: [{ src: "/devlog/customize-tracks.jpg", alt: "Customize > Tracks > Edit tracks with presets per DAW and a live preview of a few tracks" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.234.0",
     title: "Customize, redone: see what you change",
     items: [

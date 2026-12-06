@@ -6,10 +6,8 @@
 // Customize toolbar (Jasper, 2-12-2026).
 
 import type { StudioDict } from "@/i18n/studio";
-import { DEFAULT_PARTS, LAYOUT_TEMPLATES, layoutNow, setLayout, type TrackPart } from "@/lib/layout";
-import { BUTTON_SHAPES, DEFAULT_LOOK, DENSITIES, NAMES, STRIPS, cleanLook } from "@/lib/look";
-import { CZ } from "@/i18n/customize";
-import { LookRow, useActivePalette } from "./LookControls";
+import { layoutNow, setLayout, type TrackPart } from "@/lib/layout";
+import { TRACK_PRESETS, applyPreset, presetMatches } from "@/lib/trackPresets";
 import { useLayout } from "./LayoutUI";
 import { MeterFader } from "./MeterFader";
 import { Knob } from "./MixWindow";
@@ -22,46 +20,17 @@ const SIZES: { size: HeadSize; h: number }[] = [
   { size: "l", h: 112 },
 ];
 
-/** Wat onder Track headers staat en terug kan: onderdelen, kant, dichtheid, knoppen, naam en kleurstrook. */
-const HEAD_LOOK = ["density", "buttons", "names", "strip"] as const;
+/** Customize > Tracks terug naar OhMyDAW: beide tabs (spoorkop, regions, tijdlijn, mixer), Scrolling blijft. */
 export function resetHeaders() {
-  const l = layoutNow();
-  const look = cleanLook(l.look);
-  for (const k of HEAD_LOOK) (look as unknown as Record<string, unknown>)[k] = DEFAULT_LOOK[k];
-  setLayout({ ...l, parts: { ...DEFAULT_PARTS }, headers: LAYOUT_TEMPLATES.default.parts.headers, look });
+  applyPreset(TRACK_PRESETS[0], "both");
 }
 export function headersAreDefault(): boolean {
   const l = layoutNow();
-  const look = cleanLook(l.look);
-  return l.headers === LAYOUT_TEMPLATES.default.parts.headers && HEAD_LOOK.every((k) => look[k] === DEFAULT_LOOK[k]) && (Object.keys(DEFAULT_PARTS) as TrackPart[]).every((k) => !!l.parts[k] === !!DEFAULT_PARTS[k]);
-}
-
-/** Spoorkoppen links of rechts van de tijdlijn, als twee getekende tegels. */
-function SideRow({ s }: { s: StudioDict }) {
-  const l = useLayout();
-  const tile = (side: "left" | "right") => (
-    <button key={side} className={`lk-tile ${l.headers === side ? "on" : ""}`} aria-pressed={l.headers === side} data-v={side} onClick={() => setLayout({ ...layoutNow(), headers: side })}>
-      <span className="lk-pv">
-        <svg viewBox="0 0 60 34" aria-hidden className="lk-side">
-          <rect width="60" height="34" className="ls-tl" />
-          {[3, 13, 23].map((y) => <rect key={y} x={side === "left" ? 2 : 41} y={y} width="17" height="8" rx="1" className="ls-hd" />)}
-          {[3, 13, 23].map((y, i) => <rect key={`r${y}`} x={(side === "left" ? 24 : 4) + i * 4} y={y + 1} width="16" height="6" rx="1" className="ls-rg" />)}
-        </svg>
-      </span>
-      <span className="lk-l">{side === "left" ? s.layLeft : s.layRight}</span>
-    </button>
-  );
-  return (
-    <div className="lk-row" data-setting="headers.side">
-      <span className="lk-name">{CZ.side}</span>
-      <span className="lk-tiles">{tile("left")}{tile("right")}</span>
-    </div>
-  );
+  return presetMatches(l, TRACK_PRESETS[0], "edit") && presetMatches(l, TRACK_PRESETS[0], "mixer");
 }
 
 export function HeaderCustomizerBody({ s }: { s: StudioDict }) {
   const layout = useLayout();
-  const pal = useActivePalette();
   const parts = layout.parts;
   const demoW = 540;
   const toggle = (k: TrackPart) => {
@@ -140,14 +109,6 @@ export function HeaderCustomizerBody({ s }: { s: StudioDict }) {
             {demo(size, h)}
           </div>
         ))}
-      </div>
-      <div className="lk-group" data-group="headlook">
-        <div className="lk-gh">{CZ.look}</div>
-        <SideRow s={s} />
-        <LookRow k="density" values={DENSITIES} p={pal} />
-        <LookRow k="buttons" values={BUTTON_SHAPES} p={pal} />
-        <LookRow k="names" values={NAMES} p={pal} />
-        <LookRow k="strip" values={STRIPS} p={pal} />
       </div>
     </div>
   );
