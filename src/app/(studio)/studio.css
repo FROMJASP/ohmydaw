@@ -283,7 +283,7 @@ body:has(.studio)::after { display: none; }
 .studio .legacy .slot:hover { background: var(--bg34); }
 .studio .legacy .slot-active { background: linear-gradient(180deg, var(--acc-hi), var(--acc-lo)); color: var(--acc-ink); }
 .studio .legacy .dotted { border-color: var(--ln27); }
-.studio .legacy input, .studio .legacy select, .studio .legacy .osel { background: var(--bg12); color: var(--ink); border-color: var(--ln7); }
+.studio .legacy input, .studio .legacy select, .studio .legacy .osel { background: var(--bg12); color: var(--ink); border-color: var(--edge, var(--ln7)); }
 
 /* het Dashboard */
 .studio .dash { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 1px; background: var(--bg8); }
@@ -293,7 +293,7 @@ body:has(.studio)::after { display: none; }
 .studio .dash .hint { color: var(--ink3); margin: -4px 0 10px; font-size: 11.5px; }
 .studio .dash .form { display: grid; gap: 8px; }
 .studio .dash .form label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; color: var(--ink2); }
-.studio .dash input, .studio .dash select, .studio .dash .osel { height: 24px; padding: 0 7px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; font-size: 12px; }
+.studio .dash input, .studio .dash select, .studio .dash .osel { height: 24px; padding: 0 7px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; font-size: 12px; }
 .studio .dash input:focus, .studio .dash select:focus, .studio .dash .osel:focus { outline: 1px solid var(--sel); }
 .studio .dash .b.big { height: 26px; justify-self: end; padding: 0 18px; font-size: 12px; margin-top: 4px; }
 .studio .dash .challenges { display: grid; gap: 6px; }
@@ -313,7 +313,7 @@ body:has(.studio)::after { display: none; }
 .studio .dash tr:hover td { background: var(--bg21); }
 .studio .dash td a { color: var(--ink); text-decoration: none; font-weight: 600; }
 .studio .dash td a:hover { color: var(--tx100); text-decoration: underline; }
-.studio .dash td small { display: block; color: var(--amber); font-size: 10.5px; margin-top: 1px; }
+.studio .dash td small { display: block; color: var(--hl-text); font-size: 10.5px; margin-top: 1px; }
 .studio .dash .n { text-align: right; }
 .studio .dash .act { width: 32px; text-align: right; }
 .studio .dash .act .b { width: 22px; padding: 0; opacity: 0; }
@@ -332,7 +332,7 @@ body:has(.studio)::after { display: none; }
 .studio .tools { position: relative; }
 .studio .keypop { position: absolute; z-index: 40; top: 62px; left: 50%; display: flex; align-items: center; gap: 10px; padding: 8px 10px;
   background: var(--bg18); border: 1px solid var(--ln0); border-radius: 4px; box-shadow: 0 8px 20px color-mix(in srgb, var(--shd) 50%, transparent); }
-.studio .keypop select, .studio .keypop .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; }
+.studio .keypop select, .studio .keypop .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; }
 .studio .keypop label { display: flex; align-items: center; gap: 5px; color: var(--ink2); white-space: nowrap; }
 
 /* sporenlijst: toevoegen, hernoemen, weggooien */
@@ -349,7 +349,7 @@ body:has(.studio)::after { display: none; }
 .studio .dtab button { all: unset; cursor: var(--cur-pointer); padding: 0 10px; height: 100%; display: inline-flex; align-items: center; color: var(--ink3); font-weight: 700; font-size: 10.5px; letter-spacing: .06em; }
 .studio .dtab button:hover { color: var(--ink2); }
 .studio .dtab button.on { color: var(--ink); background: var(--bg16); box-shadow: inset 0 2px 0 var(--amber); }
-.studio .dock .field { width: 100%; height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; font-size: 11.5px; padding: 0 6px; }
+.studio .dock .field { width: 100%; height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; font-size: 11.5px; padding: 0 6px; }
 .studio .dock textarea.field { height: auto; padding: 5px 6px; resize: vertical; line-height: 1.4; user-select: text; }
 .studio .dock .song .sec { display: grid; gap: 5px; }
 .studio .dock .song .row1, .studio .dock .song .row2 { display: flex; align-items: center; gap: 3px; }
@@ -378,7 +378,7 @@ body:has(.studio)::after { display: none; }
 .studio .side .ph .drop button:hover { background: var(--selbg); color: var(--tx100); }
 
 /* sneltoetsen: de mapping-stand, zoals Key Map in Ableton */
-.studio .appbar .m.keys { margin-left: 6px; border: 1px solid var(--ln33); padding: 2px 8px; }
+.studio .appbar .m.keys { margin-left: 6px; border: 1px solid var(--edge, var(--ln33)); padding: 2px 8px; }
 .studio .appbar .m.keys.on { background: var(--amber); border-color: var(--amber); color: var(--hl-ink); }
 .studio .appbar .drop kbd { margin-left: auto; padding-left: 16px; font: inherit; font-size: 11px; color: var(--ink3); }
 .studio .appbar .drop button { display: flex; }
@@ -400,8 +400,8 @@ body:has(.studio)::after { display: none; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
   background: var(--green11); border-top: 1px solid var(--hl); color: var(--tx89); font: 500 12px/1.25 var(--font-inter), system-ui, sans-serif;
 }
-.mapbar .mtag { font-weight: 800; letter-spacing: .1em; color: var(--hl); font-size: 10.5px; }
-.mapbar select, .mapbar .osel { height: 22px; background: var(--bg12); color: var(--tx89); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; }
+.mapbar .mtag { font-weight: 800; letter-spacing: .1em; color: var(--hl-text); font-size: 10.5px; }
+.mapbar select, .mapbar .osel { height: 22px; background: var(--bg12); color: var(--tx89); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; }
 .mapbar .msg { display: flex; align-items: center; gap: 8px; color: var(--tx71); }
 .mapbar .msg.live { color: var(--tx100); font-weight: 600; }
 .mapbar .msg.warn { color: var(--orange77); }
@@ -418,7 +418,7 @@ body:has(.studio)::after { display: none; }
 .studio .hkpanel { display: grid; gap: 10px; font-size: 12px; }
 .studio .hkpanel .sets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .studio .hkpanel .sets label { display: flex; align-items: center; gap: 8px; color: var(--ink2); }
-.studio .hkpanel select, .studio .hkpanel input.name, .studio .hkpanel .osel { height: 24px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; padding: 0 6px; }
+.studio .hkpanel select, .studio .hkpanel input.name, .studio .hkpanel .osel { height: 24px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 6px; }
 .studio .hkpanel input.name { width: 180px; }
 .studio .hkpanel .b { height: 24px; }
 .studio .hkpanel .hint { color: var(--ink3); font-size: 11px; margin: 0; }
@@ -426,7 +426,7 @@ body:has(.studio)::after { display: none; }
 .studio .hkpanel h3 { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); margin: 6px 0 4px; }
 .studio .hkpanel .row { display: grid; grid-template-columns: 1fr auto 20px; align-items: center; gap: 6px; padding: 2px 0; border-bottom: 1px solid var(--ln20); }
 .studio .hkpanel .row.listening { background: color-mix(in srgb, var(--blue53) 18%, transparent); }
-.studio .hkpanel .key { all: unset; cursor: var(--cur-pointer); min-width: 74px; text-align: center; padding: 2px 8px; border-radius: 3px; background: var(--bg12); border: 1px solid var(--ln7); font-weight: 600; color: var(--ink); }
+.studio .hkpanel .key { all: unset; cursor: var(--cur-pointer); min-width: 74px; text-align: center; padding: 2px 8px; border-radius: 3px; background: var(--bg12); border: 1px solid var(--edge, var(--ln7)); font-weight: 600; color: var(--ink); }
 .studio .hkpanel .row.listening .key { border-color: var(--sel); color: var(--acc-text); }
 .studio .hkpanel .key.fixed { cursor: var(--cur-default); color: var(--ink3); }
 .studio .hkpanel .x { all: unset; cursor: var(--cur-pointer); color: var(--ink3); text-align: center; }
@@ -471,7 +471,7 @@ body:has(.studio)::after { display: none; }
 .studio .clip.rg.dragging { cursor: var(--cur-grabbing); z-index: 4; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ovl) 53.3%, transparent); }
 .studio .clip.rg.selected, .studio .clip.dc.selected { filter: brightness(1.22) saturate(1.08); z-index: 3; }
 /* Geselecteerd: een donkere naambalk met de naam in de kleur van het spoor (een lichte kleur gaat iets naar wit). */
-.studio .clip.rg.selected .cn, .studio .clip.dc.selected .cn { background: var(--bg8) !important; color: color-mix(in srgb, var(--tc, var(--tx100)) 75%, var(--tx100)) !important; }
+.studio .clip.rg.selected .cn, .studio .clip.dc.selected .cn { background: var(--bg8) !important; color: color-mix(in srgb, var(--tc, var(--tx100)) 55%, var(--tx100)) !important; }
 .studio .clip.rg .edge { position: absolute; top: 12px; bottom: 0; width: 7px; z-index: 3; cursor: ew-resize; }
 .studio .clip.rg .edge.l { left: 0; }
 .studio .clip.rg .edge.r { right: 0; }
@@ -542,7 +542,7 @@ body:has(.studio)::after { display: none; }
 .studio .login .box { width: min(380px, 100%); display: grid; gap: 10px; padding: 24px; background: var(--bg18); border: 1px solid var(--ln8); border-radius: 6px; box-shadow: 0 20px 60px color-mix(in srgb, var(--shd) 45%, transparent); user-select: text; }
 .studio .login h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
 .studio .login label { display: grid; gap: 4px; color: var(--ink2); font-size: 12px; }
-.studio .login input { height: 30px; padding: 0 9px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; font-size: 13px; }
+.studio .login input { height: 30px; padding: 0 9px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; font-size: 13px; }
 .studio .login input:focus { outline: 1px solid var(--sel); }
 .studio .login .err { margin: 0; color: var(--red75); font-size: 12px; }
 .studio .login .b.big { height: 32px; font-size: 13px; margin-top: 4px; }
@@ -574,7 +574,7 @@ body:has(.studio)::after { display: none; }
 .studio .xgoal svg { width: 34px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 .studio .xgoal b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .studio .xgoal i { font-style: normal; font-size: 10.5px; color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.studio .xgoal.on { border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, var(--bg15)); color: var(--hl); }
+.studio .xgoal.on { border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, var(--bg15)); color: var(--hl-text); }
 .studio .xgoal:disabled { cursor: default; opacity: .6; }
 .studio .xbody { border: 0; margin: 0; min-width: 0; padding: 14px; display: grid; gap: 9px; font-size: 12px; }
 .studio .xr { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 10px; min-height: 24px; }
@@ -594,9 +594,9 @@ body:has(.studio)::after { display: none; }
 .studio .xbody .num { font-variant-numeric: tabular-nums; }
 .studio .xmark { display: inline-flex; align-items: center; gap: 6px; }
 .studio .xsep { height: 1px; background: var(--bg13); margin: 2px 0; }
-.studio .xname { height: 24px; box-sizing: border-box; min-width: 260px; flex: 1; padding: 0 8px; border: 1px solid var(--ln10); border-radius: 5px; background: var(--bg11); color: var(--ink); font: 11px/1 ui-monospace, "JetBrains Mono", monospace; }
+.studio .xname { height: 24px; box-sizing: border-box; min-width: 260px; flex: 1; padding: 0 8px; border: 1px solid var(--edge, var(--ln10)); border-radius: 5px; background: var(--bg11); color: var(--ink); font: 11px/1 ui-monospace, "JetBrains Mono", monospace; }
 .studio .xtoks { display: inline-flex; gap: 4px; }
-.studio .xtok { all: unset; cursor: var(--cur-pointer); font: 10px ui-monospace, "JetBrains Mono", monospace; color: var(--hl); border: 1px solid color-mix(in srgb, var(--hl) 35%, transparent); border-radius: 3px; padding: 1px 5px; }
+.studio .xtok { all: unset; cursor: var(--cur-pointer); font: 10px ui-monospace, "JetBrains Mono", monospace; color: var(--hl-text); border: 1px solid color-mix(in srgb, var(--hl-text) 60%, transparent); border-radius: 3px; padding: 1px 5px; }
 .studio .xtrks { display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 66px; overflow: auto; }
 .studio .xtrks span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); font-size: 11.5px; }
 .studio .xtrks span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
@@ -609,11 +609,11 @@ body:has(.studio)::after { display: none; }
 .studio .xbar i { display: block; height: 100%; background: var(--hl); transition: width .2s; }
 .studio .xmeas { flex: 1; min-width: 0; display: flex; gap: 14px; color: var(--ink2); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
 .studio .xmeas > span:first-child { overflow: hidden; text-overflow: ellipsis; }
-.studio .xmeas b { color: var(--hl); font-weight: 600; }
+.studio .xmeas b { color: var(--hl-text); font-weight: 600; }
 .studio .xmeas b.hot { color: var(--warn); }
 /* Luidheidsdoel van de export: getallen om te typen naast de keuzes. */
 .studio .numbox { display: inline-flex; align-items: center; gap: 5px; color: var(--ink3); cursor: text; }
-.studio .numbox input { width: 46px; height: 22px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--ln10); border-radius: 4px; background: var(--bg11); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
+.studio .numbox input { width: 46px; height: 22px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--edge, var(--ln10)); border-radius: 4px; background: var(--bg11); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; text-align: right; }
 .studio .numbox .u { font-size: 10.5px; }
 
 /* Luidheidsmeter in de gereedschapsbalk (LoudnessMeter.tsx): vier rustige getallen. */
@@ -643,7 +643,7 @@ body:has(.studio)::after { display: none; }
 .studio .clip.dc { cursor: var(--cur-default); touch-action: none; z-index: 1; }
 .studio .clip.dc.dragging { z-index: 4; }
 .studio .clip.dc .dots { position: absolute; left: 0; top: 13px; height: calc(100% - 15px); overflow: visible; pointer-events: none; }
-.studio .clip.dc .dots rect { fill: var(--bg7); }
+.studio .clip.dc .dots rect { fill: var(--tx7); }
 .studio .clip.dc .dots line { stroke: color-mix(in srgb, var(--shd) 45%, transparent); stroke-width: .15; vector-effect: non-scaling-stroke; }
 .studio .clip.dc .edge.r { position: absolute; top: 12px; bottom: 0; right: 0; width: 7px; z-index: 3; cursor: ew-resize; }
 .studio .clip.dc .edge.r:hover { background: color-mix(in srgb, var(--ovl) 18%, transparent); }
@@ -653,7 +653,7 @@ body:has(.studio)::after { display: none; }
 .studio .drumed { flex: none; height: 340px; display: flex; flex-direction: column; background: var(--bg15); border-top: 2px solid var(--ln7); }
 .studio .drumed .dh { height: 32px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: linear-gradient(180deg, var(--bg22), var(--bg19)); border-bottom: 1px solid var(--ln7); }
 .studio .drumed .dh .ttl { font-weight: 700; margin-right: 4px; }
-.studio .drumed .dh select, .studio .drumed .dh .pname, .studio .drumed .dh .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; padding: 0 6px; }
+.studio .drumed .dh select, .studio .drumed .dh .pname, .studio .drumed .dh .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 6px; }
 .studio .drumed .dh .pname { width: 120px; }
 .studio .drumed .dh .b { height: 22px; min-width: 26px; padding: 0 8px; }
 .studio .drumed .dh .seg { display: inline-flex; gap: 2px; }
@@ -771,7 +771,7 @@ body:has(.studio)::after { display: none; }
 .studio .brw { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .studio .brw svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .studio .brw svg .f { fill: currentColor; stroke: none; }
-.studio .brw .bq { margin: 6px 8px; height: 24px; flex: none; border-radius: 5px; background: var(--well); border: 1px solid var(--ln7); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 7px; color: var(--ink3); }
+.studio .brw .bq { margin: 6px 8px; height: 24px; flex: none; border-radius: 5px; background: var(--well); border: 1px solid var(--edge, var(--ln7)); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 7px; color: var(--ink3); }
 .studio .brw .bq:focus-within { border-color: var(--ln34); }
 .studio .brw .bq svg { width: 12px; height: 12px; }
 .studio .brw .bq input { all: unset; flex: 1; min-width: 0; color: var(--ink); font-size: 11.5px; user-select: text; cursor: var(--cur-text); }
@@ -791,7 +791,7 @@ body:has(.studio)::after { display: none; }
 .studio .brw .pl .pdel svg { width: 8px; height: 8px; }
 .studio .brw .pl:hover .pdel { opacity: 1; }
 .studio .brw .pl .pdel:hover { color: var(--ink); }
-.studio .brw .pl.add { color: var(--tx42); margin-top: 2px; }
+.studio .brw .pl.add { color: var(--tx54); margin-top: 2px; }
 .studio .brw .pl.add:hover { color: var(--ink); }
 .studio .brw .blist { flex: 1; min-width: 0; overflow: auto; outline: none; background: var(--well); padding: 3px 0 8px; }
 .studio .brw .br { height: 22px; display: flex; align-items: center; gap: 5px; padding-right: 8px; color: var(--ink2); white-space: nowrap; cursor: var(--cur-default); }
@@ -806,7 +806,7 @@ body:has(.studio)::after { display: none; }
 .studio .brw .br.open .tw svg { transform: rotate(90deg); }
 .studio .brw .br > svg { color: var(--tx44); }
 .studio .brw .br.dir > svg { color: var(--ink3); }
-.studio .brw .br.play > svg { color: var(--hl); }
+.studio .brw .br.play > svg { color: var(--hl-text); }
 .studio .brw .br.dim { opacity: 0.5; }
 .studio .brw .br[draggable="true"]:active { cursor: var(--cur-grab); }
 .studio .brw .bhead { height: 22px; display: flex; align-items: flex-end; padding: 0 9px 3px; margin-top: 4px; color: var(--tx44); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
@@ -814,7 +814,7 @@ body:has(.studio)::after { display: none; }
 .studio .brw .ballow { margin: 8px 10px; height: 22px; padding: 0 10px; }
 .studio .brw .bprev { flex: none; border-top: 1px solid var(--ln7); background: var(--bg16); padding: 6px 8px 7px; display: grid; gap: 5px; }
 .studio .brw .bwave { position: relative; height: 32px; border-radius: 4px; background: var(--well); overflow: hidden; color: var(--tx42); cursor: var(--cur-pointer); }
-.studio .brw .bwave.playing { color: var(--hl); }
+.studio .brw .bwave.playing { color: var(--hl-text); }
 .studio .brw .bwave canvas { width: 100%; height: 100%; display: block; }
 .studio .brw .bprog { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--ovl) 6%, transparent); pointer-events: none; }
 .studio .brw .bwave.playing .bprog { border-right: 1px solid var(--ln100); }
@@ -824,11 +824,11 @@ body:has(.studio)::after { display: none; }
 .studio .brw .bico { width: 22px; height: 20px; flex: none; border-radius: 4px; display: grid; place-items: center; padding: 0; border: 1px solid var(--ln7); background: linear-gradient(180deg, var(--bg18), var(--bg14)); color: var(--ink2); }
 .studio .brw .bico svg { width: 12px; height: 12px; }
 .studio .brw .bico:disabled { opacity: 0.4; }
-.studio .brw .bico.on { color: var(--hl); background: var(--bg15); }
+.studio .brw .bico.on { color: var(--hl-text); background: var(--bg15); }
 .studio .brw .bvol { width: 46px; flex: none; accent-color: var(--ink3); }
 .studio .brw .fmts { display: flex; gap: 3px; }
 .studio .brw .fmts button { all: unset; cursor: var(--cur-pointer); font-size: 9.5px; padding: 2px 5px; border-radius: 3px; border: 1px solid var(--ln23); color: var(--ink3); }
-.studio .brw .fmts button.on { border-color: var(--hl); color: var(--hl); }
+.studio .brw .fmts button.on { border-color: var(--hl); color: var(--hl-text); }
 /* Slepen uit de browser: een lijn waar het landt, een nieuw spoor onder de sporen, een strook licht op. */
 .studio .trk > .tl .dropline { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--hl); z-index: 30; pointer-events: none; }
 .studio .lanefill.drop { box-shadow: inset 0 2px 0 var(--hl); background: color-mix(in srgb, var(--ovl) 3%, transparent); }
@@ -850,7 +850,7 @@ body:has(.studio)::after { display: none; }
 .studio .engset .midiins .lamp.on { background: var(--hl); box-shadow: 0 0 6px var(--hl); }
 .studio .engset .midiins ul { margin: 0; padding: 0 0 0 15px; list-style: none; display: grid; gap: 2px; }
 .studio .engset .midiins li.muted { opacity: 0.5; }
-.studio .engset select, .studio .engset .osel { height: 24px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; padding: 0 6px; }
+.studio .engset select, .studio .engset .osel { height: 24px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 6px; }
 .studio .engset .hint, .studio .engset .muted { color: var(--ink3); margin: 0; line-height: 1.45; }
 .studio .engset .err { color: var(--red); margin: 0; line-height: 1.45; }
 .studio .engset .now { display: grid; gap: 3px; padding: 9px 10px; background: var(--well); border: 1px solid var(--ln7); border-radius: 4px; }
@@ -994,7 +994,7 @@ html[data-chrome="mac"] .studio .appbar { padding-left: 80px; }
 .studio .laybar .done { margin-left: auto; }
 .studio .laybar .sync { color: var(--ink3); }
 .studio .lc { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); }
-.studio .lc select, .studio .lc .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: inherit; padding: 0 4px; }
+.studio .lc select, .studio .lc .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 4px; }
 .studio .lc .seg { display: inline-flex; }
 .studio .lc .seg .b { border-radius: 0; }
 .studio .lc .seg .b:first-child { border-radius: 3px 0 0 3px; }
@@ -1256,7 +1256,7 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .studio .vclip { position: absolute; left: 3px; right: 3px; border-radius: 3px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--shd) 55%, transparent); cursor: var(--cur-grab); }
 .studio .vclip.dragging { cursor: var(--cur-grabbing); z-index: 4; box-shadow: 0 6px 18px color-mix(in srgb, var(--shd) 50%, transparent); }
 .studio .vclip.selected { filter: brightness(1.22) saturate(1.08); z-index: 3; }
-.studio .vclip.selected .cn { background: var(--bg8) !important; color: color-mix(in srgb, var(--tc, var(--tx100)) 75%, var(--tx100)) !important; }
+.studio .vclip.selected .cn { background: var(--bg8) !important; color: color-mix(in srgb, var(--tc, var(--tx100)) 55%, var(--tx100)) !important; }
 .studio .vclip .cn { position: absolute; left: 0; right: 0; top: 0; height: 13px; padding-left: 4px; font-size: 9.5px; font-weight: 600; line-height: 13px; white-space: nowrap; overflow: hidden; z-index: 1; }
 .studio .vclip canvas { position: absolute; left: 0; top: 13px; width: 100%; height: calc(100% - 13px); }
 .studio .vclip.drum { cursor: var(--cur-default); }
@@ -1379,16 +1379,16 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .studio .osel {
   all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
   min-width: 0; height: 22px; padding: 0 6px 0 7px; border-radius: 3px; cursor: var(--cur-pointer);
-  background: var(--bg12); border: 1px solid var(--ln7); color: var(--ink); font: inherit; font-size: 12px; white-space: nowrap;
+  background: var(--bg12); border: 1px solid var(--edge, var(--ln7)); color: var(--ink); font: inherit; font-size: 12px; white-space: nowrap;
 }
 .studio .osel .sv { overflow: hidden; text-overflow: ellipsis; }
 .studio .osel .schev { width: 9px; height: 9px; flex: none; opacity: .65; }
-.studio .osel:hover:not(:disabled) { border-color: var(--ln24); }
+.studio .osel:hover:not(:disabled) { border-color: var(--ink3); }
 .studio .osel.open { border-color: var(--sel); }
 .studio .osel:disabled { opacity: .5; cursor: var(--cur-default); }
 .studio .osel.slot { height: 22px; font-size: 11.5px; padding: 0 5px 0 6px; }
 .studio .mixer .osel.slot { height: 19px; font-size: 11px; }
-.studio .trk .info .osel.slot { width: 74px; background: var(--bg17); border-color: var(--ln10); }
+.studio .trk .info .osel.slot { width: 74px; background: var(--bg17); border-color: var(--edge, var(--ln10)); }
 .selmenu {
   position: fixed; z-index: 600; max-height: 320px; overflow-y: auto; padding: 5px; display: flex; flex-direction: column; gap: 1px;
   background: var(--bg18); border: 1px solid var(--ln5); border-radius: 6px; box-shadow: 0 14px 36px color-mix(in srgb, var(--shd) 55%, transparent);
@@ -1479,7 +1479,7 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .studio .hd.th .th-takes {
   all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; gap: 5px;
   height: 20px; padding: 0 9px 0 7px; border-radius: 10px; cursor: var(--cur-pointer);
-  background: linear-gradient(180deg, var(--bg30), var(--bg24)); border: 1px solid var(--ln10); color: var(--ink); font-size: 11px; font-weight: 600;
+  background: linear-gradient(180deg, var(--bg30), var(--bg24)); border: 1px solid var(--ln5); color: var(--ink); font-size: 11px; font-weight: 600;
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ovl) 6%, transparent) inset;
 }
 .studio .hd.th .th-takes .stack { width: 11px; height: 11px; opacity: .85; }
@@ -1983,7 +1983,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 /* Het oogje in een spoorkop, alleen als verborgen sporen getoond worden (H). */
 .studio .lane.trk > .hd .name .eye { all: unset; cursor: var(--cur-pointer); flex: none; width: 18px; height: 18px; margin-right: 4px; display: inline-grid; place-items: center; border-radius: 3px; color: var(--ink2); }
 .studio .lane.trk > .hd .name .eye:hover { color: var(--ink); background: color-mix(in srgb, var(--ovl) 10%, transparent); }
-.studio .lane.trk > .hd .name .eye.off { color: var(--hl); }
+.studio .lane.trk > .hd .name .eye.off { color: var(--hl-text); }
 /* Verborgen maar getoond: de tijdlijn gedimd, de kop gestreept met een dimme naam; het oogje blijft helder. */
 .studio .lane.trk.ghost { opacity: 1; }
 .studio .lane.trk.ghost > .tl { opacity: .45; }
@@ -2017,7 +2017,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
    Elk vak 28 px hoog, dezelfde donkere vulling, rand en ronding. Delen binnen een vak
    worden gescheiden door een dun streepje. Aan: lichter vlak met witte tekst; bij
    transport en lus kleurt het icoon. */
-.studio .tools { --tb-h: 28px; --tb-bg: linear-gradient(180deg, var(--bg18), var(--bg14)); --tb-line: var(--bg10); --tb-on: linear-gradient(180deg, var(--bg32), var(--bg27)); }
+.studio .tools { --tb-h: 28px; --tb-bg: linear-gradient(180deg, var(--bg18), var(--bg14)); --tb-line: var(--ln5); --tb-on: linear-gradient(180deg, var(--bg32), var(--bg27)); }
 .studio .tools .views.seg,
 .studio .tools .tempobox,
 .studio .tools .transport {
@@ -2122,7 +2122,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .tbc-places { display: flex; gap: 10px; justify-content: center; }
 .tbc-place { all: unset; cursor: var(--cur-pointer); display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; color: var(--tx67); }
 .tbc-place:hover { background: color-mix(in srgb, var(--ovl) 5%, transparent); color: var(--tx89); }
-.tbc-place.on { background: color-mix(in srgb, var(--ovl) 9%, transparent); color: var(--tx100); }
+.tbc-place.on { background: var(--selbg); color: var(--tx100); }
 .tbc-place .scr { position: relative; width: 64px; height: 42px; border-radius: 4px; background: var(--bg11); border: 1px solid var(--ln5); overflow: hidden; }
 .tbc-place .scr i { position: absolute; background: var(--bg43); }
 .tbc-place.on .scr i { background: var(--bg100); }
@@ -2178,7 +2178,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .pj-search:focus { outline: 1px solid var(--sel); }
 /* Nieuw project: één regel, alleen als je erom vraagt (of als er nog niets is). */
 .studio .pj-new { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto auto; gap: 8px; align-items: center; padding: 12px; border-radius: 10px; background: var(--bg13); border: 1px solid var(--ln7); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ovl) 4%, transparent); animation: askpop .14s cubic-bezier(.2,.8,.2,1); }
-.studio .pj-new input { width: 100%; height: 32px; padding: 0 10px; border-radius: 6px; background: var(--bg17); border: 1px solid var(--ln7); color: var(--tx100); font: inherit; font-size: 14px; font-weight: 600; }
+.studio .pj-new input { width: 100%; height: 32px; padding: 0 10px; border-radius: 6px; background: var(--bg17); border: 1px solid var(--edge, var(--ln7)); color: var(--tx100); font: inherit; font-size: 14px; font-weight: 600; }
 .studio .pj-new input:focus { outline: 1px solid var(--sel); }
 .studio .pj-new .osel { height: 32px; border-radius: 6px; }
 .studio .pj-where { all: unset; cursor: var(--cur-pointer); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; background: var(--bg17); border: 1px solid var(--ln7); color: var(--ink2); font-size: 12px; max-width: 220px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2240,7 +2240,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .fxwin .fxkey .osel { flex: 1; min-width: 0; }
 .studio .fxwin .fxlearn { display: flex; align-items: center; gap: 8px; }
 .studio .fxwin .fxlearn .b { flex: 1; height: 26px; }
-.studio .fxwin .fxlearn .ok { color: var(--hl); font-weight: 700; }
+.studio .fxwin .fxlearn .ok { color: var(--hl-text); font-weight: 700; }
 .studio .fxwin .fxkey .b { height: 22px; padding: 0 9px; }
 .studio .fxwin .fxkey .b.on { background: var(--hl); color: var(--hl-ink); }
 /* Hardware-insert (HwPanel.tsx): uit, in, stereo op een rij, Ping met de uitkomst eronder. */
@@ -2252,7 +2252,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .fxwin .fxhwping { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
 .studio .fxwin .fxhwping .b { min-width: 86px; }
 .studio .fxwin .fxhwping .err { color: var(--warn); }
-.studio .fxwin .fxhwping .ok { color: var(--hl); }
+.studio .fxwin .fxhwping .ok { color: var(--hl-text); }
 
 /* Verhuizen van de opslag van het oude adres (CarryOver.tsx, app 0.32.0). */
 .studio.carrying { display: grid; place-items: center; }
@@ -2268,7 +2268,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 
 /* ------------------------------------------------------------ MIDI (blokken en piano roll) */
 .studio .clip.mc .dots.notes { position: absolute; left: 0; top: 15px; width: 100%; height: calc(100% - 18px); overflow: visible; pointer-events: none; }
-.studio .clip.mc .dots.notes rect { fill: color-mix(in srgb, var(--tc, var(--bg100)) 30%, var(--bg96)); }
+.studio .clip.mc .dots.notes rect { fill: color-mix(in srgb, var(--tc, var(--tx100)) 30%, var(--tx95)); }
 .studio .proll .dh .osel { height: 22px; }
 .studio .proll .prbody { flex: 1; overflow: auto; position: relative; background: var(--bg17); }
 .studio .proll .prwrap { position: relative; }
@@ -2308,7 +2308,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .mixer .slot.snd .nm { position: relative; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .studio .mixer .slot.snd .sp { position: absolute; right: 2px; top: 3px; bottom: 5px; width: 11px; border-left: 1px solid var(--ln7); }
 .studio .mixer .slot.snd .sp i { position: absolute; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--ink2); }
-.studio .mixer .slot.snd.pre .nm::before { content: "\2022"; color: var(--hl); margin-right: 3px; }
+.studio .mixer .slot.snd.pre .nm::before { content: "\2022"; color: var(--hl-text); margin-right: 3px; }
 .studio .mixer .slot.snd.isoff { opacity: .45; }
 .studio .mixer .slot.snd.isoff .nm { text-decoration: line-through; }
 .studio .mixer .slot.snd:hover { background: var(--bg16); }
@@ -2360,15 +2360,15 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 /* Cue-mixen (docs/cue.md): het uitgangsvak kiest master of een uitgangspaar. */
 .studio .mixer .slot.outsel { all: unset; box-sizing: border-box; height: 19px; line-height: 17px; font-size: 11px; padding: 0 6px; border-radius: 3px; border: 1px solid var(--ln7); background: var(--bg12); color: var(--ink2); text-align: center; cursor: var(--cur-pointer); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio .mixer .slot.outsel:hover { background: var(--bg17); color: var(--ink); }
-.studio .mixer .slot.automode.am-touch, .studio .mixer .slot.automode.am-latch { color: var(--hl); border-color: color-mix(in srgb, var(--hl) 45%, var(--ln7)); }
+.studio .mixer .slot.automode.am-touch, .studio .mixer .slot.automode.am-latch { color: var(--hl-text); border-color: color-mix(in srgb, var(--hl) 45%, var(--ln7)); }
 .studio .mixer .slot.automode.am-write { color: var(--red); border-color: var(--red27); }
 /* In de automationbaan: dezelfde modus naast de naam. */
 .studio .autoname .am { all: unset; margin-left: 6px; padding: 0 5px; border-radius: 3px; border: 1px solid var(--ln20); font-size: 10px; line-height: 13px; color: var(--ink2); cursor: var(--cur-pointer); pointer-events: auto; }
 .studio .autoname .am:hover { color: var(--ink); background: var(--bg17); }
-.studio .autoname .am.am-touch, .studio .autoname .am.am-latch { color: var(--hl); }
+.studio .autoname .am.am-touch, .studio .autoname .am.am-latch { color: var(--hl-text); }
 .studio .autoname .am.am-write { color: var(--red); }
 .studio .lane.trk.autolane .b.am { min-width: 46px; }
-.studio .lane.trk.autolane .b.am.am-touch, .studio .lane.trk.autolane .b.am.am-latch { color: var(--hl); }
+.studio .lane.trk.autolane .b.am.am-touch, .studio .lane.trk.autolane .b.am.am-latch { color: var(--hl-text); }
 .studio .lane.trk.autolane .b.am.am-write { color: var(--red); }
 /* Trim schrijft een verschil (paars), Off speelt de lijnen niet (gedimd, doorgestreept). */
 .studio .mixer .slot.automode.am-trim, .studio .autoname .am.am-trim, .studio .lane.trk.autolane .b.am.am-trim { color: var(--purple73); border-color: var(--purple31); }
@@ -2454,7 +2454,7 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .tools .row .b.cibtn .cnt.num { font-size: 10.5px; }
 /* Aan heeft een eigen kleur, zoals Play (groen) en Record (rood) (5-12-2026, Jasper): Count In lila, Pre-roll
    turquoise, Low Latency elektrisch blauw. Nooit oranje. Uit is grijs. */
-.studio .tools { --c-count: var(--purple83); --c-pre: var(--cyan61); --c-ll: var(--blue71); }
+.studio .tools { --c-count: var(--count-text, var(--purple83)); --c-pre: var(--pre-text, var(--cyan61)); --c-ll: var(--ll-text, var(--blue71)); }
 .studio .tools .row .b.cibtn.cntin, .studio .tools .row .b.cibtn.preroll, .studio .tools .row .b.llbtn { color: var(--ink3); }
 .studio .tools .row .b.cibtn.cntin.on { color: var(--c-count); background: color-mix(in srgb, var(--purple83) 12%, transparent); }
 .studio .tools .row .b.cibtn.preroll.on { color: var(--c-pre); background: color-mix(in srgb, var(--cyan61) 12%, transparent); }
@@ -2486,7 +2486,7 @@ html.native-menu .studio .appbar .menus { display: none; }
   border-color: var(--ln6); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ovl) 7%, transparent);
 }
 .studio .mixer .slot.fx.instslot span { overflow: hidden; text-overflow: ellipsis; }
-.studio .mixer .slot.fx.instslot .ico { flex: none; color: var(--hl); }
+.studio .mixer .slot.fx.instslot .ico { flex: none; color: var(--hl-text); }
 .studio .mixer .slot.fx.instslot.auto { background: repeating-linear-gradient(135deg, var(--bg19) 0 4px, var(--bg16) 4px 8px); color: var(--ink2); }
 .studio .mixer .slot.fx.instslot:hover { filter: brightness(1.15); }
 .studio .mixer .sec.inst .slot.off { height: 21px; }
@@ -2502,7 +2502,7 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .abswitch button:hover:not(.on) { color: var(--tx89); }
 
 /* De automation-stand (autoFocus.ts): de knop boven de spoorkoppen krijgt een rand */
-.studio .studio .autotog.focus { box-shadow: inset 0 0 0 1px var(--hl); color: var(--hl); }
+.studio .studio .autotog.focus { box-shadow: inset 0 0 0 1px var(--hl); color: var(--hl-text); }
 
 /* Piano roll op de toonsoort: rijen van de toonsoort licht, de grondtoon iets meer, noten erbuiten gedimd. */
 .studio .proll { --prkey: color-mix(in srgb, var(--ovl) 4.5%, transparent); --prkey-tonic: color-mix(in srgb, var(--ovl) 10%, transparent); }
@@ -2559,13 +2559,13 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .compbar .cletter { flex: none; min-width: 16px; height: 16px; margin-left: 12px; padding: 0 3px; border-radius: 3px; background: var(--hl); color: var(--hl-ink); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; }
 .studio .compbar .cletter + .compsel, .studio .compbar .cletter + .rn { margin-left: 4px; }
 .studio .take .tname.tag { flex: none; max-width: calc(100% - 110px); margin-left: 10px; padding: 0 6px; border-radius: 3px; font-weight: 600; line-height: 16px; }
-.studio .take .promote { margin-left: 10px; color: var(--hl); }
+.studio .take .promote { margin-left: 10px; color: var(--hl-text); }
 .studio .take .promote + .tname { padding-left: 4px; }
 .studio .take .clip .dim.grey { background: color-mix(in srgb, var(--bg8) 30%, transparent); backdrop-filter: grayscale(1) brightness(.8); -webkit-backdrop-filter: grayscale(1) brightness(.8); }
 .studio .take .clip .chosen { position: absolute; top: 0; bottom: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--sel-range) 55%, transparent); outline: 1px solid var(--hl); }
 .studio .comptip { position: fixed; z-index: 400; display: grid; grid-template-columns: auto auto; gap: 1px 8px; padding: 6px 10px; border-radius: 6px; pointer-events: none; background: var(--bg5); border: 1px solid var(--ln10); box-shadow: 0 4px 14px var(--shd); font-size: 12px; }
 .studio .comptip span { color: var(--tx55); text-align: right; }
-.studio .comptip b { color: var(--hl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.studio .comptip b { color: var(--hl-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .czwin .cz-comping { flex-wrap: wrap; padding-top: 4px; padding-bottom: 4px; }
 .czwin .cz-comping .seg { flex-wrap: wrap; }
 /* De koppen van takebanen in een andere stijl: een rij (de kolommen van de spoorkop passen niet op pijltje en label). */

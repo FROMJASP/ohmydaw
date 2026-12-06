@@ -17,22 +17,22 @@
 .studio .uh-list { display: flex; flex-direction: column; overflow: auto; min-height: 0; max-height: min(520px, calc(100vh - 140px)); margin: 0 -4px; }
 .studio .uh-row { all: unset; box-sizing: border-box; display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 4px; cursor: var(--cur-pointer); }
 .studio .uh-row:hover { background: color-mix(in srgb, var(--ovl) 6%, transparent); }
-.studio .uh-row .uh-n { width: 20px; flex: none; text-align: right; color: var(--tx48); font-size: 10.5px; }
+.studio .uh-row .uh-n { width: 20px; flex: none; text-align: right; color: var(--tx54); font-size: 10.5px; }
 .studio .uh-row .uh-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio .uh-row.undone { color: var(--tx45); font-style: italic; }
-.studio .uh-row.cur { background: var(--sel, var(--blue53)); color: var(--tx100); font-style: normal; }
-.studio .uh-row.cur .uh-n { color: color-mix(in srgb, var(--ovl) 75%, transparent); }
+.studio .uh-row.cur { background: var(--sel, var(--blue53)); color: var(--acc-ink); font-style: normal; }
+.studio .uh-row.cur .uh-n { color: color-mix(in srgb, var(--acc-ink) 75%, transparent); }
 
 /* Samen hernoemen */
 .studio .rm-mode { align-self: flex-start; }
 .studio .rm-fields { display: flex; flex-direction: column; gap: 6px; }
 .studio .rm-f { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
 .studio .rm-f span { color: var(--tx67); font-size: 11.5px; }
-.studio .rm-f .field { height: 24px; min-width: 0; box-sizing: border-box; background: var(--bg12); color: var(--ink, var(--tx89)); border: 1px solid var(--ln7); border-radius: 4px; font: inherit; padding: 0 8px; outline: none; }
+.studio .rm-f .field { height: 24px; min-width: 0; box-sizing: border-box; background: var(--bg12); color: var(--ink, var(--tx89)); border: 1px solid var(--edge, var(--ln7)); border-radius: 4px; font: inherit; padding: 0 8px; outline: none; }
 .studio .rm-f .field:focus { border-color: var(--sel, var(--blue53)); }
 .studio .rm-c { display: flex; align-items: center; gap: 6px; margin-left: 92px; color: var(--tx67); font-size: 11.5px; cursor: var(--cur-pointer); }
 .studio .rm-prev { display: flex; flex-direction: column; gap: 1px; max-height: 200px; overflow: auto; padding: 6px 8px; border-radius: 5px; background: var(--bg12); border: 1px solid var(--ln7); }
-.studio .rm-r { display: grid; grid-template-columns: 1fr 14px 1fr; gap: 4px; font-size: 11.5px; color: var(--tx48); }
+.studio .rm-r { display: grid; grid-template-columns: 1fr 14px 1fr; gap: 4px; font-size: 11.5px; color: var(--tx54); }
 .studio .rm-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio .rm-r.ch .n { color: var(--tx89); }
 .studio .rm-b { display: flex; justify-content: flex-end; gap: 6px; }
@@ -53,8 +53,8 @@
 
 /* Versies van het project (VersionsWindow.tsx, docs/versions.md) */
 .studio .ver .uh-row .uh-l { flex: 1; }
-.studio .ver .uh-row .ver-s { flex: none; color: var(--tx48); font-size: 10.5px; }
-.studio .ver .uh-row.cur .ver-s { color: color-mix(in srgb, var(--ovl) 75%, transparent); }
+.studio .ver .uh-row .ver-s { flex: none; color: var(--tx54); font-size: 10.5px; }
+.studio .ver .uh-row.cur .ver-s { color: color-mix(in srgb, var(--acc-ink) 75%, transparent); }
 .studio .ver .uh-row.now { color: var(--tx67); cursor: default; }
 .studio .ver .uh-row.now:hover { background: none; }
 .studio .ver-sum { min-height: 16px; color: var(--tx67); font-size: 11.5px; padding: 0 4px; }

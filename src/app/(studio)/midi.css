@@ -1,7 +1,7 @@
 /* MIDI learn, MIDI-apparaten in Setup en de MIDI-koppelingen (MidiControl.tsx, MidiDevices.tsx, Hotkeys.tsx). */
 html.midimap .studio [data-midi], html.midimap .studio .tempobox { outline: 1px dashed color-mix(in srgb, var(--hl) 75%, transparent); outline-offset: 1px; }
 html.midimap .studio.mapping [data-cmd] { outline-style: dotted; }
-.hkbadges.midi .hkb:not(.empty):not(.on) { background: var(--bg7); color: var(--hl); box-shadow: 0 1px 3px color-mix(in srgb, var(--shd) 60%, transparent), 0 0 0 1px var(--hl); }
+.hkbadges.midi .hkb:not(.empty):not(.on) { background: var(--bg7); color: var(--hl-text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shd) 60%, transparent), 0 0 0 1px var(--hl); }
 .mapbar .mapmode { display: inline-flex; }
 .mapbar .mapmode .b { border-radius: 0; }
 .mapbar .mapmode .b:first-child { border-radius: 3px 0 0 3px; }

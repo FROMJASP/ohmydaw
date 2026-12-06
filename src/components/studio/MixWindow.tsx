@@ -608,7 +608,7 @@ export function Knob({ value, onChange, title, auto }: { value: number; onChange
           <stop offset="1" stopColor="#3c3c3f" />
         </linearGradient>
       </defs>
-      <line ref={line} x1="15" y1="15" x2="15" y2="6.5" style={{ stroke: "var(--hl)" }} strokeWidth="2" strokeLinecap="round" transform={`rotate(${angle} 15 15)`} />
+      <line ref={line} x1="15" y1="15" x2="15" y2="6.5" style={{ stroke: "var(--hl-text, var(--hl))" }} strokeWidth="2" strokeLinecap="round" transform={`rotate(${angle} 15 15)`} />
     </svg>
   );
 }

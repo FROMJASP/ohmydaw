@@ -325,6 +325,8 @@ html[data-accent="blue"] { --acc-hi: #4a7be0; --acc-lo: #2f5cc0; --acc-ink: #fff
 html[data-accent="green"] { --acc-hi: #6fe598; --acc-lo: #38b463; --acc-ink: #0b2414; --sel: #4fcf7f; --selbg: #2b5a3d; --seltrk: #3b4a40; --acc-text: #8ff0b0; --hl: #6fe598; --hl-ink: #0b2414; }
 html[data-accent="orange"] { --acc-hi: #ffa45c; --acc-lo: #e0782c; --acc-ink: #2a1200; --sel: #f08a3c; --selbg: #6a3d1c; --seltrk: #4d4038; --acc-text: #ffbd85; --hl: #f0a83c; --hl-ink: #1a1200; }
 html[data-accent="purple"] { --acc-hi: #a88af0; --acc-lo: #7a5cd0; --acc-ink: #fff; --sel: #9273e6; --selbg: #46387a; --seltrk: #443f55; --acc-text: #c7b6ff; --hl: #b49cf5; --hl-ink: #1a1033; }
+/* Een gekozen accentkleur als tekst: gemengd met de sterkste tekstkleur van het thema, zodat hij ook op een licht thema leest. */
+html[data-accent] { --hl-text: color-mix(in oklab, var(--hl) 55%, var(--tx100, #fff)); }
 
 /* --- Aanwijzer ----------------------------------------------------------- */
 

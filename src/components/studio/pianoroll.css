@@ -7,7 +7,7 @@
 .studio .proll .pk.picked { box-shadow: inset 3px 0 0 var(--hl); }
 .studio .proll .prsel { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); white-space: nowrap; }
 .studio .proll .prsel input {
-  all: unset; width: 30px; height: 20px; padding: 0 4px; border-radius: 4px; background: var(--bg12); border: 1px solid var(--ln7);
+  all: unset; width: 30px; height: 20px; padding: 0 4px; border-radius: 4px; background: var(--bg12); border: 1px solid var(--edge, var(--ln7));
   color: var(--ink); font-size: 11px; text-align: right; cursor: var(--cur-text);
 }
 .studio .proll .prsel input:focus { border-color: var(--hl); }
@@ -22,7 +22,7 @@
 .studio .proll.drumed .pk.drum { background: var(--bg96); font-weight: 600; color: var(--tx13); }
 .studio .proll .prghost { position: absolute; box-sizing: border-box; border-radius: 2px; pointer-events: none; background: color-mix(in srgb, var(--nc) 30%, transparent); border: 1px solid color-mix(in srgb, var(--nc) 55%, transparent); }
 .studio .proll .prchord { font-weight: 600; color: var(--ink); padding: 0 6px; border-radius: 4px; background: var(--bg12); }
-.studio .proll .preye.on { color: var(--hl); }
+.studio .proll .preye.on { color: var(--hl-text); }
 
 /* Stap 3, aanslag en controllers: de baan onderin heeft een kiezer (zijn naam), release velocity, controllerbanen. */
 .studio .proll .prvel { position: relative; }

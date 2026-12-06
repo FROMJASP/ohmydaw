@@ -97,7 +97,12 @@ function fromDaw(d: DawPalette): BuiltInTheme {
   let timeline = d.p.timeline;
   while (!dark && contrast(K, timeline) < 5.5) timeline = mix(timeline, W, 0.1);
   const ink = ensure(d.p.ink, [d.p.panel, timeline, d.p.raised], 4.5, to);
-  const p = { ...d.p, timeline, ink, ink2: ensure(d.p.ink2, [d.p.panel], 3, to), ink3: ensure(d.p.ink3, [d.p.panel], 1.8, to) };
+  // Lijnen in een licht thema (ronde 5): minstens 1,8:1 op paneel en venster, anders valt de rand van een knop weg (Studio
+  // One en FL Studio licht: 1,5:1 op het paneel, 1,3:1 op een strook). Een donker thema laat zijn lijn zoals hij is.
+  const line = dark ? d.p.line : ensure(d.p.line, [d.p.panel, d.p.bg], 1.8, K);
+  const p = { ...d.p, timeline, ink, line, ink2: ensure(d.p.ink2, [d.p.panel], 3, to), ink3: ensure(d.p.ink3, [d.p.panel], 1.8, to) };
+  // Lichte thema's (ronde 5): `line2` dicht bij de lijn van de DAW, anders lag de rand van een knop (ln10, tussen line
+  // en line2) op 1,28:1 tegen zijn paneel (REAPER 5, Ableton Light).
   // Een lichte geselecteerde spoorkop (Pro Tools, Bitwig) met lichte tekst leest niet: dan een zweem ervan.
   const seltrk = contrast(p.ink, p.headerSel) >= 3 ? p.headerSel : mix(p.header, p.headerSel, 0.3);
   const t: Partial<Record<TokenName, string>> = dark
@@ -111,13 +116,14 @@ function fromDaw(d: DawPalette): BuiltInTheme {
     : {
         shade: mix(p.line, K, 0.2), deep: mix(p.raised, W, 0.35), well: p.raised, timeline: p.timeline, panel: p.panel, window: p.bg,
         raised: mix(p.bg, p.line, 0.35), bright: mix(p.line, p.ink, 0.25), white: W,
-        lineDeep: mix(p.line, K, 0.25), line: p.line, line2: mix(p.line, p.panel, 0.45), lineHi: mix(p.panel, W, 0.4), lineBright: W,
+        lineDeep: mix(p.line, K, 0.25), line: p.line, line2: mix(p.line, p.panel, 0.15), lineHi: mix(p.panel, W, 0.4), lineBright: W,
         inkDeep: K, inkOn: "#1b1b1d", inkDim: mix(p.ink3, p.panel, 0.3), ink3: p.ink3, ink2: p.ink2, ink: p.ink, inkHi: K,
         overlay: K, shadow: mix(p.line, K, 0.5),
       };
   Object.assign(t, {
     accHi: mix(p.accent, W, 0.12), accLo: mix(p.accent, K, 0.12), accInk: inkOn(p.accent), sel: p.accent,
-    selbg: mix(p.accent, p.panel, dark ? 0.55 : 0.45), seltrk, accText: dark ? mix(p.accent, W, 0.3) : mix(p.accent, K, 0.2),
+    // Het selectievlak (ronde 5) minstens 1,3:1 tegen het paneel: een donker accent (Studio One blauw) viel weg.
+    selbg: ensure(mix(p.accent, p.panel, dark ? 0.55 : 0.45), [p.panel], 1.3, to), seltrk, accText: dark ? mix(p.accent, W, 0.3) : mix(p.accent, K, 0.2),
     hl: p.accent, hlInk: inkOn(p.accent),
     rec: p.rec, solo: p.solo, mute: p.mute, input: p.input, meterLo: p.meterLo, meterMid: p.meterMid, meterHi: p.meterHi,
     playhead: p.playhead, selRange: p.selection, gridBar: p.gridBar, gridBeat: p.gridBeat, header: p.header, button: p.button,

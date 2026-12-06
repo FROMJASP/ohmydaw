@@ -21,6 +21,7 @@ import type { MenuItem } from "./ContextMenu";
 import { waveHeight, type WaveScale } from "@/lib/waveform";
 import { layoutNow } from "@/lib/layout";
 import { headSize, TrackHeadBody } from "./TrackHead";
+import { onThemeChange } from "@/lib/theme";
 
 interface Data {
   /** Verandert bij een nieuwe reeks (herstart van de motor): dan een nieuwe tape. */
@@ -167,6 +168,8 @@ export function CaptureStrip({ s, channels, dropAt, onPlace, openMenu, pxPerSec,
   const tape = useRef<{ cv: HTMLCanvasElement; start: number; done: number; fpx: number; W: number; H: number; first: number; scale: WaveScale } | null>(null);
   const dirty = useRef(true);
   const colors = useRef<{ gone: string; sel: string } | null>(null);
+  // Een ander thema: de kleuren opnieuw lezen (anders bleef de baan in de kleur van het vorige thema, ronde 5).
+  useEffect(() => onThemeChange(() => { colors.current = null; }), []);
 
   const draw = useCallback(() => {
     const c = canvas.current;

@@ -60,7 +60,10 @@ html:is([data-clips="solid"], [data-clips="bright"]) .studio :is(.clip, .vclip)[
 html[data-clips="pastel"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 42%, var(--bg100)) !important; }
 html[data-clips="outline"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 10%, var(--bg11)) !important; border: 1.5px solid var(--tc); }
 html[data-clips="outline"] .studio .clip[style*="--tc"] .cn { background: transparent !important; color: color-mix(in srgb, var(--tc) 75%, var(--tx100)) !important; }
-html:is([data-clips="bar"], [data-clips="outline"]) .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 82%, var(--bg100)); }
+html:is([data-clips="bar"], [data-clips="outline"]) .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 82%, var(--tx100)); }
+/* Noten en slagen op een lichte of volle vulling (ronde 5): pastel altijd donker, vol zwart of wit (`--tci`), zoals het canvas. */
+html[data-clips="pastel"] .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 62%, var(--tx0)) !important; }
+html:is([data-clips="solid"], [data-clips="bright"]) .studio .clip.dc .dots rect { fill: var(--tci, var(--tx7)) !important; }
 
 /* Aanslag in de piano roll (Layout.look.velocity): `bar` een balkje in de noot zoals in Cubase, de noot zelf vol. */
 html[data-vel="bar"] .studio .proll .prn { opacity: 1 !important; }
@@ -108,6 +111,9 @@ html[data-inset="flush"] .studio .lane .clip { top: .5px; bottom: .5px; }
 html[data-title="label"] .studio .clip .cn[style*="--tc"] { right: auto; max-width: calc(100% - 4px); padding-right: 5px; border-radius: 0 0 3px 0; }
 html[data-title="text"] .studio .clip .cn[style*="--tc"] { background: transparent !important; }
 html[data-title="text"]:is([data-clips="bar"], [data-clips="outline"], [data-clips="fill"]) .studio .clip .cn[style*="--tc"] { color: color-mix(in srgb, var(--tc) 70%, var(--tx100)) !important; }
+/* Zonder balk op een volle vulling (Logic, Studio One): zwart of wit, wat op de spoorkleur leest (`--tci`), ook gekozen;
+   de lichte spoorkleur van de andere regels stond hier roze op roze (ronde 5). Zoals clipColors.ts op het canvas. */
+html:is([data-title="text"], [data-title="auto"][data-clips="bright"]):is([data-clips="solid"], [data-clips="bright"]) .studio :is(.clip, .vclip) .cn[style*="--tc"] { background: transparent !important; color: var(--tci, var(--tx7)) !important; }
 html:is([data-title="bar"], [data-title="auto"]):is([data-clips="solid"], [data-clips="bright"]) .studio .clip .cn[style*="--tc"] { box-shadow: 0 1px 0 color-mix(in srgb, var(--tc) 45%, var(--shd)); }
 
 /* De kleur van een spoor in zijn kop (Layout.look.strip): een brede strook (Pro Tools, Cubase), of een kolom met het

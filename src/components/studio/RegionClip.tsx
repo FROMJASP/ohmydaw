@@ -25,6 +25,7 @@ import { waveHeight } from "@/lib/waveform";
 import { useLayout } from "./LayoutUI";
 import { cachedPeaks, useLaneDrag } from "./LaneCanvas";
 import { slipRegion } from "@/lib/nudge";
+import { blend, css, legible, WAVE_MIN, type RGB } from "@/lib/clipColors";
 
 /** Een golfvorm op een canvas: een of twee banen, het volume van de region erin. */
 function paintPeaks(c: HTMLCanvasElement, lanes: Float32Array[], gainDb: number, scale: "db" | "linear") {
@@ -34,7 +35,10 @@ function paintPeaks(c: HTMLCanvasElement, lanes: Float32Array[], gainDb: number,
   const ctx = c.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, c.width, c.height);
-  ctx.fillStyle = "rgba(0,0,0,.62)";
+  // Zwart over de vulling, zo nodig leesbaar gemaakt (clipColors.ts, zoals op het canvas).
+  const bgText = getComputedStyle(c.closest(".clip") ?? c).backgroundColor;
+  const bg = (bgText.match(/[\d.]+/g) ?? ["128", "128", "128"]).slice(0, 3).map(Number) as RGB;
+  ctx.fillStyle = css(legible(blend(bg, [0, 0, 0], 0.62), bg, WAVE_MIN));
   // Het volume van de region zie je terug in de golfvorm, zoals clip gain in Pro Tools.
   const level = Math.min(2, Math.pow(10, gainDb / 20));
   const rows = Math.min(2, lanes.length);
@@ -446,7 +450,7 @@ export function RegionClip({
       onPointerLeave={cv ? () => setHot(false) : undefined}
       onContextMenu={onMenu}
     >
-      {own && <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color }}>{regionName(take?.name ?? "", r)}</span>}
+      {own && <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color, ["--tci" as string]: inkOn(color) }}>{regionName(take?.name ?? "", r)}</span>}
       {own && <canvas ref={canvas} />}
       {/* de fades: een lijn van stil naar vol, met de stilte erboven donker */}
       {own && (fi > 0 || fo > 0) && (

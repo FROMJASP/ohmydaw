@@ -3,7 +3,7 @@
 .studio .hkpanel .scripts .scrrow.listening { background: color-mix(in srgb, var(--blue53) 18%, transparent); }
 .studio .hkpanel .scripts .scrrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio .hkpanel .scripts .scredit { display: grid; gap: 6px; padding: 6px 0 8px; border-bottom: 1px solid var(--ln20); }
-.studio .hkpanel .scripts .scredit textarea { min-height: 160px; resize: vertical; background: var(--bg12); color: var(--ink); border: 1px solid var(--ln7); border-radius: 3px; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px; tab-size: 2; }
+.studio .hkpanel .scripts .scredit textarea { min-height: 160px; resize: vertical; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 6px; tab-size: 2; }
 .studio .hkpanel .scripts .scredit .btns { display: flex; gap: 6px; align-items: center; }
 .studio .hkpanel .scripts .scredit .btns .sp { flex: 1; }
 .studio .hkpanel .scripts .scrnote { color: var(--warn, var(--red60)); font-size: 11px; }

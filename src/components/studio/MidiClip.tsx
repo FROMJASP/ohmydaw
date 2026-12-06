@@ -117,7 +117,7 @@ export function MidiClipView({
     <div
       className={`clip dc mc ${selected ? "selected" : ""} ${drag ? "dragging" : ""}`}
       data-zone={drag ? ({ slip: "move", stretchEnd: "len", stretchStart: "start" } as Record<string, string>)[drag.mode] ?? drag.mode : zone}
-      style={{ left: c.start * barW, width: Math.max(4, c.bars * barW - 1), background: `color-mix(in srgb, ${color} 40%, var(--bg15))`, ["--tc" as string]: color, ...(follow ? { transform: `translateX(${follow * barW}px)` } : {}) }}
+      style={{ left: c.start * barW, width: Math.max(4, c.bars * barW - 1), background: `color-mix(in srgb, ${color} 40%, var(--bg15))`, ["--tc" as string]: color, ["--tci" as string]: inkOn(color), ...(follow ? { transform: `translateX(${follow * barW}px)` } : {}) }}
       title={`${name}. ${hint}`}
       onPointerDown={down}
       onPointerMove={move}
@@ -128,7 +128,7 @@ export function MidiClipView({
       }}
       onContextMenu={onMenu}
     >
-      <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color }}>
+      <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color, ["--tci" as string]: inkOn(color) }}>
         {name}
         {c.link ? (
           <i className="mclink" title={PR.linked(linkCount)} aria-label={PR.linked(linkCount)}>

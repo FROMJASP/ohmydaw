@@ -61,7 +61,7 @@
 .studio .swslink { all: unset; cursor: var(--cur-pointer); color: var(--tx57); font-size: 11px; }
 .studio .swslink:hover { color: var(--tx100); }
 .studio .swspost { display: flex; gap: 6px; align-items: flex-end; }
-.studio .swspost textarea, .studio .swsform .field { flex: 1; min-height: 44px; box-sizing: border-box; background: var(--bg12); color: var(--ink, var(--tx89)); border: 1px solid var(--ln7); border-radius: 4px; font: inherit; padding: 6px 8px; outline: none; resize: vertical; }
+.studio .swspost textarea, .studio .swsform .field { flex: 1; min-height: 44px; box-sizing: border-box; background: var(--bg12); color: var(--ink, var(--tx89)); border: 1px solid var(--edge, var(--ln7)); border-radius: 4px; font: inherit; padding: 6px 8px; outline: none; resize: vertical; }
 .studio .swspost textarea:focus, .studio .swsform .field:focus { border-color: var(--sel, var(--blue53)); }
 .studio .swspost .b { height: 28px; padding: 0 14px; }
 

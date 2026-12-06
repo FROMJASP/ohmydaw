@@ -310,6 +310,15 @@ nooit een tweede.
   (65+: 4,5:1), LCD-cijfers via `--lcd-1..3`, rode labeltekst via `--rec-text`; ook eigen thema's, de editor meldt het.
   Tekst als familiekleur (rood, groen) op een vlak: maak er een rol van in `readable`, niet de familie zelf. CI:
   `tests/e2e/themesweep.mjs` (alle thema's, fout onder 3:1).
+  **Ronde 5, leesbaarheid** (6-12-2026, docs/themes.md "Ronde 5"; Jasper: "vaak 2 kleuren op elkaar die niet passen"):
+  `tests/e2e/contrast.mjs` meet tekst, iconen, randen (1,5:1 of OKLab 0,075), aan/uit, gekozen en vloekende paren; drempels
+  in `LIMITS`. Regions: `src/lib/clipColors.ts` is het rekenwerk van LaneCanvas (vulling, golfvorm, naam, gekozen),
+  `verify-themes.ts` rekent elk thema x stijl x kleur na. Rollen: `--hl-text` (highlight als tekst of icoon; nooit
+  `color: var(--hl)`), `--count-text`/`--pre-text`/`--ll-text`, `--edge` (rand van keuzelijst, invoerveld, tag),
+  `--rec-off`; playhead, cursor, selectie en maatstreep leesbaar op `--lanes` (`marks`). Een vlak-token is nooit een
+  rand of inkt (`--deep` is in een licht thema het lichtste vlak): rand = `--ln..`/`--edge`, inkt = `--tx..`. Een DOM-clip
+  zet `--tci` (inkOn) naast `--tc`. Een canvas dat themakleuren onthoudt: opnieuw lezen bij `onThemeChange`.
+  Alle schermen met beelden: `.qa-out/site/themeaudit.mjs`, bord `.qa-out/site/themeboard.mjs`.
 - **Kleur per spoor**: klik op het kleurvakje in de sporenlijst of de spoorkop
   (`ColorPicker.tsx`, `TrackSpec.color`).
 - **Fader en pan**: dubbelklik of Alt-klik zet terug op 0 dB of het midden.

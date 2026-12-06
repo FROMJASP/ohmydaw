@@ -1,112 +1,70 @@
-// Elk ingebouwd thema in de bevroren app (5-12-2026, kwaliteitsronde): wisselen geeft geen paginafout, en tekst blijft
-// leesbaar op zijn achtergrond (contrast minstens 3:1, zoals WCAG voor grote tekst en bedieningselementen) in Edit, Mix,
-// het stemapparaat, het Remote-paneel en een menu. Gedimde of uitgeschakelde tekst telt niet mee. Onder 3:1 (letters en
-// cijfers, geen tekens als ● die een kleur als betekenis hebben) is een fout; LIST=1 toont alles onder 3. De afleiding in
-// themeClean.ts (`readable`) zorgt voor 4,5:1 bij gewone tekst en 3:1 bij labels en schalen, ook in een eigen thema.
-import { appInit, done, newProject, ok, open } from "./lib.mjs";
+// Elk ingebouwd thema in de bevroren app (5-12-2026, kwaliteitsronde; ronde 5 op 6-12-2026): wisselen geeft geen
+// paginafout, en alles blijft leesbaar in Edit (spoorkoppen gekozen en niet, solo, demp, scherp, meeluisteren, Count In
+// aan), een menu, Mix, Session, het stemapparaat, het Remote-paneel, Export en Customize > Theme.
+// Gemeten met tests/e2e/contrast.mjs (drempels met uitleg in LIMITS): tekst, iconen, randen van knoppen en
+// invoervelden, aan tegen uit, gekozen tegen niet gekozen, en kleurparen die vloeken. Regions (canvas) rekent
+// scripts/verify-themes.ts na met src/lib/clipColors.ts. LIST=1 toont elk probleem met zijn kleuren.
+// Een probleem oplossen: bij de bron (themeClean.ts `readable`/`roleVars`, of het thema in themes.ts), nooit per element.
+import { appInit, done, importWav, newProject, ok, open } from "./lib.mjs";
+import { problems } from "./contrast.mjs";
 
-/** Het themavenster: los (tot 0.224.0) of het onderdeel Theme van Customize. */
-const WIN = ".thmwin, .czwin[data-section=theme]";
 const { ctx, p, errors } = await open({ width: 1440, height: 860 });
+await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
 const { url } = await newProject(p);
 await ctx.addInitScript(appInit);
 await p.goto(url, { waitUntil: "networkidle" });
 await p.waitForTimeout(2000);
+const cmd = (c) => p.evaluate((c) => window.__ohmydawTest?.cmd(c), c);
+const esc = async () => { await p.keyboard.press("Escape"); await p.waitForTimeout(150); await p.keyboard.press("Escape"); await p.waitForTimeout(150); };
 
-/** Tekst die slecht te lezen is: [selector, tekst, contrast, voor, achter]. */
-const weak = () =>
-  p.evaluate(() => {
-    const rgb = (s) => {
-      const n = (s.match(/[\d.]+/g) ?? []).map(Number);
-      // color-mix geeft color(srgb r g b / a) met 0 tot 1.
-      return s.startsWith("color(") ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : n;
-    };
-    const lum = ([r, g, b]) => {
-      const f = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-    };
-    const mix = (top, bot) => { const a = top[3] ?? 1; return [0, 1, 2].map((i) => top[i] * a + bot[i] * (1 - a)); };
-    /** De kleur achter een element: vlakken van boven naar beneden gestapeld (verlopen: hun eerste kleur). */
-    const bgOf = (el) => {
-      const layers = [];
-      for (let e = el; e; e = e.parentElement) {
-        const cs = getComputedStyle(e);
-        let c = rgb(cs.backgroundColor);
-        if ((c[3] ?? 1) === 0 && cs.backgroundImage.includes("gradient")) c = rgb(cs.backgroundImage.match(/rgba?\([^)]*\)/)?.[0] ?? "");
-        if (c.length >= 3 && (c[3] ?? 1) > 0) { layers.push(c); if ((c[3] ?? 1) >= 1) break; }
-      }
-      let out = [0, 0, 0];
-      for (let i = layers.length - 1; i >= 0; i--) out = mix(layers[i], out);
-      return out;
-    };
-    const op = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
-    const bad = [];
-    const walk = document.createTreeWalker(document.querySelector(".studio") ?? document.body, NodeFilter.SHOW_TEXT);
-    const seen = new Set();
-    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      const el = n.parentElement;
-      if (!el || seen.has(el) || !n.textContent.trim()) continue;
-      seen.add(el);
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === "hidden" || op(el) < 0.75 || el.closest(":disabled, [aria-disabled=true], .off, .dim, .ghost, .nextjs-portal")) continue;
-      const fg = rgb(cs.color);
-      const bg = bgOf(el);
-      const f = mix(fg, bg);
-      const [a, b] = [lum(f), lum(bg)].sort((x, y) => y - x);
-      const c = (a + 0.05) / (b + 0.05);
-      if (c < 3 && /[A-Za-z0-9]/.test(n.textContent)) bad.push([el.className && typeof el.className === "string" ? `${el.tagName.toLowerCase()}.${el.className.split(" ").filter(Boolean).slice(0, 2).join(".")}` : el.tagName.toLowerCase(), n.textContent.trim().slice(0, 24), Math.round(c * 100) / 100, cs.color, `rgb(${bg.map(Math.round).join(",")})`]);
-    }
-    return bad;
-  });
+// Drie sporen: een region op het eerste; solo, demp, scherp en meeluisteren aan; het eerste gekozen.
+await importWav(p);
+for (let i = 0; i < 2; i++) { await cmd("newMono"); await p.waitForTimeout(300); }
+const ids = await p.evaluate(() => [...new Set([...document.querySelectorAll(".lane.trk[data-track]:not(.special)")].map((e) => e.getAttribute("data-track")))]);
+const btn = async (i, cls) => { const b = p.locator(`.lane.trk[data-track="${ids[i]}"] .hd .b.${cls}`).first(); if (await b.count()) await b.click().catch(() => {}); };
+await btn(0, "solo"); await btn(1, "mute"); await btn(2, "rec"); await btn(2, "mon");
+await p.locator(".lane.trk[data-track]:not(.special) .hd .nm").first().click();
+await cmd("countIn");
 
 await p.evaluate(() => window.dispatchEvent(new Event("studio:theme")));
-await p.locator(WIN).first().waitFor();
-const names = await p.locator(`:is(${WIN}) .thm-row`).evaluateAll((els) => els.map((e) => e.querySelector("b, .thm-name")?.textContent?.trim() || e.textContent.trim()));
-await p.keyboard.press("Escape");
-ok(names.length >= 10, "ingebouwde thema's", String(names.length));
+await p.locator(".czwin[data-section=theme]").waitFor();
+const themes = await p.locator(".czwin .thm-row[data-theme]").evaluateAll((els) => els.map((e) => e.getAttribute("data-theme")));
+await esc();
+ok(themes.length >= 10, "ingebouwde thema's", String(themes.length));
 
-const report = [];
-for (let i = 0; i < names.length; i++) {
+const SCENES = [
+  ["Edit", async () => {}, null, async () => {}],
+  ["menu", () => p.locator(`.lane.trk[data-track="${ids[0]}"] .hd`).first().click({ button: "right", position: { x: 150, y: 20 } }), ".ctxmenu", esc],
+  ["stemapparaat", () => p.locator(".tools .tnblock").first().click(), null, esc],
+  ["Remote", () => p.locator(".tools .rmbtn").first().click(), null, esc],
+  ["Mix", () => cmd("showMix"), null, () => cmd("showEdit")],
+  ["Session", () => cmd("sessionView"), null, () => cmd("showEdit")],
+  ["Export", () => cmd("bounce"), ".xwin", esc],
+  ["Theme", () => p.evaluate(() => window.dispatchEvent(new Event("studio:theme"))), ".czwin", esc],
+];
+
+// THEMES=a,b: alleen die thema's (om een reparatie snel na te lopen).
+for (const id of themes.filter((t) => !process.env.THEMES || process.env.THEMES.split(",").includes(t))) {
   await p.evaluate(() => window.dispatchEvent(new Event("studio:theme")));
-  await p.locator(WIN).first().waitFor();
-  await p.locator(`:is(${WIN}) .thm-row`).nth(i).click();
-  await p.waitForTimeout(250);
-  await p.keyboard.press("Escape");
-  await p.waitForTimeout(250);
+  await p.locator(".czwin[data-section=theme]").waitFor();
+  await p.locator(`.czwin .thm-row[data-theme="${id}"]`).click();
+  await p.waitForTimeout(200);
+  await esc();
   const before = errors.length;
   const all = [];
-  // Edit met stemapparaat en een menu.
-  all.push(...(await weak()));
-  await p.locator(".tools .tnblock").click();
-  await p.waitForTimeout(400);
-  all.push(...(await weak()));
-  await p.keyboard.press("Escape");
-  await p.locator(".tools .rmbtn").click();
-  await p.waitForTimeout(400);
-  all.push(...(await weak()));
-  await p.keyboard.press("Escape");
-  await p.locator(".lane.trk[data-track]:not(.special) .hd").first().click({ button: "right", position: { x: 200, y: 30 } });
-  await p.waitForTimeout(300);
-  all.push(...(await weak()));
-  await p.keyboard.press("Escape");
-  // Mix.
-  await p.keyboard.press("Control+Equal").catch(() => {});
-  await p.locator(".views.seg button", { hasText: /^Mix$/ }).first().click();
-  await p.waitForTimeout(500);
-  all.push(...(await weak()));
-  // Session (6-12-2026): rooster, Main, stoprij en mixer in elk thema leesbaar.
-  await p.locator(".views.seg button", { hasText: /^Session$/ }).first().click();
-  await p.waitForTimeout(500);
-  all.push(...(await weak()));
-  await p.locator(".views.seg button", { hasText: /^Edit$/ }).first().click();
-  await p.waitForTimeout(400);
-  const uniq = [...new Map(all.map((x) => [`${x[0]}|${x[1]}`, x])).values()];
-  report.push([names[i], uniq]);
-  ok(errors.length === before, `${names[i]}: geen paginafout`);
-  const unreadable = uniq.filter((x) => x[2] < 3).sort((a, b) => a[2] - b[2]);
-  ok(unreadable.length === 0, `${names[i]}: tekst leesbaar`, unreadable.map((x) => `${x[0]} "${x[1]}" ${x[2]}`).join(", "));
-  if (process.env.LIST) for (const x of uniq) console.log("   ", x.join("  "));
+  for (const [scene, go, root, back] of SCENES) {
+    await go();
+    await p.waitForTimeout(400);
+    for (const x of await problems(p, root ?? ".studio")) all.push({ ...x, scene });
+    await back();
+    await p.waitForTimeout(200);
+  }
+  const uniq = [...new Map(all.map((x) => [`${x.kind}|${x.el}|${x.what}`, x])).values()];
+  ok(errors.length === before, `${id}: geen paginafout`);
+  for (const kind of ["text", "icon", "edge", "onoff", "select", "clash"]) {
+    const bad = uniq.filter((x) => x.kind === kind).sort((a, b) => a.value - b.value);
+    ok(bad.length === 0, `${id}: ${kind}`, bad.slice(0, 6).map((x) => `${x.scene} ${x.el} "${x.what}" ${x.value}<${x.need} (${x.fg} op ${x.bg})`).join(", "));
+  }
+  if (process.env.LIST) for (const x of uniq) console.log("   ", x.scene, x.kind, x.el, JSON.stringify(x.what), x.value, x.fg, x.bg);
 }
 await done(ctx, errors);

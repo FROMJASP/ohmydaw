@@ -14,7 +14,7 @@ import { fadeLine } from "@/lib/fadeShape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { regionName } from "@/i18n/stretch";
 import type { Take } from "@/db/schema";
-import { inkOn } from "@/lib/ink";
+import { clipFill as fillOf, css, nameColors, selectedFill, titleFor, waveInk, type ClipGround, type RGB } from "@/lib/clipColors";
 import { takeIsHere } from "@/lib/comp";
 import { rangePeaks } from "@/lib/wavePeaks";
 import { barAfterFile, fileSec, hasMarkers, regionEnd, type Region, type RegionTime } from "@/lib/regions";
@@ -114,12 +114,6 @@ function mix(color: string, p: number, base: [number, number, number] = rgbOf(th
   const c = rgbOf(color);
   return [c[0] * p + base[0] * (1 - p), c[1] * p + base[1] * (1 - p), c[2] * p + base[2] * (1 - p)];
 }
-/** Zoals `filter: brightness(1.22) saturate(1.08)` op een geselecteerd stuk. */
-function lit(c: [number, number, number]): [number, number, number] {
-  const b = c.map((v) => v * 1.22) as [number, number, number];
-  const grey = 0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2];
-  return b.map((v) => grey + (v - grey) * 1.08) as [number, number, number];
-}
 
 // ---- golfvormen ----------------------------------------------------------------------
 
@@ -191,9 +185,7 @@ function readLook() {
 }
 /** Waar de naam van een stuk staat: een eigen keuze, of (auto) wat bij de clips hoort, zoals tot 0.232.0. */
 function titleOf(): "bar" | "label" | "text" {
-  if (titleLook !== "auto") return titleLook;
-  if (clipLook === "pastel") return "label";
-  return clipLook === "outline" || clipLook === "bright" ? "text" : "bar";
+  return titleFor(clipLook, titleLook);
 }
 if (typeof window !== "undefined") {
   readLook();
@@ -203,26 +195,17 @@ if (typeof window !== "undefined") {
 }
 const WHITE: [number, number, number] = [255, 255, 255];
 const BLACK: [number, number, number] = [0, 0, 0];
-/** Het vlak van een clip in deze look. */
-function clipFill(color: string, p: number): [number, number, number] {
-  switch (clipLook) {
-    case "fill": return mix(color, p);
-    case "solid": case "bright": return rgbOf(color);
-    case "pastel": return mix(color, 0.42, WHITE);
-    case "bar": return mix(color, 0.16, rgbOf(themeColor("--bg11")));
-    default: return mix(color, 0.1, rgbOf(themeColor("--bg11")));
-  }
+/** De kleuren van het thema onder en rond een clip (clipColors.ts). */
+function ground(): ClipGround {
+  return { lanes: rgbOf(themeColor("--lanes", themeColor("--bg15"))), well: rgbOf(themeColor("--bg11")), deep: rgbOf(themeColor("--bg8")) };
 }
-const rgba = ([r, g, b]: [number, number, number], a: number) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.min(1, a)})`;
-/** De golfvorm en de slagen: zwart, een donkere tint van de spoorkleur, of licht, wat bij de look hoort. */
-function inkInClip(color: string, alpha: number): string {
-  switch (clipLook) {
-    case "fill": return `rgba(0,0,0,${alpha})`;
-    case "solid": return rgba(mix(color, 0.36, BLACK), alpha + 0.3);
-    case "pastel": return rgba(mix(color, 0.62, BLACK), alpha + 0.35);
-    case "bright": return rgba(mix(color, 0.22, WHITE), alpha + 0.3);
-    default: return rgba(mix(color, 0.82, WHITE), alpha + 0.2);
-  }
+/** Het vlak van een clip in deze look. */
+function clipFill(color: string, p: number): RGB {
+  return fillOf(clipLook, rgbOf(color), p, ground());
+}
+/** De golfvorm en de slagen op deze vulling (clipColors.ts: leesbaar gemaakt), met doorzichtigheid voor zachte slagen. */
+function inkInClip(color: string, fill: RGB, alpha = 1): string {
+  return css(waveInk(clipLook, rgbOf(color), fill), alpha);
 }
 
 /** De kleur van de highlight (`--hl`), één keer gelezen. */
@@ -410,14 +393,15 @@ interface DrawCtx {
 }
 
 /** Het kader en de naambalk van een stuk, zoals `.clip` en `.cn` in studio.css. */
-function body(d: DrawCtx, left: number, width: number, fill: [number, number, number], selected: boolean, name: string, away: boolean) {
+function body(d: DrawCtx, left: number, width: number, fill: RGB, selected: boolean, name: string, away: boolean): RGB {
   const { ctx, h, color } = d;
   const x = left - d.x0;
   const y = PAD;
   const hh = h - 2 * PAD;
+  const shown = selected ? selectedFill(fill) : fill;
   ctx.save();
   roundRect(ctx, x, y, width, hh, R);
-  ctx.fillStyle = hex(selected ? lit(fill) : fill);
+  ctx.fillStyle = hex(shown);
   ctx.fill();
   ctx.clip();
   if (away) {
@@ -429,10 +413,11 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
   }
   // Naambalk (`bar`): geselecteerd donker met de spoorkleur als tekst. `text` (Logic, Studio One): geen balk, de naam op
   // de vulling; `label` (Pro Tools): de naam in een donker label. Bij een volle vulling krijgt de balk een donkere
-  // lijn eronder, anders valt hij weg in de kleur (Ableton, Cubase).
+  // lijn eronder, anders valt hij weg in de kleur (Ableton, Cubase). Kleuren uit clipColors.ts, altijd leesbaar.
   const title = titleOf();
-  if (title === "bar") {
-    ctx.fillStyle = selected ? themeColor("--bg8") : hex(rgbOf(color));
+  const nc = nameColors(clipLook, title, rgbOf(color), shown, selected, ground());
+  if (nc.bar) {
+    ctx.fillStyle = hex(nc.bar);
     ctx.fillRect(x, y + 1, width, 12);
     if (!selected && (clipLook === "solid" || clipLook === "bright")) {
       ctx.fillStyle = hex(mix(color, 0.5, BLACK));
@@ -444,18 +429,17 @@ function body(d: DrawCtx, left: number, width: number, fill: [number, number, nu
     ctx.textBaseline = "middle";
     const tx = Math.max(x, 0) + 5;
     const room = Math.max(0, x + width - Math.max(x, 0) - 8);
-    if (title === "label") {
+    if (nc.label) {
       const tw = Math.min(room, ctx.measureText(name).width) + 6;
-      ctx.fillStyle = rgba(mix(color, 0.45, BLACK), 0.85);
+      ctx.fillStyle = hex(nc.label);
       roundRect(ctx, tx - 3, y + 1.5, tw, 12, 2);
       ctx.fill();
-      ctx.fillStyle = "#fff";
-    } else if (selected || clipLook === "outline") ctx.fillStyle = hex(mix(color, 0.75, WHITE));
-    // Zonder balk staat de naam op de vulling zelf: zwart of wit, wat daarop leest.
-    else ctx.fillStyle = title === "bar" ? inkOn(color) : inkOn(hex(fill));
+    }
+    ctx.fillStyle = hex(nc.ink);
     ctx.fillText(name, tx, y + 7.5, room);
   }
   ctx.restore();
+  return shown;
 }
 
 function border(d: DrawCtx, left: number, width: number) {
@@ -485,7 +469,7 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
   // Gedempt: alles doorschijnend, zoals een gedempte region in Logic en Pro Tools.
   ctx.save();
   if (r.mute) ctx.globalAlpha = 0.38;
-  body(d, left, width, clipFill(d.color, 0.62), it.selected, regionName(it.take?.name ?? "", r), away);
+  const shown = body(d, left, width, clipFill(d.color, 0.62), it.selected, regionName(it.take?.name ?? "", r), away);
   // De golfvorm onder de naambalk, alleen het stuk in beeld.
   const inX = left - d.x0 + 1;
   const inW = width - 2;
@@ -502,7 +486,7 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
       ctx.clip();
       // `outline` (Studio One, FL Studio): een zachte vulling en de omtrek als lijn.
       const outline = waveLook === "outline";
-      ctx.fillStyle = inkInClip(d.color, outline ? 0.05 : 0.62);
+      ctx.fillStyle = inkInClip(d.color, shown, outline ? 0.12 : 1);
       const level = Math.min(2, Math.pow(10, (r.gainDb ?? 0) / 20));
       const rows = Math.min(2, pk.lanes.length);
       const rowH = wh / rows;
@@ -523,7 +507,7 @@ function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
         }
         if (outline && edge.length) {
           ctx.save();
-          ctx.strokeStyle = inkInClip(d.color, 0.6);
+          ctx.strokeStyle = inkInClip(d.color, shown);
           ctx.lineWidth = 1;
           for (const sign of [-1, 1]) {
             ctx.beginPath();
@@ -648,10 +632,10 @@ function drawDrum(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>) {
   const left = (c.start + it.follow) * barW;
   const width = Math.max(4, c.bars * barW - 1);
   if (left - d.x0 > d.w || left + width - d.x0 < 0) return;
-  body(d, left, width, clipFill(d.color, 0.55), it.selected, it.pattern?.name ?? "?", false);
+  const shown = body(d, left, width, clipFill(d.color, 0.55), it.selected, it.pattern?.name ?? "?", false);
   const p = it.pattern;
   if (p) {
-    if (it.map) return drawDrumQuarters(d, it, it.map, left, width);
+    if (it.map) return drawDrumQuarters(d, it, it.map, left, width, shown);
     const len = patternBars(p);
     const phase = clipPhase(c, len);
     const rows = it.pads.length || 1;
@@ -674,7 +658,7 @@ function drawDrum(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>) {
       it.pads.forEach((pad, y) => {
         (p.hits[pad.id] ?? []).forEach((v, sx) => {
           if (v <= 0) return;
-          ctx.fillStyle = inkInClip(d.color, 0.35 + v * 0.6);
+          ctx.fillStyle = inkInClip(d.color, shown, Math.min(1, 0.4 + v * 0.6));
           ctx.fillRect(rx + (sx + 0.12) * stepW, top + (y + 0.15) * rowH, 0.76 * stepW, 0.7 * rowH);
         });
       });
@@ -690,7 +674,7 @@ function drawDrum(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>) {
 }
 
 /** Een drumblok als de maatsoort wisselt: elke stap via de kaart op zijn plek (een stap is een zestiende). */
-function drawDrumQuarters(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>, map: TimeMap, left: number, width: number) {
+function drawDrumQuarters(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>, map: TimeMap, left: number, width: number, shown: RGB) {
   const { ctx, barW, h } = d;
   const c = it.clip;
   const p = it.pattern!;
@@ -717,7 +701,7 @@ function drawDrumQuarters(d: DrawCtx, it: Extract<LaneItem, { kind: "drum" }>, m
         if (v <= 0) return;
         const a = xOfQ(rq + sx / 4);
         const w = xOfQ(rq + (sx + 1) / 4) - a;
-        ctx.fillStyle = inkInClip(d.color, 0.35 + v * 0.6);
+        ctx.fillStyle = inkInClip(d.color, shown, Math.min(1, 0.4 + v * 0.6));
         ctx.fillRect(a + 0.12 * w, top + (y + 0.15) * rowH, 0.76 * w, 0.7 * rowH);
       });
     });

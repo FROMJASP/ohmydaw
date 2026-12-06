@@ -2,7 +2,7 @@
 .studio .modwin { position: fixed; z-index: 60; width: 420px; max-height: 70vh; overflow: auto; background: var(--bg13); border: 1px solid var(--ln5); border-radius: 8px; box-shadow: 0 12px 40px color-mix(in srgb, var(--shd) 55%, transparent); padding: 0 12px 12px; }
 .studio .modwin .wt { display: flex; align-items: center; justify-content: space-between; height: 32px; cursor: var(--cur-grab); font-weight: 600; }
 .studio .modwin .modadd { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; }
-.studio .modwin .modwait { font-size: 11px; color: var(--hl); }
+.studio .modwin .modwait { font-size: 11px; color: var(--hl-text); }
 .studio .modwin .modempty { font-size: 11px; color: var(--ink3); margin: 4px 0; }
 .studio .modwin .modrow { border-top: 1px solid var(--ln17); padding: 8px 0; }
 .studio .modwin .modrow.off { opacity: .5; }

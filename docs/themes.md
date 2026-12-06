@@ -88,6 +88,8 @@ thema; `themesweep` (in `run.mjs`, dus in CI) faalt op tekst onder 3:1 in Edit, 
    AA), tweede tekst 3, lijnen te onderscheiden.
 5. TypeScript van de studio: per bestand niet meer vaste kleuren dan in `scripts/theme-baseline.json`
    (spoorkleuren en kleuren van de gebruiker mogen; zet ze dan in de baseline).
+6. Ronde 5: de rollen `--hl-text`, `--count-text`, `--pre-text`, `--ll-text`, `--edge`, `--rec-off`, playhead, cursor,
+   selectie en maatstreep halen hun drempel, en elke region (`clipColors.ts`) in elk thema, elke stijl en kleur.
 
 **Een nieuwe kleur in de CSS**: neem een bestaand token van dezelfde soort en lichtheid. Past er echt
 geen, zet er een in `themeSlots.ts` (de controle wijst het aan). Iets met een eigen betekenis (zoals
@@ -314,6 +316,89 @@ Voor/na: bord `ba ?set=tracks-regions-4` (de DAW, OhMyDAW 0.232.0, OhMyDAW nu). 
 - De dikke lijn tussen sporen van Pro Tools en de rijen van Logic: nog de gewone lijn.
 - FL Studio tekent audio als dunne lijn; wij met `outline` een zachte vulling met omtrek.
 - MIDI-blokken op de tijdlijn zijn DOM (`MidiClip.tsx`): hoeken, marge en naam volgen via `themes.css`, de noten niet.
+
+## Ronde 5: leesbaarheid (6-12-2026)
+
+Jasper: "Veel themas kloppen nog niet en vaak 2 kleuren op elkaar die niet passen waardoor leesbaarheid slecht wordt."
+Ronde 3 en 4 maten alleen tekst. Deze ronde meet alles wat je moet kunnen zien, in elk ingebouwd thema, en lost het op bij
+de bron (de afleiding in `themeClean.ts`, de rollen, of een verkeerde token in de CSS), nooit per thema per element.
+
+**Gemeten** met `tests/e2e/contrast.mjs` (drempels met uitleg in `LIMITS`):
+
+| Wat | Drempel |
+|---|---|
+| Tekst | 3:1 (de afleiding mikt op 4,5 voor gewone tekst) |
+| Iconen (SVG fill/stroke, het sterkste deel) | 3:1, WCAG 1.4.11 |
+| Rand van knop en invoerveld tegen zijn achtergrond | 1,5:1, of 0,075 in OKLab (dicht bij zwart rekent WCAG alles klein: #1a1a1a op #2a2a2c is 1,2:1 en goed te zien) |
+| Aan tegen uit (zelfde knop, ook rand, ring, icoon en onderdelen) | 1,3:1 of 0,12 in OKLab (geel op grijs is wel anders) |
+| Gekozen tegen niet gekozen (spoorkop, strook) | 1,15:1 of 0,06 in OKLab |
+| Vloekende paren: twee verzadigde kleuren (chroma > 0,08) met meer dan 50 graden tintverschil | dan 4,5:1 |
+
+Regions staan op een canvas en worden in Node nagerekend: `src/lib/clipColors.ts` is het rekenwerk dat LaneCanvas tekent
+(vulling, golfvorm, naam, gekozen), en `verify-themes.ts` loopt 14.040 gevallen af: elk thema, elke clipstijl, elke plek
+van de naam, elke spoorkleur van het palet, gekozen en niet. Naam 4,5:1 (`NAME_MIN`), golfvorm en slagen 2,5:1
+(`WAVE_MIN`, een grote gevulde vorm; met 3 werd de lichte golfvorm van Logic donker), gekozen 1,25:1 tegen niet gekozen (`SEL_MIN`). Elke stijl kiest eerst zijn eigen kleur (de look van zijn
+DAW) en schuift alleen als dat niet leest zo weinig mogelijk naar wit of zwart, eerst naar de kant die hij al op gaat.
+
+`tests/e2e/themesweep.mjs` (CI) meet zo Edit met solo, demp, scherp, meeluisteren en Count In aan, een menu, Mix,
+Session, stemapparaat, Remote, Export en Customize > Theme in elk thema. `.qa-out/site/themeaudit.mjs` doet alle 23
+plekken (ook piano roll, partituur, Browser, analyzer, palette, dialoog, Undo History en elk onderdeel van Customize) met
+een schermafdruk per plek. Gemeten in Chromium, met dezelfde meting voor en na: 0.240.0 (HEAD 3c7aafa) had 557 problemen
+over de 15 thema's (343 randen, 160 tekst, 44 iconen, 9 aan/uit, 1 selectie; OhMyDAW Dark 14, Workshop Dark 56,
+Pattern Light 54), nu 0 op alle 23 plekken. De CI-sweep is groen in Chromium en WebKit. Van de regions haalde met de
+oude rekensom 7.231 van de 14.040 gevallen zijn drempel niet, nu alle.
+
+### Wat in de afleiding veranderde (alle thema's)
+
+- **Regions op het canvas** (`clipColors.ts`): de naam op een region zonder naambalk (Logic, Studio One) was altijd
+  donker, want `inkOn` kreeg een `rgb(...)`-tekst en gaf dan zijn standaard terug. Een gekozen region in een lichte
+  stijl (pastel van Pro Tools) werd niet lichter (al bijna wit) en dus niet te zien: is lichter maken te weinig, dan
+  donkerder. De golfvorm haalt 3:1 op zijn vulling: in `bar` (FL Studio) stond een lichte golfvorm op een lichte
+  vulling in Pattern Light, in `outline` een lichte naam op licht.
+- **DOM-clips** (MIDI en drumblokken): de naam op een volle vulling is `--tci` (zwart of wit) in plaats van de lichte
+  spoorkleur (Keys was roze op roze, 1,3:1, in Aluminium en Slate); noten en slagen gebruiken tekst-tokens in plaats van
+  vlak-tokens (`--bg7`, `--bg96` keerden om in een licht thema: witte noten op een witte pastelclip in Classic Pro Dark).
+- **Highlight als tekst** (`--hl-text`): `--hl` (groen of de accentkleur) stond op 35 plekken als tekst of icoon, in
+  OhMyDAW Light 2,3:1. Nu een rol die `readable` op elk vlak naar 3:1 brengt; met een gekozen accentkleur mengt
+  globals.css hem met de sterkste tekstkleur.
+- **Count In, Pre-roll, LL** (`--count-text`, `--pre-text`, `--ll-text`): familiekleuren als tekst, nu rollen. In Session
+  Light stond 1234 lila op lila (1,5:1).
+- **Rand van bediening** (`--edge`, `EDGE_MIN`): keuzelijsten, invoervelden, zoekvelden en tags hadden een donkere lijn
+  op een donker paneel (Aluminium 1,1:1) of een lichte op een licht paneel. `--edge` begint bij de lijnkleur van het
+  thema en schuift tot hij op de panelen te zien is. Waar een vlak-token als rand stond (`--deep` in Export en het
+  stemapparaat is in een licht thema het lichtste vlak, `--bg10` als rand van de balk) staat nu een lijn-token.
+- **Op de banen** (`MARK_MIN`, `GRID_MIN`): playhead, cursor en de kleur van de tijdselectie 3:1 op de banen, maatstreep
+  1,2:1. De selectie ligt er als tint van 14 of 34% overheen, dus de kleur zelf moet sterk zijn.
+- **Opname-stip op een knop die uit staat** (`--rec-off`): rood op de grijze knoppen van een thema met eigen knoppen.
+- **Always recording** las zijn kleuren één keer en hield die van het vorige thema (een lichtgrijze baan in Session Grey,
+  een zwarte in Session Light). Nu opnieuw bij elk thema (`onThemeChange`).
+- **Verkeerde tokens**: Undo History zette witte tekst op `--sel` (licht in OhMyDAW Dark): nu `--acc-ink`; rijnummers,
+  de oude naam in Rename en het + in de Browser stonden op een gedimde token (onder 50): nu `--tx54`; het zoekveld van
+  Customize had een schaduw als vlak (`--shd` is in een licht thema grijs): nu `--bg12`. De gekozen tab, plek en
+  workspace in Customize krijgen het selectievlak (`--selbg`) in plaats van een laagje van 7 tot 10%.
+
+### Per thema
+
+| Thema | Wat er mis was | Opgelost |
+|---|---|---|
+| OhMyDAW Dark | Undo History: witte tekst op lichtgrijze selectie (1,5:1); rijnummers 2,4:1; keuzelijsten in Session onzichtbaar | `--acc-ink`, `--tx54`, `--edge`; verder ongewijzigd |
+| OhMyDAW Light | groen als tekst 2,3:1 (Export, tags); gekozen spoorkop gelijk aan de rest (1,01:1); invoervelden zonder rand; drumslagen en noten wit op licht | `--hl-text`, `seltrk` #b4c9f0 (thema), `--edge`, tekst-tokens voor noten |
+| Session Grey (Ableton) | Always recording lichtgrijs; Undo History wit op oranje 1,8:1; rijnummers | cache, `--acc-ink`, `--tx54` |
+| Session Light (Ableton) | 1234 lila op lila; cursor blauw op grijs 1,4:1; Keys roze op roze | `--count-text`, `MARK_MIN`, `--tci` |
+| Workshop Dark (REAPER) | cursor 2,7:1; Undo History wit op teal 2:1; + in de Browser 1,9:1 | `MARK_MIN`, `--acc-ink`, `--tx54` |
+| Workshop Light (REAPER 5) | cursor 2,9:1; 1234 1,7:1; tags 2,4:1 | `MARK_MIN`, `--count-text`, `--hl-text` |
+| Classic Pro Dark (Pro Tools) | tijdselectie op de lichtgrijze banen 1,16:1; gekozen pastel region bijna wit; witte MIDI-noten op pastel; pan-wijzer blauw op grijs | `MARK_MIN`, `selectedFill`, noten donker op pastel, wijzer `--hl-text` |
+| Classic Pro | gekozen icoon 1,4:1; 1234 1,5:1; tags 2,8:1 | `--hl-text`, `--count-text` |
+| Aluminium (Logic) | naam op een gekozen region onzichtbaar; Keys roze op roze 1,3:1; Always recording lichtgrijs; maatstreep 1,22:1 | `clipColors.ts`, `--tci`, cache, `GRID_MIN` |
+| Console Dark (Cubase) | Undo History wit op cyaan 2,4:1; rijnummers | `--acc-ink`, `--tx54` |
+| Slate Dark (Studio One) | cursor 1,9:1 en maatstreep 1,17:1 op de lichte banen; rode stip op grijze knop 1,7:1; blauw accent als tekst 2,2:1 | `MARK_MIN`, `GRID_MIN`, `--rec-off`, `--hl-text` |
+| Slate Light (Studio One) | Keys roze op roze; knoppen zonder rand | `--tci`, `--edge` |
+| Pattern Dark (FL Studio) | keuzelijsten en tags zonder rand | `--edge` |
+| Pattern Light (FL Studio) | playhead groen 2,7:1; lichte golfvorm op lichte `bar`-clip; Always recording zwart | `MARK_MIN`, `clipColors.ts`, cache |
+| Modular Dark (Bitwig) | tags en keuzelijsten zonder rand; rode stip 1,5:1 | `--edge`, `--rec-off` |
+
+Elk DAW-thema houdt zijn gemeten kleuren uit ronde 3; alleen de paren hierboven schuiven, zo weinig als nodig. Voor/na:
+bord `ba ?set=themes-readable-8`.
 
 ---
 

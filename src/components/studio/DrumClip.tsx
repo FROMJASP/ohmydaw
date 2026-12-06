@@ -125,7 +125,7 @@ export function DrumClipView({
     <div
       className={`clip dc ${own ? "" : "cv"} ${selected ? "selected" : ""} ${drag ? "dragging" : ""}`}
       data-zone={drag ? (drag.mode === "slip" ? "move" : drag.mode) : zone}
-      style={{ left: c.start * barW, width: Math.max(4, c.bars * barW - 1), ...(own ? { background: `color-mix(in srgb, ${color} 55%, var(--bg15))`, ["--tc" as string]: color } : {}), ...(follow ? { transform: `translateX(${follow * barW}px)` } : {}) }}
+      style={{ left: c.start * barW, width: Math.max(4, c.bars * barW - 1), ...(own ? { background: `color-mix(in srgb, ${color} 55%, var(--bg15))`, ["--tc" as string]: color, ["--tci" as string]: inkOn(color) } : {}), ...(follow ? { transform: `translateX(${follow * barW}px)` } : {}) }}
       title={pattern?.name ?? ""}
       onPointerDown={down}
       onPointerMove={move}
@@ -138,7 +138,7 @@ export function DrumClipView({
       }}
       onContextMenu={onMenu}
     >
-      {own && <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color }}>{pattern?.name ?? "?"}</span>}
+      {own && <span className="cn" style={{ background: color, color: inkOn(color), ["--tc" as string]: color, ["--tci" as string]: inkOn(color) }}>{pattern?.name ?? "?"}</span>}
       {own && pattern && (
         <svg className="dots" viewBox={`0 0 ${reps * pattern.steps} ${rows}`} preserveAspectRatio="none" style={{ width: reps * len * k * barW, marginLeft: -phase * k * barW }}>
           {Array.from({ length: reps }, (_, r) =>

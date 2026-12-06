@@ -30,7 +30,7 @@
 :is(.studio .proll.score, .scoreprint) .tabn text { font: 600 12px var(--font-sans, system-ui); fill: var(--tx11); }
 :is(.studio .proll.score, .scoreprint) .tabn.on text { fill: color-mix(in srgb, var(--hl) 85%, var(--tx0)); }
 :is(.studio .proll.score, .scoreprint) .tabn.mute text { fill: var(--tx59); }
-:is(.studio .proll.score, .scoreprint) .tabn.focus rect { stroke: var(--hl); stroke-width: 1.5; }
+:is(.studio .proll.score, .scoreprint) .tabn.focus rect { stroke: var(--hl-text); stroke-width: 1.5; }
 :is(.studio .proll.score, .scoreprint) svg .tabn * { pointer-events: auto; }
 :is(.studio .proll.score, .scoreprint) .sclyr { font: 15px/1 Georgia, "Times New Roman", serif; fill: var(--bg11); cursor: var(--cur-text); }
 :is(.studio .proll.score, .scoreprint) svg .sclyr { pointer-events: auto; }

@@ -8,9 +8,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { SLOTS } from "../src/lib/themeSlots";
-import { DARK, type BaseName, readabilityFixes, themeVars, cleanTheme, cleanThemeSync, contrast, mergeThemes, resolved, slotColor, themeCss, type Theme } from "../src/lib/themeClean";
+import { DARK, EDGE_MIN, EDGE_STEP, GRID_MIN, MARK_MIN, oklabDistance, READ_LABEL, type BaseName, readabilityFixes, themeVars, cleanTheme, cleanThemeSync, contrast, mergeThemes, resolved, slotColor, themeCss, type Theme } from "../src/lib/themeClean";
 import { BUILT_IN_THEMES, DEFAULT_THEME_CSS } from "../src/lib/themes";
-import { cleanLook } from "../src/lib/look";
+import { cleanLook, CLIP_LOOKS } from "../src/lib/look";
+import { clipFill, nameColors, NAME_MIN, ratio, rgbHex, SEL_MIN, selectedFill, WAVE_MIN, waveInk, type RGB } from "../src/lib/clipColors";
+import { PALETTE } from "../src/components/studio/ColorPicker";
 
 let fails = 0;
 const ok = (cond: unknown, msg: string) => {
@@ -93,6 +95,18 @@ for (const th of [...BUILT_IN_THEMES, awful]) {
     ok(worst >= min - 0.01, `${th.name}: --${n} haalt ${worst.toFixed(2)} op het slechtste vlak, minder dan ${min}`);
   }
   ok(contrast(v["--lcd-1"], v["--bg3"]) >= 4.5, `${th.name}: LCD-cijfers onleesbaar (${contrast(v["--lcd-1"], v["--bg3"]).toFixed(2)})`);
+  // Ronde 5: tekst in een kleur (highlight, Count In, Pre-roll, LL) leest als label; de rand van een bedieningselement
+  // is te zien op elk paneel; playhead, cursor en selectie vind je op de banen; de maatstreep is er.
+  for (const n of ["--hl-text", "--count-text", "--pre-text", "--ll-text"]) {
+    const worst = Math.min(...grounds.map((g) => contrast(v[n], g)));
+    ok(worst >= READ_LABEL - 0.01, `${th.name}: ${n} haalt ${worst.toFixed(2)} op het slechtste vlak`);
+  }
+  for (const g of ["--bg11", "--bg12", "--bg15", "--bg18", "--bg21"].map((x) => v[x])) ok(contrast(v["--edge"], g) >= EDGE_MIN || oklabDistance(v["--edge"], g) >= EDGE_STEP, `${th.name}: --edge valt weg op ${g}`);
+  if (v["--lanes"].startsWith("#")) {
+    for (const n of ["--playhead", "--edit-cursor", "--sel-range"]) if (v[n].startsWith("#")) ok(contrast(v[n], v["--lanes"]) >= MARK_MIN - 0.01, `${th.name}: ${n} ${contrast(v[n], v["--lanes"]).toFixed(2)} op de banen`);
+    if (v["--grid-bar"].startsWith("#")) ok(contrast(v["--grid-bar"], v["--lanes"]) >= GRID_MIN - 0.01, `${th.name}: maatstreep valt weg`);
+  }
+  if (v["--rec-off"]) ok(contrast(v["--rec-off"], resolved(th).button!) >= MARK_MIN - 0.01, `${th.name}: opname-stip op een knop die uit staat`);
 }
 ok(readabilityFixes(awful).includes("ink3"), "de editor meldt een bijgestelde kleur");
 
@@ -109,6 +123,33 @@ for (const f of walk("src/components/studio")) {
   if (SKIP.has(f)) continue;
   const n = (readFileSync(join(ROOT, f), "utf8").match(TS_LIT) ?? []).length;
   ok(n <= (baseline[f] ?? 0), `${f}: ${n} vaste kleuren, er mochten er ${baseline[f] ?? 0}; gebruik var(--...) of themeColor() (src/lib/theme.ts)`);
+}
+
+// Ronde 5 (docs/themes.md, "Leesbaarheid"): elke region in elk thema, elke clipstijl, elke plek van de naam en elke
+// spoorkleur (het palet plus de standaardkleuren): de naam leest (NAME_MIN), de golfvorm staat los van de vulling
+// (WAVE_MIN) en een gekozen stuk is anders dan een niet-gekozen (SEL_MIN). Drempels met uitleg in clipColors.ts.
+{
+  const colors = [...new Set([...PALETTE, "#3fb468", "#c9b45a", "#6f8796"])];
+  let n = 0;
+  for (const th of BUILT_IN_THEMES) {
+    const v = themeVars(th);
+    const g = { lanes: rgbHex(v["--lanes"]), well: rgbHex(v["--bg11"]), deep: rgbHex(v["--bg8"]) };
+    for (const look of CLIP_LOOKS)
+      for (const title of ["bar", "label", "text"] as const)
+        for (const hex of colors)
+          for (const sel of [false, true]) {
+            const color = rgbHex(hex);
+            const raw = clipFill(look, color, 0.62, g);
+            const fill: RGB = sel ? selectedFill(raw) : raw;
+            const nc = nameColors(look, title, color, fill, sel, g);
+            const where = `${th.name} ${look}/${title} ${hex}${sel ? " gekozen" : ""}`;
+            ok(ratio(nc.ink, nc.ground) >= NAME_MIN - 0.01, `${where}: naam ${ratio(nc.ink, nc.ground).toFixed(2)} < ${NAME_MIN}`);
+            ok(ratio(waveInk(look, color, fill), fill) >= WAVE_MIN - 0.01, `${where}: golfvorm ${ratio(waveInk(look, color, fill), fill).toFixed(2)} < ${WAVE_MIN}`);
+            if (sel) ok(ratio(fill, raw) >= SEL_MIN - 0.01, `${where}: gekozen niet te zien (${ratio(fill, raw).toFixed(2)})`);
+            n++;
+          }
+  }
+  console.log(`verify-themes: ${n} regions (thema x clipstijl x naam x kleur x keuze) leesbaar`);
 }
 
 if (fails) {

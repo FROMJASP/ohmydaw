@@ -17,7 +17,7 @@
 .studio .ntools { margin-left: auto; display: flex; gap: 2px; padding-bottom: 3px; }
 .studio .ntools .nt { all: unset; cursor: var(--cur-pointer); width: 24px; height: 22px; display: grid; place-items: center; border-radius: 4px; color: var(--tx61); font-size: 14px; }
 .studio .ntools .nt:hover { background: color-mix(in srgb, var(--ovl) 7%, transparent); color: var(--tx100); }
-.studio .ntools .nt.on { color: var(--hl); background: color-mix(in srgb, var(--ovl) 5%, transparent); }
+.studio .ntools .nt.on { color: var(--hl-text); background: color-mix(in srgb, var(--ovl) 5%, transparent); }
 
 .studio .nbody { flex: 1; min-height: 0; overflow: auto; background: var(--bg13); }
 .studio .noteedit { min-height: 100%; }
@@ -42,7 +42,7 @@
 .studio .notedoc hr { border: none; border-top: 1px solid var(--ln24); margin: 12px 0; }
 .studio .notedoc strong { font-weight: 650; }
 .studio .notedoc .is-empty::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--tx38); }
-.studio .notedoc .suggestion { color: var(--hl); }
+.studio .notedoc .suggestion { color: var(--hl-text); }
 
 /* Een blok aan een plek: label in de kantlijn, klik springt erheen. */
 .studio .notedoc > .anchored::before {
@@ -54,7 +54,7 @@
 .studio .notedoc > .anchored:hover::before { color: var(--tx89); }
 .studio .notedoc > .now { background: color-mix(in srgb, var(--ovl) 4.5%, transparent); box-shadow: -8px 0 0 color-mix(in srgb, var(--ovl) 4.5%, transparent), 8px 0 0 color-mix(in srgb, var(--ovl) 4.5%, transparent); }
 .studio .notedoc > .now.anchored::after { background: var(--hl); }
-.studio .notedoc > .now.anchored::before { color: var(--hl); }
+.studio .notedoc > .now.anchored::before { color: var(--hl-text); }
 
 /* /-menu */
 .slashmenu {

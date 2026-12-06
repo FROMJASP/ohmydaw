@@ -135,7 +135,7 @@ export const LIGHT: Tokens = {
   inkDeep: "#000000", inkOn: "#1a1a1c", inkDim: "#9a9aa0", ink3: "#6e6e75", ink2: "#45454b", ink: "#1c1c1f", inkHi: "#000000",
   red: "#d93a30", orange: "#e5801f", yellow: "#d9a21a", green: "#2fa84e", cyan: "#1fa596", blue: "#2f6fe0", purple: "#7a4fd6", pink: "#d0457f",
   overlay: "#000000", shadow: "#50505a",
-  accHi: "#5a8cf0", accLo: "#3466d0", accInk: "#ffffff", sel: "#3d6fd1", selbg: "#b7ccf4", seltrk: "#c9d6ee", accText: "#2f5cc0", hl: "#2fa84e", hlInk: "#ffffff",
+  accHi: "#5a8cf0", accLo: "#3466d0", accInk: "#ffffff", sel: "#3d6fd1", selbg: "#b7ccf4", seltrk: "#b4c9f0", accText: "#2f5cc0", hl: "#2fa84e", hlInk: "#ffffff",
   playhead: "#1c1c1f", cursor: "#2f6fe0", header: "#d4d4d9",
 };
 
@@ -252,6 +252,9 @@ export function themeVars(t: Theme): Record<string, string> {
 /** Drempels (WCAG): gewone tekst 4,5:1, labels, schalen en derde tekst 3:1. */
 export const READ_TEXT = 4.5;
 export const READ_LABEL = 3;
+/** De rand van een bedieningselement tegen zijn paneel (WCAG 1.4.11 vraagt 3:1 voor de vorm; een rand naast een
+ *  label en een vulling is een hulp, 1,5:1 is waar je hem zonder zoeken ziet). */
+export const EDGE_MIN = 1.5;
 
 /** De vlakken waar tekst op staat: vensters, panelen, koppen, putjes (lichtheid 5 tot 30 in OhMyDAW Dark) en de selectie. */
 function textGrounds(out: Record<string, string>, tk: Tokens): string[] {
@@ -259,6 +262,31 @@ function textGrounds(out: Record<string, string>, tk: Tokens): string[] {
     .filter((n) => SLOTS[n][1] === "bg" && Number(n.slice(2)) >= 5 && Number(n.slice(2)) <= 30)
     .map((n) => out["--" + n]);
   return [...g, out["--trk-hd"], tk.seltrk, tk.selbg];
+}
+
+/** Afstand in OKLab (0 tot ongeveer 1): wat het oog als verschil ziet, ook dicht bij zwart waar WCAG alles klein rekent. */
+export function oklabDistance(a: string, b: string): number {
+  const lab = (c: string) => {
+    const [r, g, bl] = rgb(c).map((n) => {
+      const v = n / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl);
+    const q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q];
+  };
+  const x = lab(a), y = lab(b);
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+/** Een rand die je ziet: EDGE_MIN contrast of EDGE_STEP in OKLab op elk vlak (zoals tests/e2e/contrast.mjs meet). */
+export const EDGE_STEP = 0.075;
+function ensureEdge(c: string, grounds: string[], toward: string): string {
+  for (let t = 0; t <= 1.0001; t += 0.02) {
+    const v = t ? mix(c, toward, t) : c;
+    if (grounds.every((g) => contrast(v, g) >= EDGE_MIN || oklabDistance(v, g) >= EDGE_STEP)) return v;
+  }
+  return toward;
 }
 
 /** Zo weinig mogelijk lichter (donker thema) of donkerder (licht thema) tot `min` contrast op elk vlak. */
@@ -286,6 +314,19 @@ function readable(out: Record<string, string>, mode: ThemeMode, tk: Tokens) {
   }
   // Rode tekst (de minuten van Always recording): leesbaar als label.
   out["--rec-text"] = ensureOn(out["--red52"], grounds, READ_LABEL, toward);
+  // De aan-kleuren in de balk (ronde 5): Count In lila, Pre-roll turquoise, Low Latency blauw. Tekst en iconen in een
+  // familiekleur, dus als rol leesbaar gemaakt (in Session Light stond lila op lila).
+  out["--count-text"] = ensureOn(out["--purple83"], grounds, READ_LABEL, toward);
+  out["--pre-text"] = ensureOn(out["--cyan61"], grounds, READ_LABEL, toward);
+  out["--ll-text"] = ensureOn(out["--blue71"], grounds, READ_LABEL, toward);
+  // De highlight (`--hl`, groen of de accentkleur) als tekst of icoon: leesbaar op elk vlak (in OhMyDAW Light stond
+  // groen op lichtgrijs op 2,3:1). Een gekozen accentkleur (data-accent) mengt in globals.css met de tekstkleur.
+  out["--hl-text"] = ensureOn(tk.hl, [...grounds, out["--bg35"]], READ_LABEL, toward);
+  // De rand van een bedieningselement (keuzelijst, invoerveld, tag, knop zonder vulling): minstens EDGE_MIN op de
+  // vlakken waar bediening op staat. Vanaf de lijnkleur van het thema, in een donker thema lichter, in een licht
+  // thema donkerder (een donkere rand op een donker paneel viel weg, net als een lichte op een licht paneel).
+  const panels = ["--bg11", "--bg12", "--bg15", "--bg18", "--bg21"].map((n) => out[n]);
+  out["--edge"] = ensureEdge(out["--ln24"], panels, toward);
   // LCD: de cijfers op hun eigen donkere (of in een licht thema lichte) schermpje.
   const lcdGround = [out["--bg3"], out["--bg8"]];
   const lcdTo = contrast(out["--bg3"], WHITE) > contrast(out["--bg3"], BLACK) ? WHITE : BLACK;
@@ -333,6 +374,8 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   out["--btn-hi"] = tk.button ? mix(tk.button, WHITE, 0.14) : slot("bg36");
   out["--btn-lo"] = tk.button ? mix(tk.button, BLACK, 0.1) : slot("bg27");
   if (tk.button) out["--btn-ink"] = inkFor(tk.button);
+  // De opname-stip op een knop die uit staat (ronde 5): rood op de grijze knop van het thema viel weg (Studio One 1,7:1).
+  if (tk.button) out["--rec-off"] = legibleOn(out["--rec-lo"].startsWith("#") ? out["--rec-lo"] : tk.rec ?? tk.red, tk.button, MARK_MIN);
   const lo = tk.meterLo, mid = tk.meterMid, hi = tk.meterHi;
   out["--meter-1"] = lo ? mix(lo, BLACK, 0.15) : slot("green47");
   out["--meter-2"] = lo ?? slot("green57");
@@ -351,7 +394,39 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   out["--grid-group"] = tk.gridBar ? mix(tk.gridBar, tk.ink, 0.25) : "color-mix(in srgb, var(--ovl) 22%, transparent)";
   out["--grid-beat"] = tk.gridBeat ?? "color-mix(in srgb, var(--ovl) 7%, transparent)";
   out["--grid-off"] = tk.gridBeat ?? "color-mix(in srgb, var(--ovl) 5%, transparent)";
+  marks(out, tk);
   return out;
+}
+
+/**
+ * Drempels voor wat op de banen ligt (ronde 5, docs/themes.md "Ronde 5: leesbaarheid"):
+ * - MARK_MIN: playhead, cursor en de kleur van de tijdselectie zijn lijnen of vlakken die je moet vinden, 3:1 zoals
+ *   WCAG 1.4.11 voor niet-tekst (de selectie ligt er als tint van 14 of 34% overheen, dus de kleur zelf moet sterk zijn).
+ * - GRID_MIN: een maatstreep is zacht maar moet er zijn: 1,2:1 met de banen.
+ */
+export const MARK_MIN = 3;
+export const GRID_MIN = 1.2;
+
+/** Zo weinig mogelijk naar zwart of wit (wat meer contrast geeft op `bg`) tot `min`. */
+export function legibleOn(c: string, bg: string, min: number): string {
+  if (contrast(c, bg) >= min) return c;
+  const to = contrast(WHITE, bg) >= contrast(BLACK, bg) ? WHITE : BLACK;
+  for (let t = 0.04; t < 1; t += 0.04) {
+    const v = mix(c, to, t);
+    if (contrast(v, bg) >= min) return v;
+  }
+  return to;
+}
+
+/** Playhead, cursor, selectie en maatstrepen leesbaar op de banen van het thema (alleen als het echte kleuren zijn). */
+function marks(out: Record<string, string>, tk: Tokens) {
+  const lanes = out["--lanes"];
+  if (!HEX.test(lanes)) return;
+  for (const n of ["--playhead", "--edit-cursor", "--sel-range"]) if (HEX.test(out[n])) out[n] = legibleOn(out[n], lanes, MARK_MIN);
+  if (tk.gridBar && HEX.test(out["--grid-bar"])) {
+    out["--grid-bar"] = legibleOn(out["--grid-bar"], lanes, GRID_MIN);
+    out["--grid-group"] = mix(out["--grid-bar"], tk.ink, 0.25);
+  }
 }
 
 /** Het thema als stylesheet (in <style id="omd-theme">). Alleen kleuren die `cleanColor` doorliet. */
@@ -362,7 +437,7 @@ export function themeCss(t: Theme): string {
   // Een thema met eigen knoppen (rol `button`): de knoppen in spoorkop en strook die uit staan krijgen die kleur.
   // Vaste selectors, alleen variabelen: wat erin komt blijft een kleur die `cleanColor` doorliet.
   const btn = tk.button
-    ? `.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b:not(.on){background:linear-gradient(180deg,var(--btn-hi),var(--btn-lo));color:var(--btn-ink)}.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b.rec:not(.on){color:var(--rec-lo)}`
+    ? `.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b:not(.on){background:linear-gradient(180deg,var(--btn-hi),var(--btn-lo));color:var(--btn-ink)}.studio :is(.hd.th .th-btns,.trk .btns,.mixer .row) .b.rec:not(.on){color:var(--rec-off,var(--rec-lo))}`
     : "";
   // Een eigen fader-kap (rol `cap`): een vlak verloop in die kleur met een donkere middenstreep, zoals de meeste DAW's.
   const cap = tk.cap
