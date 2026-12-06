@@ -118,3 +118,9 @@ Wat alleen het Edit-venster kan (een workspace op het project zetten, de sleepst
 ## Edit-menu in de kopbalk
 
 Sinds 0.227.0 (`EditMenu.tsx`): Undo, Redo en Undo History, in Edit en Mix gelijk, roept `cmdRun` aan.
+
+## Comping (andere sessie, 6-12-2026)
+
+Customize > Layout heeft één rij `layout.comping` (`CompingRow.tsx`): hoe takebanen eruitzien en werken per DAW
+(`Layout.comping`, docs/comping.md "Per DAW"). Hoort bij de indeling, niet bij Tracks (Edit tracks/Mixer tracks gaan over
+spoorkoppen en stroken); de sessie van de Tracks-presets laat deze rij staan en zet hem niet in een preset.

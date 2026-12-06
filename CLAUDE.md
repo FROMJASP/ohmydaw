@@ -1013,6 +1013,16 @@ nooit een tweede.
   naadloos aansluitend stuk van dezelfde take smelt samen, op naden met een andere take `crossfade` van `COMP_XFADE`
   (10 ms) in `xfadeKind`. Oplichten per stuk (`litSpans`, `Clip` prop `lit`). Test: `verify-compswipe.ts`,
   `.qa-out/site/comping.mjs`.
+- **Comping per DAW** (6-12-2026, app 0.236.0, alles in `docs/comping.md` onder "Per DAW"; Jasper: "Comping is ook anders
+  in iedere daw moeten we deze verschillende opties niet ook hebben?"): `Layout.comping` (per workspace; Customize > Layout
+  rij `layout.comping` in `CompingRow.tsx`, of rechtsklik op de comp-balk), stijlen in `src/lib/compStyle.ts` (`COMP_STYLE`:
+  volgorde, kleur per take, vegen of promoten, label, letters, pijltje, ongebruikt dim/grey/none, Position/Length, baannaam).
+  Het model blijft één (regions per comp, `compSwipe`); een stijl is alleen weergave en bediening. Logic: `takeColor` uit
+  `TRACK_COLORS`, op de comp via `LaneItem.tint` (alleen tekenen, nooit bewaard), `.comptip` met `logicPos`/`logicLen`.
+  Promoten: `takeSel` (gekozen stuk op een takebaan), `promoteTake`; per stuk een andere take: `cycleCompTake` (midden van de
+  gekozen region, want een crossfade laat stukken overlappen). Commando's `compPromote`, `compPrevTake`, `compNextTake`
+  (TEMPLATE_REV 32). De indelingen Pro Tools, Logic, Ableton zetten hun stijl. Testen: `verify-compstyle.ts`,
+  `tests/e2e/compstyles.mjs`; beelden `.qa-out/site/compstyles-shots.mjs`, bord ba `?set=comping-7`.
 - **Versies van het project** (4-12-2026, app 0.195.0, alles in `docs/versions.md`): titelmenu > Versions… (alleen een
   projectmap, hoofdvenster). `VersionsWindow.tsx` toont `Session File Backups` (`project_versions`, nieuwste eerst),
   Restore doet eerst `project_backup_now` en zet dan alles behalve `studio` terug in één undo-stap (`restoreData` in

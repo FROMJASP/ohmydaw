@@ -2542,3 +2542,23 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .tracklist .isfolder .foldico, .studio .tn .foldico { color: var(--lgc, var(--tx57)); }
 /* VCA (docs/vca.md): een klein label voor de naam, in de kleur van het spoor. */
 .studio .vcatag { flex: none; margin-right: 5px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; font-size: 8.5px; font-weight: 700; letter-spacing: .04em; line-height: 11px; color: var(--blue67); opacity: .9; }
+
+/* Comping-stijlen (compStyle.ts, docs/comping.md): weergave van de takebanen per DAW. */
+.studio .compbar .cletter { flex: none; min-width: 16px; height: 16px; margin-left: 12px; padding: 0 3px; border-radius: 3px; background: var(--hl); color: var(--hl-ink); font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; }
+.studio .compbar .cletter + .compsel, .studio .compbar .cletter + .rn { margin-left: 4px; }
+.studio .take .tname.tag { flex: none; max-width: calc(100% - 110px); margin-left: 10px; padding: 0 6px; border-radius: 3px; font-weight: 600; line-height: 16px; }
+.studio .take .promote { margin-left: 10px; color: var(--hl); }
+.studio .take .promote + .tname { padding-left: 4px; }
+.studio .take .clip .dim.grey { background: color-mix(in srgb, var(--bg8) 30%, transparent); backdrop-filter: grayscale(1) brightness(.8); -webkit-backdrop-filter: grayscale(1) brightness(.8); }
+.studio .take .clip .chosen { position: absolute; top: 0; bottom: 0; z-index: 3; pointer-events: none; background: color-mix(in srgb, var(--sel-range) 55%, transparent); outline: 1px solid var(--hl); }
+.studio .comptip { position: fixed; z-index: 400; display: grid; grid-template-columns: auto auto; gap: 1px 8px; padding: 6px 10px; border-radius: 6px; pointer-events: none; background: var(--bg5); border: 1px solid var(--ln10); box-shadow: 0 4px 14px var(--shd); font-size: 12px; }
+.studio .comptip span { color: var(--tx55); text-align: right; }
+.studio .comptip b { color: var(--hl); font-weight: 600; font-variant-numeric: tabular-nums; }
+.czwin .cz-comping { flex-wrap: wrap; padding-top: 4px; padding-bottom: 4px; }
+.czwin .cz-comping .seg { flex-wrap: wrap; }
+/* De koppen van takebanen in een andere stijl: een rij (de kolommen van de spoorkop passen niet op pijltje en label). */
+.studio .lane.take:not(.cs-ohmydaw) > .hd { display: flex; align-items: center; gap: 4px; }
+.studio .lane.take:not(.cs-ohmydaw) > .hd .tname:not(.tag) { flex: 1; padding-left: 10px; }
+.studio .lane.take:not(.cs-ohmydaw) > .hd .tname.tag { margin-right: auto; }
+.studio .lane.take:not(.cs-ohmydaw) > .hd .promote + .tname { padding-left: 2px; margin-left: 2px; }
+.studio .lane.take.compbar:not(.cs-ohmydaw) > .hd .compsel { flex: 1; }

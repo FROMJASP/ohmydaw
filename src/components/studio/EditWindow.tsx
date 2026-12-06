@@ -151,6 +151,7 @@ import { QZ } from "@/i18n/quantize";
 import { clearMarkers, hasMarkers, minStrength, quantize as quantizeAudio, transientsIn } from "@/lib/audioQuantize";
 import { adaptTempos, detectBeats, downbeatsFor, followMarkers, guessMeter, meterSpan } from "@/lib/tempoDetect";
 import { clickSpan, COMP_XFADE, compSwipe, litSpans } from "@/lib/compSwipe";
+import { COMP_STYLE, COMP_STYLES, compLetter, compNameFor, type CompStyleId, compStyle, cycleTake, laneName, laneOrder, logicLen, logicPos, promoteSpan, takeColor } from "@/lib/compStyle";
 import { TD } from "@/i18n/tempoDetect";
 import { setTransientView, transientsOf, type Transients } from "@/lib/transients";
 import { QuantizeWindow, lastQuantize, type QuantizeSettings } from "./QuantizeWindow";
@@ -4296,7 +4297,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   /** Per spoor: ook de verborgen takes tonen (alleen nu, niet bewaard). */
   const [showHidden, setShowHidden] = useState<Record<string, boolean>>({});
   const [renamingComp, setRenamingComp] = useState<string | null>(null);
-  const compName = (n: number) => s.compName(n);
+  /** De comping-stijl van de indeling (compStyle.ts): weergave en bediening van de takebanen. */
+  const cstyle = compStyle(layout.comping);
+  const compName = (n: number) => compNameFor(cstyle, n, s.compName);
   /** Iets doen met de comps van een spoor; de huidige regions gaan mee. */
   function editComps(trackId: string, fn: (d: SongData, current: Region[]) => SongData) {
     update((d) => {
@@ -4304,7 +4307,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       Object.assign(d, fn(d, current));
     });
   }
-  const [picking, setPicking] = useState<CompPick | null>(null);
+  const [picking, setPicking] = useState<(CompPick & { x?: number; y?: number }) | null>(null);
+  /** Stijlen die eerst kiezen en dan promoten (Pro Tools, Ableton): het gekozen stuk op een takebaan, in maten. */
+  const [takeSel, setTakeSel] = useState<{ trackId: string; takeId: string; from: number; to: number } | null>(null);
   const [auditioning, setAuditioning] = useState<string | null>(null);
   const audition = useRef<CompTransport | null>(null);
 
@@ -4334,6 +4339,41 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       if (length <= MIN_LENGTH || offset < 0) return list;
       return compSwipe(list, { id: crypto.randomUUID(), takeId: take.id, start: a, offset, length, fadeIn: 0, fadeOut: 0 }, rtimeOf(d), sourceSeconds, COMP_XFADE, xfadeKind);
     }, [], "Comp");
+  }
+
+  /**
+   * Promoten (Pro Tools, Ableton, Studio One; compStyle.ts): het gekozen stuk van een takebaan naar de comp, of zonder
+   * keuze de hele take. Zonder spoor: het stuk dat gekozen is (`takeSel`).
+   */
+  function promoteTake(trackId?: string, takeId?: string) {
+    const selNow = takeSel;
+    const tid = takeId ?? selNow?.takeId;
+    const take = takesRef.current.find((t) => t.id === tid);
+    const trk = trackId ?? selNow?.trackId;
+    if (!take || !trk) return false;
+    const [a, b] = promoteSpan(selNow && selNow.takeId === take.id ? selNow : null, takeRange(take));
+    pick({ trackId: trk, takeId: take.id, from: a, to: b });
+    setTakeSel(null);
+    return true;
+  }
+
+  /** Het stuk van de comp onder de cursor (of de gekozen region) uit de vorige of volgende take (Ableton: Ctrl/Cmd+pijl). */
+  function cycleCompTake(dir: 1 | -1) {
+    const d = dataRef.current;
+    const first = tracksOf(d)[0].id;
+    const trackId = selRegion?.trackId ?? selected ?? null;
+    if (!trackId) return false;
+    const own = takesRef.current.filter((tk) => trackOfTake(tk, first) === trackId && !tracksOf(d).find((t) => t.id === trackId)?.hiddenTakes?.includes(tk.id));
+    const order = laneOrder(own, cstyle.newestFirst).map((tk) => ({ id: tk.id, ...takeRange(tk) }));
+    const comp = regionsOf(d, takesRef.current, trackId, first);
+    // Het midden van de gekozen region: zijn begin ligt door de crossfade nog in het stuk ervoor.
+    const picked = selRegion && selRegion.trackId === trackId ? comp.find((x) => x.id === selRegion.id) : undefined;
+    const rt = rtimeOf(d);
+    const at = picked ? (picked.start + regionEnd(picked, rt)) / 2 : cursor;
+    const hit = cycleTake(comp, at, order, dir, rt);
+    if (!hit) return false;
+    pick({ trackId, takeId: hit.takeId, from: hit.from, to: hit.to });
+    return true;
   }
 
   async function listen(id: string) {
@@ -6434,6 +6474,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       musicalTyping: () => setTypingOn((v) => !v),
       captureMidi: () => void captureMidi(),
       capture: () => void captureSelection(),
+      compPromote: () => promoteTake(),
+      compPrevTake: () => cycleCompTake(-1),
+      compNextTake: () => cycleCompTake(1),
       radialMenu: () => openRadial(),
       joinRegions: () => void joinSelected(),
       trimToSelection: () => trimToSelection(),
@@ -9107,17 +9150,17 @@ tb("grid") && (
   // `usePanelDrag`, `useContextMenu`, `usePluginLibrary` en `useRecorder` elke render nieuw maken: de banen gebruiken daar
   // alleen `ctx.open` van, en die zet alleen de menustand); `laneFwd` stuurt
   // door naar de nieuwste functies; `chosenLive` laat altijd de gekozen sporen van nu zien.
-  const laneLatest = useRef({ renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
-  laneLatest.current = { renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
+  const laneLatest = useRef({ renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
+  laneLatest.current = { renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
   const [laneFwd] = useState(() => forwarders(laneLatest));
   const chosenRef = useRef(chosen);
   chosenRef.current = chosen;
   const [chosenLive] = useState(() => liveSet(() => chosenRef.current));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De spoorkop hangt niet af van de zoom (`barW`, `viewW`): zoomen tekent alleen de tijdlijn opnieuw (`LanePart`).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De stroken van de Mix en de inspector hangen ook af van de selectie. Vensters die alleen zichzelf tekenen (EQ,
   // sampler, analyzer, modulatoren, pitch, MIDI-effecten, expression map, undo, session, region-FX, export) staan in
   // geen van beide: openen of sluiten bouwt banen en stroken niet opnieuw.
@@ -9128,7 +9171,7 @@ tb("grid") && (
   // Eén baan (docs/lanes-memo.md): getekend door TrackLane, gememoïseerd. De functies komen via `laneFwd` (altijd de
   // nieuwste), `chosen` is een levende set: zo lezen handlers van een baan die niet opnieuw rendert toch de stand van nu.
   function renderLane({ tr, i, depth }: (typeof editRows)[number], rowIx: number): React.ReactNode {
-    const { addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack } = laneFwd;
+    const { addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack } = laneFwd;
     const chosen = chosenLive;
               // De laatste van een groep: daar sluit de groepsbalk af.
               const lastMember = depth === 1 && editRows[rowIx + 1]?.depth !== 1;
@@ -9143,6 +9186,9 @@ tb("grid") && (
               // De comps van dit spoor en hoeveel takes er verborgen zijn.
               const cs = compsOf(data, tr.id, regs, compName);
               const hiddenN = own.filter((tk) => tr.hiddenTakes?.includes(tk.id)).length;
+              // Comping-stijl (compStyle.ts): in Logic-stijl heeft elke take een eigen kleur, ook op de comp.
+              const colorIx = tr.color && TRACK_COLORS.includes(tr.color) ? TRACK_COLORS.indexOf(tr.color) : i % TRACK_COLORS.length;
+              const takeCol = new Map(own.map((tk, k) => [tk.id, cstyle.takeColors ? takeColor(TRACK_COLORS, colorIx, k) : color]));
               return (
                 <Fragment key={tr.id}>
                 <div data-track={tr.id} className={`lane trk ${rowIx < pinnedRows.count ? "pinned" : ""} ${laneDrag?.id === tr.id ? "lifted" : ""} ${isHiddenTrack(tr) ? "ghost" : ""} ${chosen.has(tr.id) ? "sel" : ""} ${isGroup ? `isgroup ${tr.collapsed ? "" : "open"}` : ""} ${depth ? "member" : ""} ${lastMember ? "glast" : ""}`} style={{
@@ -9628,6 +9674,7 @@ tb("grid") && (
                       for (const r of regs) {
                         items.push({
                           kind: "region", id: r.id, region: r, rt: rtime, take: takeById.get(r.takeId),
+                          ...(cstyle.takeColors && own.length > 1 && takeCol.has(r.takeId) ? { tint: takeCol.get(r.takeId) } : {}),
                           selected: selRegion?.id === r.id || inMulti(keyR(tr.id, r.id)) || inRange(tr.id, r.start, regionEnd(r, rtime)),
                           follow: followOf(keyR(tr.id, r.id)),
                         });
@@ -9828,9 +9875,14 @@ tb("grid") && (
                   );
                 })()}
                 {openTakes[tr.id] && (
-                    <div className="lane trk take compbar">
-                      <div className="hd">
+                    <div className={`lane trk take compbar cs-${layout.comping ?? "ohmydaw"}`}>
+                      <div className="hd" onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        ctx.open(e, [{ kind: "choice", label: s.compingStyle, options: COMP_STYLES.map((id) => ({ label: COMP_STYLE[id].name, value: id })), value: layout.comping ?? "ohmydaw", onPick: (v) => setLayout({ ...layoutNow(), comping: v as CompStyleId }) }]);
+                      }}>
                         <span className="cb" style={{ background: color, opacity: 0.45 }} />
+                        {cstyle.letters && <span className="cletter" title={cs.sets[cs.active].name}>{compLetter(cs.active)}</span>}
                         {renamingComp === tr.id ? (
                           <input
                             className="rn"
@@ -9881,21 +9933,34 @@ tb("grid") && (
                       </div>
                     </div>
                 )}
-                {openTakes[tr.id] && [...own].reverse().filter((tk) => showHidden[tr.id] || !tr.hiddenTakes?.includes(tk.id)).map((tk) => {
+                {openTakes[tr.id] && laneOrder(own, cstyle.newestFirst).filter((tk) => showHidden[tr.id] || !tr.hiddenTakes?.includes(tk.id)).map((tk) => {
                   const r = takeRange(tk);
+                  const k = own.indexOf(tk);
+                  const tcolor = takeCol.get(tk.id) ?? color;
                   const pv = picking && picking.takeId === tk.id ? picking : null;
-                  // Wat uit deze take klinkt licht op; tijdens vegen het geveegde stuk.
-                  const lit: [number, number][] = pv && Math.abs(pv.to - pv.from) > 1e-6 ? [[Math.min(pv.from, pv.to), Math.max(pv.from, pv.to)]] : litSpans(regs, tk.id, rtime);
+                  const swipe = cstyle.apply === "swipe";
+                  // Wat uit deze take klinkt licht op; tijdens vegen het geveegde stuk. Promote-stijlen: het gekozen stuk.
+                  const sel = takeSel && takeSel.takeId === tk.id ? takeSel : null;
+                  const lit: [number, number][] | undefined = cstyle.unused === "none"
+                    ? undefined
+                    : pv && swipe && Math.abs(pv.to - pv.from) > 1e-6 ? [[Math.min(pv.from, pv.to), Math.max(pv.from, pv.to)]] : litSpans(regs, tk.id, rtime);
+                  const chosen: [number, number] | null = pv && !swipe && Math.abs(pv.to - pv.from) > 1e-6 ? [Math.min(pv.from, pv.to), Math.max(pv.from, pv.to)] : sel ? [Math.min(sel.from, sel.to), Math.max(sel.from, sel.to)] : null;
                   const rawOf = (e: React.PointerEvent<HTMLElement>) => {
                     const box = e.currentTarget.getBoundingClientRect();
                     return Math.max(r.from, Math.min(r.to + 1, r.from + (e.clientX - box.left) / barW));
                   };
                   const barOf = (e: React.PointerEvent<HTMLElement>) => Math.max(r.from, Math.min(r.to + 1, snap(rawOf(e), mouseHolds(e, "free") ? 0 : grid, tmap)));
+                  const name = laneName(cstyle, k, tk.name, tr.name);
                   return (
-                    <div key={tk.id} className={`lane trk take ${tr.hiddenTakes?.includes(tk.id) ? "hidden" : ""}`}>
+                    <div key={tk.id} data-take={tk.id} className={`lane trk take cs-${layout.comping ?? "ohmydaw"} ${tr.hiddenTakes?.includes(tk.id) ? "hidden" : ""}`}>
                       <div className="hd">
-                        <span className="cb" style={{ background: color, opacity: 0.45 }} />
-                        <div className="tname">{tk.name}</div>
+                        <span className="cb" style={{ background: tcolor, opacity: cstyle.takeColors ? 1 : 0.45 }} />
+                        {cstyle.arrow && (
+                          <button className="b promote" title={s.compPromote} disabled={recording} {...hot.hk("compPromote")} onClick={() => promoteTake(tr.id, tk.id)}>
+                            <svg className="ico" viewBox="0 0 12 12"><path d="M6 1.5l4.5 5H7.5v4h-3v-4H1.5z" fill="currentColor" /></svg>
+                          </button>
+                        )}
+                        <div className={`tname ${cstyle.label === "tag" ? "tag" : ""}`} style={cstyle.label === "tag" ? ({ background: tcolor, color: inkOn(tcolor) } as React.CSSProperties) : undefined} title={tk.name}>{name}</div>
                         <button
                           className="b"
                           title={tr.hiddenTakes?.includes(tk.id) ? s.unhideTake : s.hideTake}
@@ -9914,27 +9979,44 @@ tb("grid") && (
                       <div className="tl" style={{ width }}>
                         <div className="grid" style={{ background: gridBg }} />
                         <Clip
-                          take={tk} from={r.from} to={r.to} color={color} barW={barW} bpm={bpm} away={s.notOnThisComputer}
+                          take={tk} from={r.from} to={r.to} color={tcolor} barW={barW} bpm={bpm} away={s.notOnThisComputer}
                           lit={lit}
-                          title={s.pickHint}
+                          grey={cstyle.unused === "grey"}
+                          chosen={chosen}
+                          title={swipe ? s.pickHint : s.promoteHint}
                           handlers={{
                             onPointerDown: (e) => {
-                              if (recording) return;
+                              if (recording || e.button !== 0) return;
                               e.currentTarget.setPointerCapture(e.pointerId);
                               const bar = barOf(e);
-                              setPicking({ trackId: tr.id, takeId: tk.id, from: bar, to: bar, at: rawOf(e) });
+                              setTakeSel(null);
+                              setPicking({ trackId: tr.id, takeId: tk.id, from: bar, to: bar, at: rawOf(e), x: e.clientX, y: e.clientY });
                             },
                             onPointerMove: (e) => {
                               if (!picking || picking.takeId !== tk.id) return;
                               const bar = barOf(e);
-                              if (bar !== picking.to) setPicking({ ...picking, to: bar });
+                              if (bar !== picking.to || (cstyle.tip && (e.clientX !== picking.x || e.clientY !== picking.y))) setPicking({ ...picking, to: bar, x: e.clientX, y: e.clientY });
                             },
                             onPointerUp: () => {
-                              if (picking && picking.takeId === tk.id) pick(picking);
+                              if (picking && picking.takeId === tk.id) {
+                                if (swipe) pick(picking);
+                                else {
+                                  // Eerst kiezen, dan promoten: een klik kiest het stuk van de comp eronder (of de maat).
+                                  let [a, b] = [Math.min(picking.from, picking.to), Math.max(picking.from, picking.to)];
+                                  if (b - a < 1e-6) [a, b] = clickSpan(regs, picking.at ?? a, rtime);
+                                  setTakeSel({ trackId: tr.id, takeId: tk.id, from: Math.max(a, r.from), to: Math.min(b, r.to + 1) });
+                                }
+                              }
                               setPicking(null);
                             },
                           }}
                         />
+                        {pv && cstyle.tip && pv.x !== undefined && Math.abs(pv.to - pv.from) > 1e-6 && (
+                          <div className="comptip" style={{ left: pv.x + 14, top: (pv.y ?? 0) - 44 }}>
+                            <span>{s.compPos}</span><b>{logicPos(tmap, Math.min(pv.from, pv.to))}</b>
+                            <span>{s.compLen}</span><b>{logicLen(tmap, pv.from, pv.to)}</b>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -11014,8 +11096,12 @@ function PseudoTrack({
  * Een stuk van een opname op de tijdlijn, maat `from` tot en met `to`, met de
  * golfvorm van precies dat stuk. Maten waarvoor `dim` waar is worden gedimd.
  */
-function Clip({ take, from, to, color, barW, bpm, away, lit, title, handlers, h = 0 }: {
+function Clip({ take, from, to, color, barW, bpm, away, lit, grey, chosen, title, handlers, h = 0 }: {
   take: Take; from: number; to: number; color: string; barW: number; bpm: number; away: string;
+  /** Wat niet oplicht zonder kleur (Cubase, REAPER) in plaats van gedimd. */
+  grey?: boolean;
+  /** Het gekozen stuk in een promote-stijl (Pro Tools, Ableton), in maten. */
+  chosen?: [number, number] | null;
   /** De hoogte van de baan; verandert die, dan wordt de golfvorm opnieuw getekend. */
   h?: number;
   /** Wat oplicht (maten, van en tot); de rest is gedimd. Zonder: niets gedimd. */
@@ -11082,7 +11168,8 @@ function Clip({ take, from, to, color, barW, bpm, away, lit, title, handlers, h 
     >
       <span className="cn" style={{ background: color }}>{take.name}</span>
       <canvas ref={canvas} />
-      {lit && dimSpans(lit, from, to + 1).map(([a, b]) => <span key={a} className="dim" style={{ left: (a - from) * barW, width: (b - a) * barW }} />)}
+      {lit && dimSpans(lit, from, to + 1).map(([a, b]) => <span key={a} className={`dim ${grey ? "grey" : ""}`} style={{ left: (a - from) * barW, width: (b - a) * barW }} />)}
+      {chosen && <span className="chosen" style={{ left: (chosen[0] - from) * barW, width: (chosen[1] - chosen[0]) * barW }} />}
     </div>
   );
 }

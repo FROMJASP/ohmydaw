@@ -41,3 +41,52 @@ zoals vroeger (de maat van de opname, of de tempokaart).
   het begin van een bestand, klikken, oplichten.
 - `.qa-out/site/comping.mjs`: twee opnames op één spoor, vegen op het raster, Alt-vegen vrij, een klik, terugvegen,
   undo, met de verwachte regions tot op de microseconde. `DEVLOG=1` maakt `public/devlog/comping.jpg`.
+
+## Per DAW (6-12-2026, app 0.236.0)
+
+Jasper: "Comping is ook anders in iedere daw moeten we deze verschillende opties niet ook hebben?" Daarom een keuze
+**Comping** per indeling (`Layout.comping`, dus per workspace): Customize > Layout (rij `layout.comping`, `CompingRow.tsx`)
+of rechtsklik op de comp-balk boven de takebanen. De indelingen Pro Tools, Logic en Ableton nemen hun stijl mee. Het
+model blijft één: regions per comp (`compSwipe`, `comps.ts`); een stijl bepaalt alleen weergave en bediening
+(`src/lib/compStyle.ts`). Geen logo's of iconen van anderen.
+
+### Onderzoek
+
+Bronnen: Apple Logic Pro-handleiding (take folders, Quick Swipe Comping, Flatten and Merge), Avid Pro Tools User Guide
+(playlists), Sound On Sound en Production Expert (Pro Tools-sneltoetsen), Steinberg-help en forum (Cubase lanes, Comp
+tool), Ableton Live 12 manual hoofdstuk 21 (Comping), Fender Studio Pro / Studio One-handleiding (Track Layers, Comping),
+REAPER 7-blog en tutorials (fixed item lanes). Wat met * is gemarkeerd kwam niet uit een officiële bron die we konden lezen.
+
+| DAW | Hoe het eruitziet | Hoe je kiest | Sneltoetsen (Mac) | Verder |
+|---|---|---|---|---|
+| Logic Pro 11 | Take folder: bovenaan de comp-region, daaronder de takes; gebruikte stukken helder, de rest gedimd; elke take een eigen kleur*, comps "Comp A"* | Quick Swipe: vegen zet meteen; tijdens vegen Position en Length | Option-Q swipe aan/uit | Duplicate/New comp, Flatten, Flatten and Merge, Export active comp to new track |
+| Pro Tools | Playlists-weergave: main boven, alternatieven eronder (Track.01, .02), per baan solo en een pijltje omhoog | Eerst een tijdselectie in een baan, dan het pijltje of de toets (Copy selection to main playlist) | Option+Shift+Up promoten, Option+Cmd+Shift+Up/Down versies van een clip doorlopen, Ctrl+\ nieuwe playlist | Loop record naar playlists, waardering 1 tot 5, filteren |
+| Cubase 14 | Show Lanes: een baan per take, de laatste opname speelt; ongebruikt grijs* | Comp tool: klik of veeg op een baan, meteen | geen standaard | Cleanup lanes, lanes naar track versions |
+| Ableton Live 12 | Take lanes onder de hoofdbaan; gebruikt in de spoorkleur, ongebruikt zonder kleur; luisterknop per baan | Bereik kiezen en Enter (Copy selection to main lane), of vegen in Draw mode | Enter, Cmd+Up/Down andere take voor de selectie, Cmd+Option+U lanes tonen, T luisteren | Delete unused take lanes |
+| Studio One 7 | Lagen onder het spoor, Layer 1, 2 ... van boven naar onder | Over een laag slepen zet meteen (Range tool), of kiezen en het pijltje "Copy ranges to track"; Activate zet een hele laag | Option+wiel of G/D een andere laag voor een stuk | Record takes to layers, Unpack layer to track |
+| REAPER 7 | Fixed item lanes met knop per baan; comp-banen met letters* | Comp-baan aanmaken, dan comp areas trekken op de bronbanen, meteen | T/Shift+T takes (oude takes) | Meerdere comp-banen |
+
+### Wat wij hadden (0.194.0) en wat elke stijl doet
+
+Wij hadden één stijl: takebanen onder het spoor, nieuwste boven, vegen zet meteen, gedimd wat niet klinkt (OhMyDAW).
+Nu (`COMP_STYLE` in compStyle.ts):
+
+| Stijl | Volgorde | Kiezen | Weergave |
+|---|---|---|---|
+| OhMyDAW | nieuwste boven | vegen | gedimd wat niet klinkt |
+| Logic Pro | nieuwste boven | vegen, vakje met Position/Length (zoals Logic: 1 3 3 157, ticks van 240 per zestiende) | letter van de comp, namen "Comp A", elke take een eigen kleur (op zijn baan en op de comp in het spoor, `tint` in LaneCanvas, niet bewaard), naam in een gekleurd label |
+| Pro Tools | nieuwste boven | slepen of klikken kiest (licht op), pijltje of `compPromote` zet; pijltje zonder keuze zet de hele take | namen Spoor.01, .02; niets gedimd |
+| Cubase | oudste boven | vegen | ongebruikt zonder kleur |
+| Ableton Live | oudste boven | kiezen, dan `compPromote` (Enter in de Ableton-set) | namen in labels, ongebruikt gedimd |
+| Studio One | oudste boven | vegen, of het pijltje: de hele laag | namen Layer 1, 2 |
+| REAPER | oudste boven | vegen | letters, ongebruikt zonder kleur |
+
+Commando's (TEMPLATE_REV 32, Edit in het macOS-menu): `compPromote` (OhMyDAW Mod+Alt+Up, Pro Tools Alt+Shift+Up,
+Ableton Enter), `compPrevTake`/`compNextTake` (het stuk van de comp onder de cursor of de gekozen region uit de take
+erboven of eronder, in de volgorde van het scherm; een take die het stuk niet helemaal heeft slaat hij over; OhMyDAW en
+Pro Tools Mod+Alt+Shift+Up/Down, Ableton Mod+Up/Down). Niet gedaan: Flatten (de comp is al gewone regions), solo per baan
+(luisteren per take bestond al), waarderingen.
+
+Testen: `scripts/verify-compstyle.ts` (in `verify:theory`: letters, kleuren, volgorde, namen, promoten, take per stuk,
+Position/Length uit het beeld van Logic), `tests/e2e/compstyles.mjs` (elke stijl, Chromium en WebKit). Beelden:
+`.qa-out/designs/hub/ba/comping-7/`.

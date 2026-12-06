@@ -37,6 +37,8 @@ export type LaneItem =
       selected: boolean;
       /** Meeschuiven met een ander stuk dat gesleept wordt, in maten. */
       follow: number;
+      /** Alleen tekenen: de kleur van zijn take (comping in Logic-stijl, compStyle.ts), als de region geen eigen kleur heeft. */
+      tint?: string;
     }
   | {
       kind: "drum";
@@ -468,7 +470,8 @@ function border(d: DrawCtx, left: number, width: number) {
 
 function drawRegion(d0: DrawCtx, it: Extract<LaneItem, { kind: "region" }>) {
   // Een eigen kleur wint van die van het spoor (Region.color).
-  const d = it.region.color ? { ...d0, color: it.region.color } : d0;
+  const own = it.region.color ?? it.tint;
+  const d = own ? { ...d0, color: own } : d0;
   const { ctx, barW, h } = d;
   const r = it.region;
   const rt = it.rt;

@@ -14,6 +14,18 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.236.0",
+    title: "Comping the way your DAW does it",
+    items: [
+      "Comping now comes in styles: OhMyDAW, Logic Pro, Pro Tools, Cubase, Ableton Live, Studio One and REAPER. Pick one under Customize > Layout, or right-click the comp bar above the take lanes. The Pro Tools, Logic and Ableton layouts bring their style along.",
+      "Logic Pro: comps are lettered (Comp A, Comp B), every take gets its own color on its lane and in the comp, and while you swipe a box shows Position and Length.",
+      "Pro Tools: take lanes are playlists (Guitar.01, .02). Dragging selects, the arrow on a lane or Option+Shift+Up promotes it. With nothing selected the arrow promotes the whole take. Ableton works the same way with Enter, and Cmd+Up or Down plays the part under the cursor from the take above or below.",
+      "Cubase and REAPER list the oldest take on top and grey out what is not used. Studio One calls them layers and has an arrow per layer.",
+    ],
+    media: [{ src: "/devlog/comping-styles.jpg", alt: "Take lanes in the Logic Pro style: a color per take, the comp letter A and a Position and Length box while swiping" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.235.0",
     title: "Tracks: make them look like the DAW you know",
     items: [

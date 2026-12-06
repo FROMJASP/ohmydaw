@@ -8,6 +8,7 @@ import { cleanOpens, type Opens } from "./rack";
 import { api } from "@/lib/api";
 import { notePrefsResponse, prefsAllowed } from "@/lib/prefsAccount";
 import { DEFAULT_LOOK, applyLook, cleanLook, type Look } from "@/lib/look";
+import { cleanCompStyle, type CompStyleId } from "@/lib/compStyle";
 
 export const PANELS = ["inspector", "tracks", "panel", "browser", "notes"] as const;
 export type PanelId = (typeof PANELS)[number];
@@ -103,6 +104,8 @@ export interface Layout {
   theme?: string;
   /** Het uiterlijk naast de kleuren: clips, aanslag, dichtheid, knoppen (look.ts). */
   look?: Look;
+  /** Hoe comping eruitziet en werkt (compStyle.ts, docs/comping.md); zonder is het OhMyDAW. */
+  comping?: CompStyleId;
   updatedAt: number;
 }
 
@@ -116,16 +119,16 @@ export type PeakHold = "off" | "short" | "long" | "infinite";
 export type LayoutTemplate = "default" | "protools" | "logic" | "ableton";
 
 /** Een indeling neemt ook het uiterlijk van die DAW mee (docs/themes.md), niet de kleuren. */
-const T = (left: PanelId[], right: PanelId[], headers: "left" | "right", look: Partial<Look> = {}): Omit<Layout, "accent" | "updatedAt" | "v" | "parts"> => ({ left, right, headers, look: { ...DEFAULT_LOOK, ...look } });
+const T = (left: PanelId[], right: PanelId[], headers: "left" | "right", look: Partial<Look> = {}, comping: CompStyleId = "ohmydaw"): Omit<Layout, "accent" | "updatedAt" | "v" | "parts"> => ({ left, right, headers, look: { ...DEFAULT_LOOK, ...look }, comping });
 export const LAYOUT_TEMPLATES: Record<LayoutTemplate, { name: string; parts: Omit<Layout, "accent" | "updatedAt" | "v" | "parts"> }> = {
   // Rustig (3-12-2026, Jasper): alle panelen dicht, spoorkoppen rechts; open ze met hun rand.
   default: { name: "OhMyDAW", parts: T([], [], "right") },
   // Pro Tools: de Tracks-lijst links, geen inspector, rechts niets.
-  protools: { name: "Pro Tools", parts: T(["tracks"], [], "left", { density: "compact" }) },
+  protools: { name: "Pro Tools", parts: T(["tracks"], [], "left", { density: "compact" }, "protools") },
   // Logic: de inspector links, rechts de bibliotheek en browsers.
-  logic: { name: "Logic Pro", parts: T(["inspector"], ["panel"], "left", { clips: "bar", playhead: "head", scroll: "center" }) },
+  logic: { name: "Logic Pro", parts: T(["inspector"], ["panel"], "left", { clips: "bar", playhead: "head", scroll: "center" }, "logic") },
   // Ableton: de browser links, de spoorkoppen rechts van de clips.
-  ableton: { name: "Ableton Live", parts: T(["browser"], [], "right", { density: "compact", selection: "strong" }) },
+  ableton: { name: "Ableton Live", parts: T(["browser"], [], "right", { density: "compact", selection: "strong" }, "ableton") },
 };
 
 /** Waar een paneel komt als je het voor het eerst opent: de inspector en de browser (zoals Ableton) links, de rest rechts. */
@@ -195,6 +198,7 @@ export function cleanLayout(x: unknown): Layout {
     ...(typeof o.theme === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(o.theme) ? { theme: o.theme } : {}),
     ...(o.look ? { look: cleanLook(o.look) } : {}),
     ...(o.opens ? { opens: cleanOpens(o.opens) } : {}),
+    ...(cleanCompStyle(o.comping) ? { comping: cleanCompStyle(o.comping) } : {}),
     updatedAt: typeof o.updatedAt === "number" ? o.updatedAt : 0,
   };
 }

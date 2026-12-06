@@ -25,6 +25,7 @@ import { askConfirm, askText } from "./Dialog";
 import { headersAreDefault, resetHeaders } from "./HeaderCustomizer";
 import { HotkeysPanel, useHotkeys } from "./Hotkeys";
 import { LayoutControls, panelName, useLayout } from "./LayoutUI";
+import { CompingRow } from "./CompingRow";
 import { MouseMappings } from "./MouseMappings";
 import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
 import { TracksSection, showTracksTab } from "./TracksCustomizer";
@@ -57,6 +58,7 @@ export function settingsIndex(s: StudioDict): SettingEntry[] {
     { id: "layout.template", section: "layout", label: s.layTemplate, words: "template pro tools logic ableton" },
     ...PANELS.map((p): SettingEntry => ({ id: `panel.${p}`, section: "layout", label: panelName(p, s), words: "panel left right hidden" })),
     { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
+    { id: "layout.comping", section: "layout", label: s.compingStyle, words: "comping takes playlists lanes layers take folder" },
     { id: "toolbar", section: "toolbar", label: CZ.sections.toolbar, words: "buttons top bottom left right tuner transport" },
     { id: "tracks.editPreset", section: "headers", tab: "edit", label: CZ.editTracks, words: "preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
     { id: "headers.side", section: "headers", tab: "edit", label: CZ.side, words: "left right track headers" },
@@ -269,6 +271,7 @@ function LayoutSection({ s, account, onClose }: { s: StudioDict; account: boolea
             </div>
           );
         })}
+        <CompingRow label={s.compingStyle} />
       </div>
       {host && (
         <button

@@ -107,6 +107,9 @@ export const COMMANDS = [
   { id: "musicalTyping", group: "edit" },
   { id: "captureMidi", group: "edit" },
   { id: "capture", group: "edit" },
+  { id: "compPromote", group: "edit" },
+  { id: "compPrevTake", group: "edit" },
+  { id: "compNextTake", group: "edit" },
   { id: "joinRegions", group: "edit" },
   { id: "trimToSelection", group: "edit" },
   { id: "insertTime", group: "edit" },
@@ -325,6 +328,8 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
       captureMidi: "Mod+Shift+C",
       // Capture: de tijdselectie als clip in de Clips (zoals Pro Tools).
       capture: "Mod+R",
+      // Comping (compStyle.ts): promoten en per stuk een andere take.
+      compPromote: "Mod+Alt+Up", compPrevTake: "Mod+Alt+Shift+Up", compNextTake: "Mod+Alt+Shift+Down",
       // Samenvoegen (heal of consolideren), bijsnijden tot selectie en cursor, naar de volgende of vorige aanslag.
       joinRegions: "Mod+J", trimToSelection: "Alt+T", trimStartToCursor: "Alt+[", trimEndToCursor: "Alt+]", nextTransient: ".", prevTransient: ",",
       // Tijd invoegen en weghalen over het hele stuk (zoals Ableton).
@@ -365,6 +370,8 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
       quickPunch: "Mod+Shift+Space",
       // Capture (de selectie als clip in de Clips-lijst).
       capture: "Mod+R",
+      // Copy Selection to Main Playlist en de versies van een clip doorlopen.
+      compPromote: "Alt+Shift+Up", compPrevTake: "Mod+Alt+Shift+Up", compNextTake: "Mod+Alt+Shift+Down",
       // Memory locations: Enter op het numerieke toetsenbord zet er een, Cmd+5 (numeriek) opent het venster; terugroepen
       // gaat in Pro Tools met punt-cijfer-punt, hier Alt+cijfer.
       addMarker: "NumEnter", markerList: "Mod+Num5",
@@ -401,12 +408,15 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
     bindings: {
       ...COMMON,
       play: "Space", toStart: "Home", record: "F9", loopSelection: "Mod+L", duplicate: "Mod+D",
-      toggleEditMix: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
+      // Tab wisselt Arrangement en Session, zoals in Live (de mixer zit daar in de Session View; Mix zonder toets).
+      sessionView: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
       taller: "Alt+=", shorter: "Alt+-", zoomIn: "=", zoomOut: "-", split: "Mod+E", bounce: "Mod+Shift+R",
       toggleBrowser: "Mod+Alt+B", inspector: "Mod+Alt+I", toggleTracks: "Mod+Alt+T",
       // M zet de Computer MIDI Keyboard aan, zoals in Live.
       musicalTyping: "M",
       captureMidi: "Mod+Shift+C", joinRegions: "Mod+J",
+      // Take lanes: Enter zet de selectie in de hoofdbaan, Cmd/Ctrl+pijl wisselt de take van een stuk.
+      compPromote: "Enter", compPrevTake: "Mod+Up", compNextTake: "Mod+Down",
       // Insert Silence en Delete Time.
       insertTime: "Mod+I", removeTime: "Mod+Shift+Backspace",
       // Locators hebben in Live geen standaardtoets; hier die van OhMyDAW.
@@ -467,7 +477,7 @@ export const TEMPLATES: Record<TemplateId, { name: string; bindings: Bindings }>
  * Hoe vaak de templates toetsen hebben gekregen. Een set die van voor zo'n
  * ronde is, krijgt eenmalig de nieuwe toetsen van zijn template erbij.
  */
-export const TEMPLATE_REV = 31;
+export const TEMPLATE_REV = 32;
 
 /**
  * Toetsen die er in een template bij kwamen, in een bestaande set zetten: alleen
