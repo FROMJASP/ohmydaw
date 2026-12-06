@@ -95,6 +95,10 @@ demp of de playhead) wordt een rol.
 
 ## Uiterlijk (stap 3)
 
+Sinds 0.234.0 (docs/customize.md, ronde 2) staat elke keuze op één plek: Clips, Clip names, Waveform, Corners, Clip edges,
+Grid, Selection, Playhead en Velocity onder Customize > Theme, Density, Buttons, Track names en Track color onder Track
+headers, Scrolling onder Preferences. Elke keuze is een tegel met een getekend voorbeeld (`LookPreview.tsx`).
+
 Naast de kleuren: `Layout.look` (`src/lib/look.ts`, `cleanLook`), dus per workspace en met het account mee,
 gekozen in het themavenster onder Look. Op `<html>` als `data-clips`, `data-vel`, `data-density`,
 `data-buttons`, `data-playhead`, `data-scroll`, `data-selection` (`applyLook`, en al in `ACCENT_SCRIPT` voor de eerste tekening); de CSS staat in

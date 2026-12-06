@@ -106,6 +106,56 @@ await cmd("showEdit");
 await cmd("customizeLayout");
 await p.waitForTimeout(200);
 
+// Eén plek per instelling (6-12-2026): elke data-setting staat in precies één onderdeel, en alles uit de zoeklijst
+// staat ook echt in zijn onderdeel.
+const seen = {};
+for (const sec of ["workspace", "layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"]) {
+  await win.locator(`[data-cz="${sec}"]`).click();
+  await p.waitForTimeout(150);
+  for (const id of await win.locator(".cz-main [data-setting]").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.setting))])) {
+    ok(!seen[id] || seen[id] === sec, `${id} staat op één plek`, `${seen[id]} en ${sec}`);
+    seen[id] = sec;
+  }
+}
+const index = await p.evaluate(() => window.__czIndex.map((e) => [e.id, e.section]));
+for (const [id, sec] of index) ok(seen[id] === sec, `${id} staat onder ${sec}`, seen[id]);
+ok(!Object.keys(seen).some((k) => ["look.names", "look.strip", "look.density", "look.buttons", "look.scroll"].includes(k) && seen[k] === "theme"), "spoorkop en meeschuiven niet meer onder Theme");
+ok((await p.locator(".czwin .lc.parts, .czwin .acc").count()) === 0, "geen onderdelen van de kop of accent onder Layout");
+
+// Zoeken over alle onderdelen: Enter springt erheen.
+await win.locator(".cz-search input").fill("track color");
+await p.waitForTimeout(150);
+ok((await win.locator('.cz-hits [data-hit="look.strip"]').count()) === 1, "zoeken vindt Track color");
+await win.locator(".cz-search input").press("Enter");
+await p.waitForTimeout(300);
+ok((await section()) === "headers", "Enter opent Track headers", await section());
+
+// Terugzetten per onderdeel.
+const reset = win.locator('[data-reset="headers"]');
+await win.locator('[data-setting="look.density"] .lk-tile[data-v="roomy"]').click();
+await p.waitForTimeout(150);
+ok((await p.evaluate(() => document.documentElement.dataset.density)) === "roomy" && !(await reset.isDisabled()), "Roomy, Reset kan");
+await reset.click();
+await p.waitForTimeout(150);
+ok((await p.evaluate(() => document.documentElement.dataset.density)) === "normal" && (await reset.isDisabled()), "Reset zet de spoorkop terug");
+
+// Elk voorbeeld laat zijn eigen keuze zien en volgt het thema; aanwijzen toont het al in de studio.
+await win.locator('[data-cz="theme"]').click();
+await p.waitForTimeout(200);
+const tiles = () => win.locator(".lk-row").evaluateAll((rows) => rows.map((r) => [r.dataset.setting, [...r.querySelectorAll('.lk-tile:not([data-v="auto"]) .lk-pv')].map((x) => x.innerHTML)])); // Auto tekent als wat hij volgt
+const before = await tiles();
+for (const [id, list] of before) ok(new Set(list).size === list.length, `${id}: elke tegel anders`);
+await win.locator(".thm-row", { hasText: "Classic Pro" }).first().click();
+await p.waitForTimeout(300);
+const after = await tiles();
+ok(before.every(([id, list], i) => after[i][0] === id && after[i][1][0] !== list[0]), "de tegels volgen het thema");
+await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
+await p.waitForTimeout(200);
+await win.locator('[data-setting="look.grid"] .lk-tile[data-v="tiles"]').hover();
+ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", "aanwijzen toont Bar tiles in de studio");
+await win.locator(".cz-head h2").hover();
+ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "lines", "weggaan zet terug");
+
 // Geen oude losse vensters.
 ok((await p.locator(".thc.tbc:not(.czwin), .thc.thw:not(.czwin)").count()) === 0, "geen losse Customize-vensters meer");
 await p.keyboard.press("Escape");

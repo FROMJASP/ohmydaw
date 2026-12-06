@@ -231,9 +231,6 @@ export function ToolbarCustomizerBody({ s }: { s: StudioDict }) {
           </button>
         ))}
       </div>
-      <div className="askb">
-        <button className="b dark" onClick={() => set({ place: "top", hide: [...TOOL_HIDDEN], zones: DEFAULT_ZONES })}>{s.thReset}</button>
-      </div>
       {/* De kopie die de muis volgt: in de studio zelf, zodat hij niet met het venster meeschuift. */}
       {drag && typeof document !== "undefined" && createPortal(
         <div className={`tools tbc-ghost ${vertical ? "vert" : ""}`} style={{ left: drag.x, top: drag.y }}>

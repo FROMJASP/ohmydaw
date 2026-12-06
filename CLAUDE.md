@@ -270,10 +270,11 @@ nooit een tweede.
   (`themeClean.ts`, ook op de server: `cleanTheme`, `mergeThemes`, `themeCss`) zet ankers op de lichtheidsschaal,
   basiskleuren per familie, accent en rollen; OhMyDAW Dark geeft precies de oude kleuren. Ingebouwd (`themes.ts`):
   OhMyDAW Dark/Light en per DAW een thema met eigen naam (Classic Pro, Session, Aluminium, Console, Workshop, Slate,
-  Pattern, Modular; "Feels like ..." alleen als uitleg). Actief thema en uiterlijk in `Layout.theme`/`Layout.look`, dus
+  Pattern, Modular; per DAW gegroepeerd als kaarten met een mini-studio sinds 0.234.0). Actief thema en uiterlijk in `Layout.theme`/`Layout.look`, dus
   per workspace; eigen thema's in `ohmydaw-themes` en `users.prefs.themes`. Toepassen: `<style id="omd-theme">`
   (`applyTheme` in theme.ts, CSS ook in `ohmydaw-theme-css` voor `THEME_SCRIPT`); canvas via `themeColor()` en
-  `onThemeChange`. Onderdeel Theme in Customize (`ThemeSection` in `ThemeWindow.tsx`, sinds 0.224.0 geen eigen venster; `view:theme`,
+  `onThemeChange`. Onderdeel Theme in Customize (`ThemeSection` in `ThemeWindow.tsx`, sinds 0.224.0 geen eigen venster; sinds 0.234.0 met
+  Accent en alleen Clips, Timeline en Piano roll: de spoorkop-keuzes van `Look` staan onder Track headers, `scroll` onder Preferences; `view:theme`,
   event `studio:theme`). Uiterlijk (`look.ts`, `themes.css`, `data-clips`/`data-vel`/`data-density`/`data-buttons` op
   html): clips Filled/Title bar/Outline (`clipLook` in LaneCanvas, DOM-clips met `--tc`), aanslag Shade/Bar, dichtheid,
   knopvorm, playhead (lijn, dik, met kop: sticky onder de linialen via `--rulers-h`), meeschuiven (`data-scroll`: per pagina
@@ -1650,6 +1651,14 @@ nooit een tweede.
   `setCustomizeHost` (workspace op het project, "Drag panels…" zet de oude sleepstand aan). Workspace bewaren, delen en
   gedeelde bekijken staan sinds 0.227.0 alleen in Customize > Workspace (het View-menu wisselt alleen). Edit-menu in de
   kopbalk (`EditMenu.tsx`, Undo, Redo, Undo History) in Edit en Mix gelijk. Test: `tests/e2e/customize.mjs`.
+  **Ronde 2** (6-12-2026, app 0.234.0, Jasper: "je kan helemaal niet zien wat je precies veranderd", track header-dingen
+  stonden onder Theme): **één plek per instelling**, tabel in docs/customize.md. Spoorkop (kant, Density, Buttons, Track names,
+  Track color) onder Track headers, accent onder Theme, Scrolling onder Preferences; Layout houdt Start from, panelen en
+  export/import. Elke instelling heeft `data-setting` in precies één onderdeel en een regel in `settingsIndex`
+  (CustomizeWindow.tsx): een nieuwe instelling krijgt beide, anders faalt customize.mjs. Keuzes zijn tegels (`LookRow` in
+  `LookControls.tsx`) met een getekend stukje studio (`MiniStudio` in `LookPreview.tsx`, SVG in het actieve thema, alleen kleuren
+  uit het thema); aanwijzen toont het in de studio. Thema's als kaarten met mini-studio per DAW (Dark en Light naast elkaar).
+  Zoekveld bovenin, Reset naast de titel (`RESETS`). Bord `ba ?set=customize-5`.
 - **Uitlegvak** (5-12-2026, app 0.224.0, Jasper: "uitleg die standaard aanstaat maar die gebruiker ook kan hiden"): zoals de Info
   View van Ableton, `Explain.tsx` (in StudioMenus). Wijs een knop aan: linksonder wat hij doet. Teksten op één plek:
   `src/i18n/explain.ts` (`EXPLAIN_CMDS` per commando, `EXPLAIN_BLOCKS` per balkblok, `BLOCK_SELECTOR`); een knop met

@@ -8,11 +8,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TH } from "@/i18n/themes";
 import { BASE, ROLES, TOKENS, cleanColor, readabilityFixes, resolved, slotColor, type Theme, type TokenName } from "@/lib/themeClean";
-import { BUILT_IN_THEMES, type BuiltInTheme } from "@/lib/themes";
+import { BUILT_IN_THEMES, DEFAULT_THEME, type BuiltInTheme } from "@/lib/themes";
 import { activeThemeId, deleteTheme, newThemeId, previewTheme, saveTheme, setActiveTheme, themeFile, themeFromFile, useThemes } from "@/lib/theme";
-import { BUTTON_SHAPES, CLIP_LOOKS, CORNERS, DEFAULT_LOOK, DENSITIES, GRIDS, INSETS, NAMES, PLAYHEADS, SCROLLS, SELECTIONS, STRIPS, TITLES, VELOCITY_LOOKS, WAVES, cleanLook, type Look } from "@/lib/look";
-import { layoutNow, setLayout } from "@/lib/layout";
-import { useLayout } from "./LayoutUI";
+import { CLIP_LOOKS, CORNERS, DEFAULT_LOOK, GRIDS, INSETS, PLAYHEADS, SELECTIONS, TITLES, VELOCITY_LOOKS, WAVES, cleanLook, type Look } from "@/lib/look";
+import { ACCENTS, layoutNow, setLayout } from "@/lib/layout";
+import { ACCENT_SWATCH, useLayout } from "./LayoutUI";
+import { LookRow, useActivePalette } from "./LookControls";
+import { MiniStudio, paletteOf } from "./LookPreview";
 import { askConfirm, askText } from "./Dialog";
 
 const GROUPS: { id: keyof typeof TH.groups; tokens: TokenName[] }[] = [
@@ -26,9 +28,6 @@ const GROUPS: { id: keyof typeof TH.groups; tokens: TokenName[] }[] = [
   { id: "colors", tokens: ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "overlay", "shadow"] },
 ];
 const ROLE_SET = new Set<string>(ROLES);
-/** Het uiterlijk (clips, aanslag, dichtheid, knoppen), stap 3 van docs/themes.md. */
-const LOOK_READY = true;
-
 /** Wat een rol zonder eigen waarde laat zien (de kleur die hij nu van zijn familie krijgt). */
 function roleShown(t: Theme, k: TokenName): string {
   const tk = resolved(t);
@@ -38,16 +37,29 @@ function roleShown(t: Theme, k: TokenName): string {
   return from[k] ? slotColor(from[k]!, tk) : tk.ink3;
 }
 
-/** Vijf vakjes die het thema samenvatten: tijdlijn, paneel, tekst, accent, opnemen. */
-function Swatch({ t }: { t: Theme }) {
-  const k = resolved(t);
-  return (
-    <span className="thm-sw" aria-hidden>
-      {[k.timeline, k.panel, k.window, k.ink, k.hl, roleShown(t, "rec"), roleShown(t, "solo")].map((c, i) => (
-        <i key={i} style={{ background: c }} />
-      ))}
-    </span>
-  );
+/** De DAW van een ingebouwd thema ("Pro Tools Classic" en "REAPER 5" horen bij hun DAW): zo staan Dark en Light naast elkaar. */
+function dawOf(t: BuiltInTheme | Theme): string {
+  const like = "like" in t ? t.like : undefined;
+  return like ? like.replace(/ (Classic|\d+)$/, "") : "OhMyDAW";
+}
+
+/** De keuzes onder Theme (tijdlijn en clips); de spoorkop staat onder Track headers, meeschuiven onder Preferences. */
+export const THEME_LOOK = { clips: ["clips", "title", "wave", "corners"], timeline: ["inset", "grid", "selection", "playhead"], roll: ["velocity"] } as const;
+const VALUES = { clips: CLIP_LOOKS, title: TITLES, wave: WAVES, corners: CORNERS, inset: INSETS, grid: GRIDS, selection: SELECTIONS, playhead: PLAYHEADS, velocity: VELOCITY_LOOKS } as const;
+type ThemeLookKey = keyof typeof VALUES;
+const THEME_KEYS = Object.keys(VALUES) as ThemeLookKey[];
+
+/** Alles van Theme terug naar de standaard: OhMyDAW Dark, geen eigen accent, de tijdlijn en clips zoals OhMyDAW. */
+export function resetThemeSection() {
+  const l = layoutNow();
+  const look = cleanLook(l.look);
+  for (const k of THEME_KEYS) (look as unknown as Record<string, unknown>)[k] = DEFAULT_LOOK[k];
+  setLayout({ ...l, theme: undefined, accent: "neutral", look });
+}
+export function themeSectionIsDefault(): boolean {
+  const l = layoutNow();
+  const look = cleanLook(l.look);
+  return (!l.theme || l.theme === DEFAULT_THEME.id) && l.accent === "neutral" && THEME_KEYS.every((k) => look[k] === DEFAULT_LOOK[k]);
 }
 
 export function ThemeSection() {
@@ -55,6 +67,7 @@ export function ThemeSection() {
   const layout = useLayout();
   const active = layout.theme ?? activeThemeId();
   const look = cleanLook(layout.look);
+  const p = useActivePalette();
   const [editing, setEditing] = useState<Theme | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -91,101 +104,103 @@ export function ThemeSection() {
     setActiveTheme(saved.id);
     setEditing(saved);
   };
-  const applyLookOf = (t: BuiltInTheme) => t.look && setLayout({ ...layoutNow(), look: t.look });
-  const setLook = <K extends keyof Look>(k: K, v: Look[K]) => setLayout({ ...layoutNow(), look: { ...look, [k]: v } });
 
   const all: (BuiltInTheme | Theme)[] = [...BUILT_IN_THEMES, ...own];
   const current = all.find((t) => t.id === active);
+  const curLook = current && "look" in current ? (current as BuiltInTheme).look : undefined;
+  const lookMatches = !!curLook && JSON.stringify(cleanLook(curLook)) === JSON.stringify(look);
 
-  const row = (t: BuiltInTheme | Theme, mine: boolean) => (
-    <div key={t.id} className={`thm-row ${t.id === active ? "on" : ""}`} role="button" tabIndex={0} onClick={() => pick(t)} onKeyDown={(e) => e.key === "Enter" && pick(t)}>
-      <Swatch t={t} />
-      <span className="thm-n">
-        <b>{t.name}</b>
-        <small>{"like" in t && t.like ? TH.like(t.like) : t.mode === "light" ? TH.light : TH.dark}</small>
-      </span>
-      {mine ? (
-        <button className="thm-x" title={TH.remove} onClick={async (e) => {
-          e.stopPropagation();
-          if (await askConfirm(TH.removeAsk(t.name), { danger: true, ok: TH.remove })) {
-            if (editing?.id === t.id) setEditing(null);
-            deleteTheme(t.id);
-          }
-        }}>×</button>
-      ) : null}
-    </div>
-  );
+  // Per DAW één groep, Dark en Light naast elkaar.
+  const groups: { daw: string; list: (BuiltInTheme | Theme)[] }[] = [];
+  for (const t of BUILT_IN_THEMES) {
+    const d = dawOf(t);
+    const g = groups.find((x) => x.daw === d);
+    if (g) g.list.push(t);
+    else groups.push({ daw: d, list: [t] });
+  }
 
-  return (
-    <div className="thm">
-      <div className="thm-list">
-        <div className="thm-h">{TH.builtIn}</div>
-        {BUILT_IN_THEMES.map((t) => row(t, false))}
-        {own.length > 0 && <div className="thm-h">{TH.yours}</div>}
-        {own.map((t) => row(t, true))}
-        <div className="thm-foot">
-          <button className="b dark" onClick={() => current && copy(current)}>{TH.edit}</button>
-          <button className="b dark" onClick={() => file.current?.click()}>{TH.importFile}</button>
-          {err && <span className="thm-err">{err}</span>}
-          <input ref={file} type="file" accept=".omdtheme,.json,application/json" hidden onChange={async (e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f) return;
-            const t = themeFromFile(await f.text());
-            const saved = t && saveTheme(t);
-            setErr(saved ? null : TH.importFailed);
-            if (saved) {
-              setActiveTheme(saved.id);
-              setEditing(saved);
+  const card = (t: BuiltInTheme | Theme, mine: boolean) => {
+    const tl = "look" in t && (t as BuiltInTheme).look ? (t as BuiltInTheme).look! : look;
+    return (
+      <div key={t.id} className={`thm-row thm-card ${t.id === active ? "on" : ""}`} data-theme={t.id} role="button" tabIndex={0} aria-pressed={t.id === active} onClick={() => pick(t)} onKeyDown={(e) => e.key === "Enter" && pick(t)}>
+        <MiniStudio className="thm-thumb" p={paletteOf(t)} look={tl} />
+        <span className="thm-n">
+          <b>{t.name}</b>
+          <small>{t.mode === "light" ? TH.light : TH.dark}</small>
+        </span>
+        {mine ? (
+          <button className="thm-x" title={TH.remove} onClick={async (e) => {
+            e.stopPropagation();
+            if (await askConfirm(TH.removeAsk(t.name), { danger: true, ok: TH.remove })) {
+              if (editing?.id === t.id) setEditing(null);
+              deleteTheme(t.id);
             }
-          }} />
-        </div>
+          }}>×</button>
+        ) : null}
       </div>
-      <div className="thm-side">
-        {LOOK_READY && <LookPicker look={look} set={setLook} />}
-        {LOOK_READY && current && "look" in current && current.look && JSON.stringify(current.look) !== JSON.stringify(look) && (
-          <button className="b dark thm-uselook" onClick={() => applyLookOf(current as BuiltInTheme)}>{TH.useLook}</button>
+    );
+  };
+
+  const lookRows = (keys: readonly ThemeLookKey[]) => keys.map((k) => <LookRow key={k} k={k} values={VALUES[k] as readonly Look[typeof k][]} p={p} />);
+
+  return (
+    <div className="thm thm2" data-setting="theme">
+      <div className="thm-grid">
+        {groups.map((g) => (
+          <div key={g.daw} className="thm-daw">
+            <div className="thm-dawn">{g.daw}</div>
+            <div className="thm-pair">{g.list.map((t) => card(t, false))}</div>
+          </div>
+        ))}
+        {own.length > 0 && (
+          <div className="thm-daw thm-own">
+            <div className="thm-dawn">{TH.yours}</div>
+            <div className="thm-pair">{own.map((t) => card(t, true))}</div>
+          </div>
         )}
-        {editing && <ThemeEditor t={editing} onChange={change} />}
       </div>
+      <div className="thm-foot">
+        <button className="b dark" onClick={() => current && copy(current)}>{TH.edit}</button>
+        <button className="b dark" onClick={() => file.current?.click()}>{TH.importFile}</button>
+        {err && <span className="thm-err">{err}</span>}
+        <input ref={file} type="file" accept=".omdtheme,.json,application/json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          const t = themeFromFile(await f.text());
+          const saved = t && saveTheme(t);
+          setErr(saved ? null : TH.importFailed);
+          if (saved) {
+            setActiveTheme(saved.id);
+            setEditing(saved);
+          }
+        }} />
+      </div>
+      {editing && <ThemeEditor t={editing} onChange={change} />}
+
+      <h3>{TH.accent}</h3>
+      <div className="thm-acc" data-setting="accent">
+        {ACCENTS.map((a) => (
+          <button key={a} className={`thm-accb ${layout.accent === a ? "on" : ""}`} aria-pressed={layout.accent === a} title={TH.accentNames[a]} onClick={() => setLayout({ ...layoutNow(), accent: a })}>
+            <i style={{ background: a === "neutral" ? paletteOf(current ?? DEFAULT_THEME).hl : ACCENT_SWATCH[a] }} />
+            <span>{TH.accentNames[a]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="thm-lookh">
+        <h3>{TH.look}</h3>
+        {curLook && (lookMatches
+          ? <span className="thm-lookfrom" data-look-from={current!.id}><MiniStudio className="thm-lookmini" p={p} look={curLook} />{TH.lookFrom(current!.name)}</span>
+          : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout({ ...layoutNow(), look: curLook })}><MiniStudio className="thm-lookmini" p={p} look={curLook} />{TH.takeLook(current!.name)}</button>)}
+      </div>
+      <div className="lk-group" data-group="clips"><div className="lk-gh">{TH.lookGroups.clips}</div>{lookRows(THEME_LOOK.clips)}</div>
+      <div className="lk-group" data-group="timeline"><div className="lk-gh">{TH.lookGroups.timeline}</div>{lookRows(THEME_LOOK.timeline)}</div>
+      <div className="lk-group" data-group="roll"><div className="lk-gh">{TH.lookGroups.roll}</div>{lookRows(THEME_LOOK.roll)}</div>
     </div>
   );
 }
 
-function LookPicker({ look, set }: { look: Look; set: <K extends keyof Look>(k: K, v: Look[K]) => void }) {
-  const line = <K extends keyof Look>(k: K, values: readonly Look[K][]) => (
-    <div className="thm-look" title={TH.lookTips[k]}>
-      <span>{TH.lookNames[k]}</span>
-      <span className="seg">
-        {values.map((v) => (
-          <button key={v} className={`b ${look[k] === v ? "on" : "dark"}`} onClick={() => set(k, v)}>{k === "velocity" && v === "bar" ? TH.velBar : (TH.lookValuesBy[k]?.[v] ?? TH.lookValues[v])}</button>
-        ))}
-      </span>
-    </div>
-  );
-  return (
-    <div className="thm-looks">
-      <div className="thm-h">{TH.look}</div>
-      {line("clips", CLIP_LOOKS)}
-      {line("velocity", VELOCITY_LOOKS)}
-      {line("density", DENSITIES)}
-      {line("buttons", BUTTON_SHAPES)}
-      {line("playhead", PLAYHEADS)}
-      {line("scroll", SCROLLS)}
-      {line("selection", SELECTIONS)}
-      {line("names", NAMES)}
-      {line("corners", CORNERS)}
-      {line("title", TITLES)}
-      {line("wave", WAVES)}
-      {line("inset", INSETS)}
-      {line("strip", STRIPS)}
-      {line("grid", GRIDS)}
-      {JSON.stringify(look) !== JSON.stringify(DEFAULT_LOOK) && (
-        <button className="b dark thm-reset" onClick={() => setLayout({ ...layoutNow(), look: DEFAULT_LOOK })}>{TH.reset}</button>
-      )}
-    </div>
-  );
-}
 
 function ThemeEditor({ t, onChange }: { t: Theme; onChange(t: Theme): void }) {
   const tk = useMemo(() => resolved(t), [t]);

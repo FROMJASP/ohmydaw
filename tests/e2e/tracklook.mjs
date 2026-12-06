@@ -67,6 +67,7 @@ for (const [name, want] of Object.entries(EXPECT)) {
 await p.evaluate(() => window.dispatchEvent(new Event("studio:theme")));
 await p.locator(".czwin[data-section=theme]").waitFor();
 await p.locator(".thm-look", { hasText: "Corners" }).getByRole("button", { name: "Round", exact: true }).click();
+await p.locator('.czwin [data-cz="headers"]').click();
 await p.locator(".thm-look", { hasText: "Track color" }).getByRole("button", { name: "Number", exact: true }).click();
 const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look);
 ok(saved?.corners === "round" && saved?.strip === "number", "vormkeuzes staan in de indeling", JSON.stringify(saved));

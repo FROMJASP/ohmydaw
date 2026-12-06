@@ -6,7 +6,7 @@
 // Openen: openCustomize(onderdeel) uit src/lib/customize.ts; rechtsklik > Customize… opent op het juiste
 // onderdeel. Niet modaal en te verslepen, zodat je de studio ernaast ziet veranderen.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
 import { CUSTOMIZE_SECTIONS, customizeHost, openAudioSetup, rememberSection, type CustomizeSection } from "@/lib/customize";
@@ -14,17 +14,20 @@ import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspa
 import { captureNow } from "@/lib/captureSettings";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
 import { WS } from "@/i18n/workspaceShare";
-import { layoutNow, movePanel, PANELS, setLayout, sideOf } from "@/lib/layout";
+import { DEFAULT_ZONES, LAYOUT_TEMPLATES, layoutNow, movePanel, PANELS, setLayout, sideOf, TOOL_HIDDEN } from "@/lib/layout";
+import { SCROLLS } from "@/lib/look";
+import { TH } from "@/i18n/themes";
 import { SOURCE_URL, DISCORD_URL } from "@/lib/links";
 import { CURSOR_PICKER } from "@/lib/cursor";
 import { UpdateSettings } from "@/components/UpdateCheck";
 import { CursorPicker } from "./CursorPicker";
 import { askConfirm, askText } from "./Dialog";
-import { HeaderCustomizerBody } from "./HeaderCustomizer";
+import { HeaderCustomizerBody, headersAreDefault, resetHeaders } from "./HeaderCustomizer";
 import { HotkeysPanel, useHotkeys } from "./Hotkeys";
 import { LayoutControls, panelName, useLayout } from "./LayoutUI";
 import { MouseMappings } from "./MouseMappings";
-import { ThemeSection } from "./ThemeWindow";
+import { ThemeSection, THEME_LOOK, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
+import { LookRow, useActivePalette } from "./LookControls";
 import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
 import { useDragWindow } from "./useDragWindow";
@@ -43,6 +46,56 @@ const ICONS: Record<CustomizeSection, React.ReactNode> = {
   prefs: <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2" /><path d="M7 1.5v2M7 10.5v2M1.5 7h2M10.5 7h2M3.1 3.1l1.4 1.4M9.5 9.5l1.4 1.4M3.1 10.9l1.4-1.4M9.5 4.5l1.4-1.4" /></svg>,
 };
 
+/** Eén instelling: waar ze staat en hoe je haar vindt. Elke `id` staat als data-setting in precies één onderdeel. */
+export interface SettingEntry { id: string; section: CustomizeSection; label: string; words?: string }
+
+export function settingsIndex(s: StudioDict): SettingEntry[] {
+  const look = (k: keyof typeof TH.lookNames, section: CustomizeSection): SettingEntry => ({ id: `look.${k}`, section, label: TH.lookNames[k], words: TH.lookTips[k] });
+  return [
+    { id: "workspace", section: "workspace", label: CZ.sections.workspace, words: "save share browse voice-over" },
+    { id: "layout.template", section: "layout", label: s.layTemplate, words: "template pro tools logic ableton" },
+    ...PANELS.map((p): SettingEntry => ({ id: `panel.${p}`, section: "layout", label: panelName(p, s), words: "panel left right hidden" })),
+    { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
+    { id: "toolbar", section: "toolbar", label: CZ.sections.toolbar, words: "buttons top bottom left right tuner transport" },
+    { id: "headers.side", section: "headers", label: CZ.side, words: "left right track headers" },
+    { id: "headers.parts", section: "headers", label: s.layTrackParts, words: Object.values(s.partNames).join(" ") },
+    look("density", "headers"), look("buttons", "headers"), look("names", "headers"), look("strip", "headers"),
+    { id: "mouse", section: "mouse", label: CZ.sections.mouse, words: "drag modifier slip razor scrub" },
+    { id: "keys", section: "keys", label: CZ.sections.keys, words: "shortcuts hotkeys midi scripts" },
+    { id: "theme", section: "theme", label: CZ.sections.theme, words: "colors dark light pro tools logic ableton cubase reaper studio one fl bitwig" },
+    { id: "accent", section: "theme", label: TH.accent, words: "highlight color" },
+    ...[...THEME_LOOK.clips, ...THEME_LOOK.timeline, ...THEME_LOOK.roll].map((k) => look(k, "theme")),
+    { id: "prefs.explain", section: "prefs", label: CZ.explain, words: "help info" },
+    { id: "prefs.audio", section: "prefs", label: s.audioSetup, words: "interface buffer sample rate" },
+    { id: "prefs.updates", section: "prefs", label: CZ.updates, words: "version update" },
+    { id: "prefs.radial", section: "prefs", label: CZ.radial, words: "pie menu" },
+    look("scroll", "prefs"),
+  ];
+}
+
+/** Terugzetten per onderdeel: alleen wat in dat onderdeel staat. */
+const RESETS: Partial<Record<CustomizeSection, { reset(): void; isDefault(): boolean }>> = {
+  layout: {
+    reset: () => setLayout({ ...layoutNow(), left: [...LAYOUT_TEMPLATES.default.parts.left], right: [...LAYOUT_TEMPLATES.default.parts.right] }),
+    isDefault: () => {
+      const l = layoutNow();
+      return JSON.stringify([l.left, l.right]) === JSON.stringify([LAYOUT_TEMPLATES.default.parts.left, LAYOUT_TEMPLATES.default.parts.right]);
+    },
+  },
+  toolbar: {
+    reset: () => setLayout({ ...layoutNow(), toolbar: { place: "top", hide: [...TOOL_HIDDEN], zones: DEFAULT_ZONES } }),
+    isDefault: () => {
+      const t = layoutNow().toolbar;
+      return !t || (t.place === "top" && JSON.stringify(t.hide) === JSON.stringify(TOOL_HIDDEN) && (!t.zones || JSON.stringify(t.zones) === JSON.stringify(DEFAULT_ZONES)));
+    },
+  },
+  headers: { reset: resetHeaders, isDefault: headersAreDefault },
+  theme: { reset: resetThemeSection, isDefault: themeSectionIsDefault },
+};
+
+const RESET_ICON = <svg viewBox="0 0 14 14" aria-hidden><path d="M3 7a4 4 0 1 0 1.2-2.9" /><path d="M3 2.2v2.6h2.6" /></svg>;
+const SEARCH_ICON = <svg viewBox="0 0 14 14" aria-hidden><circle cx="6" cy="6" r="3.8" /><path d="m9 9 3.2 3.2" /></svg>;
+
 export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   s: StudioDict;
   section: CustomizeSection;
@@ -54,6 +107,33 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   const win = useDragWindow("customize", width, () => ({ x: Math.round((window.innerWidth - width) / 2), y: 70 }));
   useEscClose(onClose);
   useEffect(() => rememberSection(section), [section]);
+  useLayout(); // Reset kijkt naar de indeling
+  const index = useMemo(() => settingsIndex(s), [s]);
+  const [q, setQ] = useState("");
+  const hits = useMemo(() => {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    return index.filter((e) => {
+      const hay = `${e.label} ${CZ.sections[e.section]} ${e.words ?? ""}`.toLowerCase();
+      return words.every((w) => hay.includes(w));
+    }).slice(0, 12);
+  }, [q, index]);
+  useEffect(() => {
+    (window as unknown as { __czIndex?: SettingEntry[] }).__czIndex = index;
+  }, [index]);
+  const go = (e: SettingEntry) => {
+    onSection(e.section);
+    setQ("");
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`.czwin [data-setting="${e.id}"]`);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.classList.add("cz-flash");
+      setTimeout(() => el.classList.remove("cz-flash"), 1400);
+    }, 60);
+  };
+  const reset = RESETS[section];
+  const isDefault = reset ? reset.isDefault() : true;
 
   return (
     <div className="thc tbwin czwin" role="dialog" aria-label={CZ.title} style={{ ...win.style, width }} data-section={section}>
@@ -63,6 +143,34 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
       </div>
       <div className="cz-body">
         <nav className="cz-nav">
+          <label className="cz-search">
+            {SEARCH_ICON}
+            <input
+              value={q}
+              placeholder={CZ.search}
+              aria-label={CZ.search}
+              spellCheck={false}
+              data-noemoji
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && hits[0]) go(hits[0]);
+                if (e.key === "Escape" && q) {
+                  e.stopPropagation();
+                  setQ("");
+                }
+              }}
+            />
+          </label>
+          {hits.length > 0 && (
+            <div className="cz-hits">
+              {hits.map((h) => (
+                <button key={h.id} data-hit={h.id} onClick={() => go(h)}>
+                  <span>{h.label}</span>
+                  <small>{CZ.sections[h.section]}</small>
+                </button>
+              ))}
+            </div>
+          )}
           {CUSTOMIZE_SECTIONS.map((id) => (
             <button key={id} className={section === id ? "on" : ""} data-cz={id} onClick={() => onSection(id)}>
               {ICONS[id]}
@@ -71,13 +179,21 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
           ))}
         </nav>
         <div className="cz-main">
-          <h2>{CZ.sections[section]}</h2>
+          <div className="cz-head">
+            <h2>{CZ.sections[section]}</h2>
+            {reset && (
+              <button className="cz-reset" data-reset={section} disabled={isDefault} title={CZ.resetTip(CZ.sections[section])} onClick={reset.reset}>
+                {RESET_ICON}
+                <span>{CZ.reset}</span>
+              </button>
+            )}
+          </div>
           {section === "workspace" && <WorkspaceSection s={s} />}
           {section === "layout" && <LayoutSection s={s} account={account} onClose={onClose} />}
-          {section === "toolbar" && <ToolbarCustomizerBody s={s} />}
+          {section === "toolbar" && <div data-setting="toolbar"><ToolbarCustomizerBody s={s} /></div>}
           {section === "headers" && <HeaderCustomizerBody s={s} />}
-          {section === "mouse" && <MouseSection />}
-          {section === "keys" && <HotkeysPanel s={s} noMouse />}
+          {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
+          {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
           {section === "theme" && <ThemeSection />}
           {section === "prefs" && <PrefsSection s={s} />}
         </div>
@@ -94,7 +210,7 @@ function WorkspaceSection({ s }: { s: StudioDict }) {
     if (name) saveWorkspace(name, host?.studioNow() ?? activeWorkspace().studio, captureNow());
   };
   return (
-    <div className="cz-ws">
+    <div className="cz-ws" data-setting="workspace">
       <p className="cz-note">{CZ.wsIntro}</p>
       <div className="cz-list">
         {[...BUILT_IN, ...ws.own].map((w) => (
@@ -136,7 +252,7 @@ function LayoutSection({ s, account, onClose }: { s: StudioDict; account: boolea
           const at = l.left.includes(p) ? "left" : l.right.includes(p) ? "right" : null;
           const put = (side: "left" | "right" | null) => setLayout(movePanel(layoutNow(), p, side));
           return (
-            <div key={p} className="cz-row" data-panel-row={p}>
+            <div key={p} className="cz-row" data-panel-row={p} data-setting={`panel.${p}`}>
               <span className="cz-name">{panelName(p, s)}</span>
               <span className="seg">
                 <button className={`b ${at === "left" ? "on" : ""}`} onClick={() => put("left")}>{s.layLeft}</button>
@@ -168,14 +284,16 @@ function MouseSection() {
 
 function PrefsSection({ s }: { s: StudioDict }) {
   const hot = useHotkeys();
+  const pal = useActivePalette();
   return (
     <div className="prefs legacy cz-prefs">
-      <ExplainToggle />
-      <section className="cz-audio">
+      <div data-setting="prefs.explain"><ExplainToggle /></div>
+      <section className="cz-audio" data-setting="prefs.audio">
         <button type="button" className="b" data-audio-setup onClick={openAudioSetup}>{s.audioSetup}</button>
       </section>
-      <UpdateSettings />
-      <RadialPrefsRow keyLabel={hot.label("radialMenu")} />
+      <div className="lk-group" data-group="playback"><LookRow k="scroll" values={SCROLLS} p={pal} /></div>
+      <div data-setting="prefs.updates"><UpdateSettings /></div>
+      <div data-setting="prefs.radial"><RadialPrefsRow keyLabel={hot.label("radialMenu")} /></div>
       {CURSOR_PICKER && <CursorPicker s={s} />}
       <p className="src">
         OhMyDAW · <a href={SOURCE_URL}>{s.sourceCode}</a> · <a href={DISCORD_URL}>Discord</a> · AGPL-3.0

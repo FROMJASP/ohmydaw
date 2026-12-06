@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.234.0",
+    title: "Customize, redone: see what you change",
+    items: [
+      "Every look choice is now a small drawn piece of the studio in your own theme: you see the clip, the track header or the playhead exactly as that choice makes it. Point at one and the studio behind the window shows it straight away.",
+      "Themes are cards with a mini studio, grouped by DAW with Dark and Light side by side. Accent moved to Theme, and the theme tells you when its own look is in use or lets you take it in one click.",
+      "Every setting lives in one place: track header things (side, density, buttons, names, track color) under Track headers, scrolling under Preferences. Search at the top finds any setting, and each part has its own Reset.",
+    ],
+    media: [{ src: "/devlog/customize-look.jpg", alt: "Customize > Theme with each clip, timeline and playhead choice drawn as a small preview" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.233.0",
     title: "Tracks and regions shaped like your DAW",
     items: [

@@ -40,7 +40,9 @@ await p.locator(".thm-c", { hasText: "Timeline" }).locator(".thm-hex").fill("#12
 await p.waitForTimeout(200);
 ok((await bgOf(".studio .edit")) === "rgb(18, 52, 86)", "een kleur in de editor is meteen te zien");
 // Uiterlijk: per keuze een attribuut op html, bewaard in de indeling (dus per workspace).
-for (const [row, btn, attr, val] of [["Clips", "Title bar", "clips", "bar"], ["Playhead", "With head", "playhead", "head"], ["Scrolling", "Centered", "scroll", "center"], ["Density", "Compact", "density", "compact"]]) {
+// Sinds 0.234.0 staat elke keuze op één plek: de spoorkop onder Track headers, meeschuiven onder Preferences.
+for (const [sec, row, btn, attr, val] of [["theme", "Clips", "Title bar", "clips", "bar"], ["theme", "Playhead", "With head", "playhead", "head"], ["prefs", "Scrolling", "Centered", "scroll", "center"], ["headers", "Density", "Compact", "density", "compact"]]) {
+  await p.locator(`.czwin [data-cz="${sec}"]`).click();
   await p.locator(".thm-look", { hasText: row }).getByRole("button", { name: btn, exact: true }).click();
   ok((await p.evaluate((a) => document.documentElement.dataset[a], attr)) === val, `uiterlijk ${row}: ${btn}`);
 }

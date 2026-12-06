@@ -20,7 +20,11 @@ export const TH = {
   done: "Done",
   reset: "Reset",
   look: "Look",
-  useLook: "Also use its look",
+  takeLook: (n: string) => `Use the ${n} look`,
+  lookFrom: (n: string) => `${n} look`,
+  lookGroups: { clips: "Clips", timeline: "Timeline", roll: "Piano roll" },
+  accent: "Accent",
+  accentNames: { neutral: "Theme", blue: "Blue", green: "Green", orange: "Orange", purple: "Purple" } as Record<string, string>,
   lookNames: {
     clips: "Clips",
     velocity: "Velocity",

@@ -12,13 +12,11 @@ import { Select } from "./Select";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import {
-  ACCENTS, cleanLayout, defaultLayout, exportLayout, hidden, importLayout, layoutNow, LAYOUT_TEMPLATES, movePanel,
+  cleanLayout, defaultLayout, exportLayout, hidden, importLayout, layoutNow, LAYOUT_TEMPLATES, movePanel,
   setLayout, subscribeLayout, togglePanel, type Accent, type Layout, type LayoutTemplate, type PanelId,
-  TRACK_PARTS, type TrackPart, PANEL_WIDTHS, type SizedPanel, sideOf,
+  PANEL_WIDTHS, type SizedPanel, sideOf,
 } from "@/lib/layout";
 
-/** Knoppen die in de spoorkop een teken zijn, staan hier ook zo; de rest met hun naam. */
-const PART_ICON: Partial<Record<TrackPart, string>> = { rec: "●", monitor: "I", solo: "S", mute: "M", phase: "Ø", lanes: "▸" };
 import { announceMenu, onOtherMenu } from "@/lib/menus";
 import { applyWorkspace, BUILT_IN, deleteWorkspace, useWorkspaces, type WorkspaceStudio } from "@/lib/workspace";
 import { setStudioHost } from "@/lib/sharedOpen";
@@ -28,7 +26,7 @@ export function useLayout(): Layout {
   return useSyncExternalStore(subscribeLayout, layoutNow, () => SERVER);
 }
 
-const ACCENT_SWATCH: Record<Accent, string> = { neutral: "#d6d6da", blue: "#3d6fd1", green: "#4fcf7f", orange: "#f08a3c", purple: "#9273e6" };
+export const ACCENT_SWATCH: Record<Accent, string> = { neutral: "#d6d6da", blue: "#3d6fd1", green: "#4fcf7f", orange: "#f08a3c", purple: "#9273e6" };
 
 export function panelName(p: PanelId, s: StudioDict) {
   return p === "tracks" ? s.layTracks : p === "inspector" ? s.layInspector : p === "browser" ? s.viewBrowser : p === "notes" ? NOTES.title : s.layPanel;
@@ -160,7 +158,7 @@ export function LayoutControls({ s, l }: { s: StudioDict; l: Layout }) {
   const [err, setErr] = useState<string | null>(null);
   return (
     <>
-      <label className="lc">
+      <label className="lc" data-setting="layout.template">
         <span>{s.layTemplate}</span>
         <Select
           value=""
@@ -175,30 +173,7 @@ export function LayoutControls({ s, l }: { s: StudioDict; l: Layout }) {
           ))}
         </Select>
       </label>
-      <span className="lc">
-        <span>{s.layHeaders}</span>
-        <span className="seg">
-          <button className={`b ${l.headers === "left" ? "on" : ""}`} onClick={() => setLayout({ ...l, headers: "left" })}>{s.layLeft}</button>
-          <button className={`b ${l.headers === "right" ? "on" : ""}`} onClick={() => setLayout({ ...l, headers: "right" })}>{s.layRight}</button>
-        </span>
-      </span>
-      <span className="lc">
-        <span>{s.layAccent}</span>
-        <span className="acc">
-          {ACCENTS.map((a) => (
-            <button key={a} className={l.accent === a ? "on" : ""} style={{ background: ACCENT_SWATCH[a] }} title={s.accentNames[a]} onClick={() => setLayout({ ...l, accent: a })} />
-          ))}
-        </span>
-      </span>
-      <span className="lc parts">
-        <span>{s.layTrackParts}</span>
-        {TRACK_PARTS.map((k) => (
-          <button key={k} className={`b ${l.parts[k] ? "on" : ""}`} title={s.partNames[k]} onClick={() => setLayout({ ...l, parts: { ...l.parts, [k]: !l.parts[k] } })}>
-            {PART_ICON[k] ?? s.partNames[k]}
-          </button>
-        ))}
-      </span>
-      <span className="lc files">
+      <span className="lc files" data-setting="layout.files">
         <button
           className="b dark"
           onClick={() => {
