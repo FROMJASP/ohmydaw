@@ -326,7 +326,7 @@ mod tests {
 
     fn spec() -> ArrangementSpec {
         let mut tracks: Vec<TrackSpec> = (0..40)
-            .map(|i| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+            .map(|i| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
                 id: format!("t{i}"),
                 volume_db: -12.0 + (i % 5) as f64,
                 pan: (i as f64 / 20.0) - 1.0,
@@ -345,7 +345,7 @@ mod tests {
                 regions: vec![RegionSpec { take_id: if i % 2 == 0 { "m".into() } else { "s".into() }, start: (i % 3) as f64 * 0.05, offset: (i % 7) as f64 * 0.01, length: 0.4, fade_in: 0.01, fade_out: 0.02, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: false, rate: if i == 11 { Some(1.3) } else { None }, elastic: None }],
             })
             .collect();
-        tracks.extend((0..2).map(|k| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        tracks.extend((0..2).map(|k| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: format!("g{k}"),
             volume_db: -3.0,
             pan: 0.2,

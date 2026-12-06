@@ -207,6 +207,37 @@ pub struct TrackSpec {
     /// (vanaf nul, minstens 2). Een lid van een groep speelt in zijn groep.
     #[serde(default)]
     pub out: Option<u16>,
+    /// Een instrumentlaag (docs/layers.md): dit spoor is een laag van een ander spoor. Zijn instrument speelt
+    /// dezelfde noten (al gefilterd op het bereik), zijn fader en pan zijn die van de laag, en het speelt in de
+    /// ingang van dat spoor, dus vóór diens inserts.
+    #[serde(default)]
+    pub layer: Option<LayerSpec>,
+}
+
+/// Toetsen en aanslagen van een laag: (laagste, hoogste toets, laagste, hoogste aanslag).
+pub const ALL_KEYS: [u8; 4] = [0, 127, 0, 127];
+fn all_keys() -> [u8; 4] {
+    ALL_KEYS
+}
+
+/// Waar een laag bij hoort (`TrackSpec::layer`).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayerSpec {
+    /// Het spoor waar de laag in speelt.
+    pub of: String,
+    /// De naam van een instrument-plug-in in de motor; zonder: "inst:<id van dit spoor>". De eerste laag heet zo
+    /// "inst:<spoor>", net als zonder lagen (vensters, toestand en lijnen blijven dezelfde).
+    #[serde(default)]
+    pub inst_id: Option<String>,
+    /// Live spelen (midiin.rs): alleen deze toetsen en aanslagen. Bij afspelen komen de noten al gefilterd.
+    #[serde(default = "all_keys")]
+    pub keys: [u8; 4],
+}
+
+/// Waar een spoor in speelt: een laag in zijn spoor, een lid in zijn groep.
+fn bus_of(t: &TrackSpec) -> Option<&str> {
+    t.layer.as_ref().map(|l| l.of.as_str()).or(t.bus.as_deref())
 }
 
 /// Zoveel uitgangsparen (naast de master) kunnen tegelijk een cue-mix krijgen.
@@ -318,6 +349,8 @@ pub struct TrackPlan {
     pub to_bus: Option<usize>,
     /// Cue-mix: het cue-vak waar het spoor in plaats van de master in speelt.
     pub to_cue: Option<usize>,
+    /// Een instrumentlaag: het spoor waar hij in speelt (live spelen telt diens fader mee).
+    pub parent: Option<usize>,
     /// De inserts (leeg: geen).
     pub fx: Vec<FxPlan>,
     /// Een MIDI-spoor met het eigen instrument: de noten.
@@ -695,8 +728,9 @@ impl Routing {
             if t.is_bus {
                 continue;
             }
-            if let Some(&g) = t.bus.as_deref().and_then(|b| idx.get(b)) {
-                if tracks[g].is_bus && g != ti {
+            if let Some(&g) = bus_of(t).and_then(|b| idx.get(b)) {
+                // Een laag speelt in een gewoon spoor (dat daarmee een bus wordt), een lid alleen in een groep.
+                if (tracks[g].is_bus || t.layer.is_some()) && g != ti {
                     out[ti].push(g);
                     ins[g].push(ti);
                     member_ok.insert(ti);
@@ -851,14 +885,16 @@ impl Arrangement {
                 // Een instrument-plug-in staat vooraan in de keten: dan gaan bundels, PDC en exporteren vanzelf mee.
                 fx: match &t.instrument {
                     Some(InstrumentSpec::Plugin { plugin, auto }) => {
-                        let head = FxSpec { id: format!("inst:{}", t.id), kind: "plugin".into(), bypass: false, params: Default::default(), auto: auto.clone(), plugin: Some(plugin.clone()), key: None , profile: None };
+                        let id = t.layer.as_ref().and_then(|l| l.inst_id.clone()).unwrap_or_else(|| format!("inst:{}", t.id));
+                        let head = FxSpec { id, kind: "plugin".into(), bypass: false, params: Default::default(), auto: auto.clone(), plugin: Some(plugin.clone()), key: None , profile: None };
                         fx.chain(&std::iter::once(head).chain(t.inserts.iter().cloned()).collect::<Vec<_>>())
                     }
                     _ => fx.chain(&t.inserts),
                 },
                 stereo_src: matches!(t.instrument, Some(InstrumentSpec::Plugin { .. })) || t.regions.iter().any(|r| samples.get(&r.take_id).is_some_and(|s| s.channel_count() >= 2)),
                 bus_slot: slots.get(t.id.as_str()).copied(),
-                to_bus: if t.is_bus || !routing.member_ok.contains(&ti) { None } else { t.bus.as_deref().and_then(|b| slots.get(b).copied()) },
+                to_bus: if t.is_bus || !routing.member_ok.contains(&ti) { None } else { bus_of(t).and_then(|b| slots.get(b).copied()) },
+                parent: t.layer.as_ref().and_then(|l| spec.tracks.iter().position(|x| x.id == l.of)),
                 to_cue: t.out.filter(|c| *c >= 2).and_then(cue_of),
                 gain: if !t.audible { 0.0 } else if t.invert { -db_to_gain(t.volume_db) } else { db_to_gain(t.volume_db) },
                 pan: t.pan as f32,
@@ -2027,7 +2063,7 @@ mod tests {
     fn fase_omgedraaid_is_min_de_fader() {
         let samples = HashMap::from([("t".to_string(), ramp(10))]);
         let mut spec = ArrangementSpec {
-            tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: true, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 0.01)] }],
+            tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: true, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 0.01)] }],
             master_db: 0.0, master_auto: vec![], master_inserts: vec![],
             click_db: 0.0,
             click_pan: 0.0,
@@ -2046,11 +2082,11 @@ mod tests {
     #[test]
     fn een_groep_is_de_som_van_zijn_leden_door_zijn_fader() {
         let samples = HashMap::from([("t".to_string(), ramp(100))]);
-        let lid = |id: &str, bus: Option<&str>| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        let lid = |id: &str, bus: Option<&str>| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: id.into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false,
             bus: bus.map(String::from), volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 0.05)],
         };
-        let groep = TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![] };
+        let groep = TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![] };
         let spec = |tracks: Vec<TrackSpec>| ArrangementSpec { tracks, master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false };
         let mix = |a: &Arrangement| {
             let mut m = Mixdown::new(64);
@@ -2066,7 +2102,7 @@ mod tests {
         assert!((l[40] - 28.350).abs() < 0.01 && (r[40] - 28.350).abs() < 0.01, "{} {}", l[40], r[40]);
         assert!((groep_piek[0] - 2.0 * 49.0 * 0.707_106_8 * 0.501_187_2).abs() < 0.01, "{:?}", groep_piek);
         // Gedempte groep: niets van de leden.
-        let mut stil = spec(vec![lid("a", Some("g")), TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], audible: false, ..groep_kopie() }]);
+        let mut stil = spec(vec![lid("a", Some("g")), TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], audible: false, ..groep_kopie() }]);
         stil.tracks[1].id = "g".into();
         let mut a = Arrangement::build(&stil, &samples, SR);
         a.edge = 0.0;
@@ -2078,9 +2114,45 @@ mod tests {
     }
 
     #[test]
+    fn instrumentlagen_klinken_als_losse_sporen() {
+        // Een spoor met twee lagen (docs/layers.md): elke laag een sub-spoor met eigen fader en pan, in de ingang van
+        // het spoor; dat spoor (-3 dB, midden) als stereobus erover. Gelijk aan twee losse sporen met de faders opgeteld.
+        use crate::synth::NoteSpec;
+        let samples = HashMap::new();
+        let notes = vec![NoteSpec { start: 0.0, length: 0.02, pitch: 60.0, vel: 100.0, rel: 0.0, ch: 0 }, NoteSpec { start: 0.005, length: 0.01, pitch: 67.0, vel: 80.0, rel: 0.0, ch: 0 }];
+        let tr = |id: &str, db: f64, pan: f64, preset: Option<&str>, layer: Option<LayerSpec>| TrackSpec { layer, out: None, notes: if preset.is_some() { notes.clone() } else { vec![] }, ccs: vec![],
+            instrument: preset.map(|p| InstrumentSpec::Synth { preset: p.into() }), sends: vec![],
+            id: id.into(), volume_db: db, pan, audible: true, invert: false, is_bus: false,
+            bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![],
+        };
+        let of = |inst: Option<&str>| Some(LayerSpec { of: "p".into(), inst_id: inst.map(String::from), keys: ALL_KEYS });
+        let run = |tracks: Vec<TrackSpec>| {
+            let spec = ArrangementSpec { tracks, master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false };
+            let mut a = Arrangement::build(&spec, &samples, SR);
+            a.edge = 0.0;
+            let mut m = Mixdown::new(256);
+            let (mut l, mut r) = (vec![0.0; 1500], vec![0.0; 1500]);
+            for k in 0..6 {
+                let (bl, br) = (&mut l[k * 250..(k + 1) * 250], &mut r[k * 250..(k + 1) * 250]);
+                m.mix(&a, (k * 250) as u64, 0, bl, br);
+            }
+            (l, r)
+        };
+        let lagen = run(vec![tr("p", -3.0, 0.0, None, None), tr("p:main", -2.0, -0.5, Some("keys"), of(Some("inst:p"))), tr("p:b", 0.0, 0.4, Some("pluck"), of(None))]);
+        let los = run(vec![tr("a", -5.0, -0.5, Some("keys"), None), tr("b", -3.0, 0.4, Some("pluck"), None)]);
+        let loud = lagen.0.iter().fold(0f32, |m, v| m.max(v.abs()));
+        assert!(loud > 0.01, "de lagen klinken: {loud}");
+        let diff = lagen.0.iter().zip(&los.0).chain(lagen.1.iter().zip(&los.1)).fold(0f32, |m, (a, b)| m.max((a - b).abs()));
+        assert!(diff < 1e-5, "lagen gelijk aan losse sporen: {diff}");
+        // Een laag op een spoor dat niet bestaat speelt in de master, niet in het niets.
+        let wees = run(vec![tr("p:b", -3.0, 0.4, Some("pluck"), of(None))]);
+        assert!(wees.0.iter().any(|v| v.abs() > 0.001));
+    }
+
+    #[test]
     fn sends_naar_een_aux() {
         let samples = HashMap::from([("t".to_string(), ramp(100))]);
-        let tr = |id: &str, db: f64, sends: Vec<SendSpec>, regions: Vec<RegionSpec>| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends,
+        let tr = |id: &str, db: f64, sends: Vec<SendSpec>, regions: Vec<RegionSpec>| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends,
             id: id.into(), volume_db: db, pan: 0.0, audible: true, invert: false, is_bus: false,
             bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions,
         };
@@ -2121,7 +2193,7 @@ mod tests {
     #[test]
     fn cue_mix_naar_een_uitgangspaar() {
         let samples = HashMap::from([("t".to_string(), ramp(100))]);
-        let tr = |id: &str, db: f64, out: Option<u16>, sends: Vec<SendSpec>| TrackSpec { out, notes: vec![], ccs: vec![], instrument: None, sends,
+        let tr = |id: &str, db: f64, out: Option<u16>, sends: Vec<SendSpec>| TrackSpec { layer: None, out, notes: vec![], ccs: vec![], instrument: None, sends,
             id: id.into(), volume_db: db, pan: 0.0, audible: true, invert: false, is_bus: false,
             bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 0.05)],
         };
@@ -2155,7 +2227,7 @@ mod tests {
 
     #[test]
     fn de_graaf_zonder_kringen_en_op_volgorde() {
-        let tr = |id: &str, is_bus: bool, bus: Option<&str>, to: &[&str]| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None,
+        let tr = |id: &str, is_bus: bool, bus: Option<&str>, to: &[&str]| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None,
             sends: to.iter().map(|t| SendSpec { to: (*t).into(), ..Default::default() }).collect(),
             id: id.into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus,
             bus: bus.map(String::from), volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![],
@@ -2191,7 +2263,7 @@ mod tests {
             key: Some(KeySpec { from: from.into(), pre }),
             profile: None,
         };
-        let tr = |id: &str, db: f64, inserts: Vec<FxSpec>, regions: Vec<RegionSpec>| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        let tr = |id: &str, db: f64, inserts: Vec<FxSpec>, regions: Vec<RegionSpec>| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: id.into(), volume_db: db, pan: 0.0, audible: true, invert: false, is_bus: false,
             bus: None, volume_auto: vec![], pan_auto: vec![], inserts, regions,
         };
@@ -2229,7 +2301,7 @@ mod tests {
     #[test]
     fn een_sidechain_in_een_kring_telt_niet() {
         use crate::fx::KeySpec;
-        let keyed = |id: &str, from: &str| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        let keyed = |id: &str, from: &str| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: id.into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![],
             inserts: vec![FxSpec { id: format!("c{id}"), kind: "comp".into(), bypass: false, params: HashMap::new(), auto: HashMap::new(), plugin: None, key: Some(KeySpec { from: from.into(), pre: false }) , profile: None }],
             regions: vec![],
@@ -2246,7 +2318,7 @@ mod tests {
     }
 
     fn groep_kopie() -> TrackSpec {
-        TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![] }
+        TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: -6.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![] }
     }
 
     fn ramp(frames: usize) -> Arc<Sample> {
@@ -2255,7 +2327,7 @@ mod tests {
 
     fn one(region: RegionSpec, samples: &HashMap<String, Arc<Sample>>) -> Arrangement {
         let spec = ArrangementSpec {
-            tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region] }],
+            tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region] }],
             master_db: 0.0, master_auto: vec![], master_inserts: vec![],
             click_db: 0.0,
             click_pan: 0.0,
@@ -2384,8 +2456,8 @@ mod tests {
         ]);
         let spec = ArrangementSpec {
             tracks: vec![
-                TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.2, 0.0, 1.5)] },
-                TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+                TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.2, 0.0, 1.5)] },
+                TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
                     id: "b".into(),
                     volume_db: 0.0,
                     pan: 0.6,
@@ -2488,8 +2560,8 @@ mod tests {
         ra.rate = Some(1.37);
         let spec = ArrangementSpec {
             tracks: vec![
-                TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![ra] },
-                TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+                TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![ra] },
+                TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
                     id: "b".into(),
                     volume_db: 0.0,
                     pan: 0.6,
@@ -2531,7 +2603,7 @@ mod tests {
     fn gedempt_spoor_is_stil() {
         let samples = HashMap::from([("t".to_string(), ramp(1000))]);
         let spec = ArrangementSpec {
-            tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: 0.0, pan: 0.0, audible: false, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 1.0)] }],
+            tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: 0.0, pan: 0.0, audible: false, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![], regions: vec![region(0.0, 0.0, 1.0)] }],
             master_db: 0.0, master_auto: vec![], master_inserts: vec![],
             click_db: 0.0,
             click_pan: 0.0,
@@ -2545,7 +2617,7 @@ mod tests {
 
     fn auto_spoor(volume_auto: Vec<(f64, f64)>, pan_auto: Vec<(f64, f64)>) -> ArrangementSpec {
         ArrangementSpec {
-            tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+            tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
                 id: "a".into(), volume_db: -40.0, pan: 0.9, audible: true, invert: false, is_bus: false, bus: None,
                 volume_auto, pan_auto, inserts: vec![],
                 regions: vec![RegionSpec { take_id: "een".into(), start: 0.0, offset: 0.0, length: 3.0, fade_in: 0.0, fade_out: 0.0, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: true, rate: None, elastic: None }],
@@ -2622,7 +2694,7 @@ mod tests {
         let mut spec = auto_spoor(vec![(0.1, -3.0), (0.9, -30.0), (1.7, 6.0)], vec![(0.0, 0.5), (2.5, -0.5)]);
         // Ook een groep met een lijn, met het spoor erin.
         spec.tracks[0].bus = Some("g".into());
-        spec.tracks.push(TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], volume_auto: vec![(0.3, 0.0), (2.0, -12.0)], pan_auto: vec![(1.0, 0.7)], ..groep_kopie() });
+        spec.tracks.push(TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], volume_auto: vec![(0.3, 0.0), (2.0, -12.0)], pan_auto: vec![(1.0, 0.7)], ..groep_kopie() });
         let a = Arrangement::build(&spec, &enen(), SR);
         let total = 3000;
         let (mut wl, mut wr) = (vec![0.0; total], vec![0.0; total]);

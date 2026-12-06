@@ -618,7 +618,7 @@ mod tests {
     fn arrangement() -> Arrangement {
         let samples = HashMap::from([("t".to_string(), Arc::new(Sample::mem(vec![(0..20_000).map(|i| (i as f32 * 0.37).sin()).collect()])))]);
         let spec = ArrangementSpec {
-            tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![(1.0, 0.0), (6.0, -12.0)], pan_auto: vec![], inserts: vec![], regions: vec![RegionSpec { take_id: "t".into(), start: 0.2, offset: 0.1, length: 15.0, fade_in: 0.05, fade_out: 0.1, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: false, rate: None, elastic: None }] }],
+            tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "a".into(), volume_db: -3.0, pan: -0.3, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![(1.0, 0.0), (6.0, -12.0)], pan_auto: vec![], inserts: vec![], regions: vec![RegionSpec { take_id: "t".into(), start: 0.2, offset: 0.1, length: 15.0, fade_in: 0.05, fade_out: 0.1, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: false, rate: None, elastic: None }] }],
             master_db: -1.0,
             master_auto: vec![],
             master_inserts: vec![],

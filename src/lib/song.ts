@@ -92,6 +92,12 @@ export interface TrackSpec {
    * het eigen instrument (`instrumentOf`).
    */
   instrument?: Instrument;
+  /**
+   * Instrumentlagen (docs/layers.md, instLayers.ts): meer instrumenten die dezelfde noten krijgen, opgeteld vóór de
+   * inserts. `instrument` is de eerste laag, met zijn volume, pan, demp en bereik in `layerMain`.
+   */
+  layers?: import("./instLayers").InstrumentLayer[];
+  layerMain?: import("./instLayers").LayerMix;
   /** MIDI-effecten vóór het instrument, in volgorde (`midiFx.ts`, stap 6b van docs/pianoroll.md). */
   midiFx?: import("./midiFx").MidiFx[];
   /** Expression map (articulation.ts): articulaties per noot voor een instrument-plug-in of extern instrument. */

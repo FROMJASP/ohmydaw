@@ -69,6 +69,10 @@ Drie soorten: `SAMPLE_DRAG` (pad in de bibliotheek), `TAKE_DRAG` (take-id), `DEV
 - op de lege plek onder de sporen: een nieuw spoor met dat geluid of instrument (`dropOnNewTrack`);
 - in Mix op een strook (licht op), of naast de stroken voor een nieuw spoor (`MixWindow` `canDrop`/`onDropOn`).
 
+Een instrument of effect (sinds 0.240.0, alles in `docs/layers.md`): op de spoorkop, de baan, een strook in Mix, de
+inspector, het rack, een Session-kolom of de lege plek. Een label naast de muis zegt wat loslaten doet (`deviceDrop.ts`);
+een instrument op een spoor met een instrument vraagt Replace / Add as layer / New track below.
+
 ## Toetsen
 
 Pijltjes kiezen (met Auto luister je meteen), rechts opent een map, links sluit hem of gaat naar de ouder en daarna naar

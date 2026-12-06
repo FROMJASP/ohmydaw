@@ -209,6 +209,51 @@ async function voiceProject(p) {
 }
 
 const SHOTS = {
+  // 2026-12-06: instrumentlagen en slepen uit de browser (docs/layers.md): drie lagen op één spoor, het lagenvenster
+  // open, en een synth die boven een ander spoor hangt met het label wat loslaten doet.
+  layers: () =>
+    still("layers", async (p) => {
+      await project(p, { tracks: 3, drums: false });
+      await p.keyboard.press("ControlOrMeta+b");
+      await p.locator('.brw .pl[data-place="instruments"]').click();
+      await p.waitForTimeout(300);
+      const drag = (row, target, o = {}) =>
+        p.evaluate(({ row, target, o }) => {
+          const src = [...document.querySelectorAll(".brw .br.device")].find((r) => r.textContent.trim().startsWith(row));
+          const el = document.querySelectorAll(target)[o.n ?? 0];
+          const dt = new DataTransfer();
+          const r = el.getBoundingClientRect();
+          const x = r.left + (o.dx ?? r.width / 2), y = r.top + r.height / 2;
+          const ev = (type, node) => node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y, shiftKey: !!o.shift }));
+          ev("dragstart", src);
+          ev("dragover", document.elementFromPoint(x, y) ?? el);
+          if (!o.hang) {
+            ev("drop", document.elementFromPoint(x, y) ?? el);
+            ev("dragend", src);
+          }
+        }, { row, target, o });
+      const lane = ".lane.trk[data-track]:not(.special) > .tl";
+      await drag("Keys", lane);
+      await p.waitForTimeout(250);
+      await drag("Pad", lane, { shift: true });
+      await p.waitForTimeout(250);
+      await drag("Bass", lane, { shift: true });
+      await p.waitForTimeout(300);
+      await p.locator(".lane.trk[data-track]:not(.special) .instbtn").first().click();
+      await p.locator(".laywin").waitFor();
+      const rows = p.locator(".laywin .layrow");
+      const set = async (i, k, v) => {
+        const f = rows.nth(i).locator("input.layf").nth(k);
+        await f.fill(v);
+        await f.press("Enter");
+      };
+      await set(0, 1, "B3");
+      await set(2, 0, "C4");
+      await set(1, 2, "64");
+      await drag("Lead", ".lane.trk[data-track]:not(.special) > .hd", { n: 1, dx: 90, hang: true });
+      await p.waitForTimeout(200);
+      return { x: 20, y: 60, width: VIEW.width - 20, height: 300 };
+    }),
   // 2026-12-05: leesbaarheid in elk thema: de Mix in Classic Pro (licht), met panwaarden, schaal en LCD-getallen.
   readable: () =>
     still("readable", async (p) => {

@@ -202,6 +202,17 @@ nooit een tweede.
   spoorkop, rack), één melding, en REPLACE WITH in het insertmenu (`replaceItems`). Zonder lijst (browser, tests) verandert
   er niets. Een nieuwe plek die een plug-in aan de motor geeft: `localPath`/`isMissing` gebruiken. Test: `verify-missing.ts`,
   `tests/e2e/missingplug.mjs`.
+- **Slepen uit de browser en instrumentlagen** (6-12-2026, app 0.240.0, alles in `docs/layers.md`; Jasper: plug-in of
+  instrument op een spoor slepen, "meerdere instrumenten op 1 track", lege ruimte maakt een spoor). Elk doel (spoorkop,
+  baan, Mix-strook, inspector, rack, Session-kolom, lege plek) roept `deviceOver(e, spoor)` (label naast de muis via
+  `showDropHint`, wat er gebeurt uit `planDrop` in `src/lib/deviceDrop.ts`) en `applyDevice(spoor, device, e, at?)`; een
+  nieuw doel doet dat ook. Instrument op een spoor met instrument: menu Replace / Add as layer / New track below, Shift
+  laag en Alt vervangen via `mouseMods` (`layerDrop`, `replaceDrop`). Lagen: `TrackSpec.layers` plus `layerMain`
+  (`src/lib/instLayers.ts`), in de motor elk een sub-spoor `<spoor>:<laag>` met `layer` dat in de ingang van het spoor
+  speelt (vóór de inserts); plug-in van een laag heet `inst:<spoor>:<laag>`, de eerste blijft `inst:<spoor>`. Een nieuwe
+  plek die het instrument van een spoor leest: denk aan de lagen (`layersOf`). Venster `InstrumentLayers.tsx`. **Nooit
+  `closest("[data-strip]")`**: `<html>` draagt `data-strip` (uiterlijk); gebruik `.strip[data-strip]`. Testen:
+  `verify-layers.ts`, parity `layers`, motortests `instrumentlagen_...` en `laag_speelt_...`, `tests/e2e/layers.mjs`.
 - **Inspector** (`Inspector` in `MixWindow.tsx`): de strook van het gekozen spoor en
   de master, zoals in Logic; een paneel van de indeling. Commando `inspector` (Logic: I).
 - **Instrument bovenaan de strook** (3-12-2026, Jasper: "het eerste in je signal pad"): `StripSpec.instrument`
@@ -2368,6 +2379,7 @@ de verwachte waarde eerst zelf uit, nooit overtypen van wat de code produceert.
 | `docs/cue.md` | cue-mixen: een spoor of send naar een uitgangspaar van de kaart, meeluisteren, wat niet in de export gaat |
 | `docs/palette.md` | command palette: alle commando's doorzoeken en uitvoeren, hoe het zoekt en ordent |
 | `docs/folders.md` | track folders: sporen in een map zonder bus, demp en solo, wat wel en niet als groep telt |
+| `docs/layers.md` | instrumentlagen en slepen uit de browser: doelen, label, keuzemenu, lagen in de motor als sub-sporen |
 | `docs/vca.md` | VCA-faders: volume van leden zonder bus, lijnen optellen in dB, demp en solo |
 | `docs/tempodetect.md` | tempo uit audio: tellen en maatstrepen uit een opname, tempokaart zetten of de region laten volgen |
 | `docs/comping.md` | comping per stuk: vegen over takes los van maatgrenzen, crossfades op de naden, samensmelten |

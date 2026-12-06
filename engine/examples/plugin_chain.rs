@@ -35,7 +35,7 @@ fn main() {
     let mut plug = fx("p", "plugin");
     plug.plugin = Some(PluginRef { format: p.format.clone(), path: p.path.clone(), id: p.id.clone(), state: None, ara: None });
     let spec = ArrangementSpec {
-        tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: "a".into(),
             volume_db: 0.0,
             pan: 0.0,

@@ -19,7 +19,7 @@ use ohmydaw_engine::{Engine, EngineConfig};
 
 fn spec(instrument: InstrumentSpec) -> ArrangementSpec {
     ArrangementSpec {
-        tracks: vec![TrackSpec { out: None,
+        tracks: vec![TrackSpec { layer: None, out: None,
             notes: vec![],
             ccs: vec![],
             instrument: Some(instrument),

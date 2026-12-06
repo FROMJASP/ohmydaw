@@ -50,7 +50,7 @@ fn spec(path: &str, model: &Model) -> ArrangementSpec {
         key: None,
         profile: None,
     };
-    let track = TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "v".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![plug], regions: vec![] };
+    let track = TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "v".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![plug], regions: vec![] };
     ArrangementSpec { tracks: vec![track], master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false }
 }
 

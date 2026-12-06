@@ -42,7 +42,7 @@ fn main() {
             None => FxSpec { id: "c".into(), kind: "comp".into(), bypass: false, params: HashMap::from([("threshold".into(), -30.0), ("ratio".into(), 12.0)]), auto: HashMap::new(), plugin: None, key: k , profile: None },
         }
     };
-    let track = |id: &str, db: f64, inserts: Vec<FxSpec>, take: &str| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+    let track = |id: &str, db: f64, inserts: Vec<FxSpec>, take: &str| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
         id: id.into(), volume_db: db, pan: 0.0, audible: true, invert: false, is_bus: false, bus: None, volume_auto: vec![], pan_auto: vec![], inserts,
         regions: vec![RegionSpec { take_id: take.into(), start: 0.0, offset: 0.0, length: secs as f64, fade_in: 0.0, fade_out: 0.0, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: true, rate: None, elastic: None }],
     };

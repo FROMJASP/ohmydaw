@@ -284,7 +284,7 @@ mod tests {
         let saw: Vec<f32> = (0..SR as usize).map(|i| ((i % 109) as f32 / 109.0 - 0.5) * 0.6).collect();
         let mut samples: HashMap<String, Arc<Sample>> = HashMap::from([("t".to_string(), Arc::new(Sample::mem(vec![saw])))]);
         let fx = |id: &str, kind: &str, p: &[(&str, f64)]| FxSpec { id: id.into(), kind: kind.into(), bypass: false, params: p.iter().map(|(k, v)| (k.to_string(), *v)).collect(), auto: Default::default(), plugin: None, key: None , profile: None };
-        let track = |id: &str, inserts: Vec<FxSpec>, regions: Vec<RegionSpec>, synth: bool, sends: Vec<SendSpec>| TrackSpec { out: None,
+        let track = |id: &str, inserts: Vec<FxSpec>, regions: Vec<RegionSpec>, synth: bool, sends: Vec<SendSpec>| TrackSpec { layer: None, out: None,
             ccs: vec![],
             id: id.into(),
             volume_db: -3.0,
@@ -311,12 +311,12 @@ mod tests {
             let live = track("a", chain(), vec![region.clone()], synth, vec![send.clone()]);
             let mix = BounceJob::new(spec(live.clone()), samples.clone(), SR, tempo(), 0, n as u64, false).run();
             // De freeze: alleen het spoor, droog naar de master.
-            let solo = ArrangementSpec { tracks: vec![TrackSpec { out: None, volume_db: 0.0, pan: 0.0, volume_auto: vec![], sends: vec![], ..live.clone() }], master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false };
+            let solo = ArrangementSpec { tracks: vec![TrackSpec { layer: None, out: None, volume_db: 0.0, pan: 0.0, volume_auto: vec![], sends: vec![], ..live.clone() }], master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false };
             let frozen = BounceJob::new(solo, samples.clone(), SR, tempo(), 0, n as u64, false).run_tap("a").unwrap();
             assert_eq!(frozen.len(), 2, "de galm maakt hem stereo");
             let len = frozen[0].len() as f64 / SR as f64;
             samples.insert("f".into(), Arc::new(Sample::mem(frozen)));
-            let played = TrackSpec { out: None,
+            let played = TrackSpec { layer: None, out: None,
                 inserts: vec![],
                 notes: vec![],
                 instrument: None,
@@ -330,7 +330,7 @@ mod tests {
             assert!(worst < 1e-6, "verschil {worst} (synth {synth})");
         }
         // Zonder effect dat breder maakt blijft een mono spoor mono.
-        let dry = TrackSpec { out: None, inserts: vec![fx("e", "eq", &[])], ..track("a", vec![], vec![region.clone()], false, vec![]) };
+        let dry = TrackSpec { layer: None, out: None, inserts: vec![fx("e", "eq", &[])], ..track("a", vec![], vec![region.clone()], false, vec![]) };
         let solo = ArrangementSpec { tracks: vec![dry], master_db: 0.0, master_auto: vec![], master_inserts: vec![], click_db: 0.0, click_pan: 0.0, click_audible: false };
         assert_eq!(BounceJob::new(solo, samples, SR, tempo(), 0, n as u64, false).run_tap("a").unwrap().len(), 1);
     }

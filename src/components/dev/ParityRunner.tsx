@@ -445,6 +445,24 @@ export function ParityRunner() {
           tracks: song.tracks!.filter((t) => t.instrument?.type === "sampler").map((t) => ({ volumeDb: t.volumeDb ?? 0, pan: t.pan ?? 0, spec: samplerSpec(t.instrument as SamplerInstrument), notes: trackNotes(song, t, map) })),
         };
       }
+      // ?layers=1: instrumentlagen (docs/layers.md): een spoor op -3 dB met de eigen synth (keys, tot B3, -2 dB, links)
+      // als eerste laag, een sampler (vanaf C4 en aanslag 50, -3 dB, rechts) als tweede en een gedempte derde. In de motor
+      // zijn het sub-sporen in de ingang van het spoor; parity.mjs rekent de lagen los na als losse sporen (faders opgeteld).
+      if (params.get("layers") === "1") {
+        const n = (id: string, pitch: number, start: number, length: number, vel = 100) => ({ id, pitch, start, length, vel });
+        const smp: SamplerInstrument = { type: "sampler", take: "parity-t1", mode: "classic", root: 60, adsr: { a: 5, d: 120, s: 0.7, r: 150 } };
+        song.tracks!.push({
+          id: "lay", name: "Layers", channel: 0, armed: false, volumeDb: -3,
+          instrument: { type: "synth", preset: "keys" }, layerMain: { hi: 59, db: -2, pan: -0.4 },
+          layers: [{ id: "smp", inst: smp, lo: 60, vlo: 50, db: -3, pan: 0.3 }, { id: "off", inst: { type: "synth", preset: "pluck" }, mute: true }],
+        });
+        song.midiClips = { ...song.midiClips, lay: [{ id: "lc", start: 0, bars: 3, notes: [n("a", 48, 0, 2), n("b", 64, 1, 1.5, 90), n("c", 67, 3, 1, 40), n("d", 55, 4, 2, 70), n("e", 72, 6, 2, 120), n("f", 59, 8, 1, 127)] }] };
+        const map = timeMap(song);
+        const lay = song.tracks!.find((t) => t.id === "lay")!;
+        const notes = trackNotes(song, lay, map);
+        midiRef = { bpm: song.bpm, masterDb: song.mix!.masterDb, tracks: [{ volumeDb: -5, pan: -0.4, preset: "keys", clips: [], timed: notes.filter((x) => x.pitch <= 59) }] };
+        samplerRef = { masterDb: song.mix!.masterDb, tracks: [{ volumeDb: -6, pan: 0.3, spec: samplerSpec(smp), notes: notes.filter((x) => x.pitch >= 60 && x.vel >= 50) }] };
+      }
       // ?eq=1: de EQ met acht banden (eq.ts): elk type, cuts van 12 tot 48 dB, een notch, de uitgang, lijnen op
       // frequentie en gain, op een mono en een stereo spoor en de master.
       if (params.get("eq") === "1") {

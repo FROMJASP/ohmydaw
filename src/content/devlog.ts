@@ -14,6 +14,19 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.240.0",
+    title: "Drag instruments and effects anywhere, and layer synths",
+    items: [
+      "Drag an effect or plug-in from the Browser onto a track header, a lane, a mixer strip, the inspector, the chain or a Session column. A label next to the mouse says what will happen, like Add Reverb to Guitar. Drop it on an insert slot or between effects in the chain to put it right there.",
+      "Drag an instrument onto a track without one and it becomes the instrument. If the track already has one, you choose: replace it, add it as a layer, or put it on a new track below. Hold Shift to layer right away, Option (Alt) to replace. Esc cancels.",
+      "Drop anything on the empty space under the tracks (or next to the strips in Mix) for a new track with it, named after the instrument.",
+      "Layers: several instruments on one track play the same notes. Each layer has its own volume, pan and mute, and a key and velocity range, so you can play a bass under C4 and a pad above it, or add a synth only when you hit hard. The instrument button shows how many layers there are; click it for the list.",
+      "Happy with a layer? Bounce layer to audio puts it on a new track as audio. Layers also freeze and export like any instrument.",
+    ],
+    media: [{ src: "/devlog/layers.jpg", alt: "The Layers window of a track with Keys, Pad and Bass, each with volume, pan, a key range and a velocity range, while a synth from the Browser hangs over another track with the label Lead on Track 2" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.239.0",
     title: "Your interface's own channel names",
     items: [

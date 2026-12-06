@@ -636,7 +636,7 @@ struct Midi {
     inputs: Option<Arc<MidiInputs>>,
     rec_rx: Mutex<Option<rtrb::Consumer<RecMsg>>>,
     rec: Mutex<Vec<RecMsg>>,
-    tracks: Mutex<Vec<(String, Option<crate::arrange::InstrumentSpec>)>>,
+    tracks: Mutex<Vec<(String, Option<crate::arrange::InstrumentSpec>, Option<crate::arrange::LayerSpec>)>>,
     wants: Mutex<Vec<MidiTarget>>,
     retired: Mutex<Vec<(Instant, Arc<LiveTargets>)>>,
     thread: Option<JoinHandle<()>>,
@@ -694,7 +694,9 @@ impl Gains for ArrGains<'_> {
     fn gains(&self, track: usize) -> Option<(f32, f32)> {
         let t = self.arr.tracks.get(track)?;
         let (pl, pr) = crate::arrange::pan_mono(t.pan);
-        let g = t.gain * self.arr.master;
+        // Een instrumentlaag speelt in zijn spoor: diens fader telt mee (zijn pan niet, de laag heeft een eigen pan).
+        let parent = t.parent.and_then(|p| self.arr.tracks.get(p)).map_or(1.0, |p| p.gain);
+        let g = t.gain * parent * self.arr.master;
         Some((pl * g, pr * g))
     }
     fn peak(&self, track: usize, l: f32, r: f32) {
@@ -1103,7 +1105,7 @@ impl Engine {
         retired.push((now, old));
         drop(retired);
         drop(fx);
-        *self.midi.tracks.lock().unwrap() = spec.tracks.iter().map(|t| (t.id.clone(), t.instrument.clone())).collect();
+        *self.midi.tracks.lock().unwrap() = spec.tracks.iter().map(|t| (t.id.clone(), t.instrument.clone(), t.layer.clone())).collect();
         // Sporen met een extern instrument: hun noten naar de uitgaande thread.
         let ext = spec
             .tracks
@@ -1150,8 +1152,11 @@ impl Engine {
         let arr = self.shared.arrangement.load_full();
         let mut thru = vec![];
         let mut ext = vec![];
-        for w in wants.iter() {
-            let Some((ti, (_, inst))) = tracks.iter().enumerate().find(|(_, (id, _))| *id == w.track) else { continue };
+        // Een spoor met instrumentlagen (docs/layers.md): elke laag is een eigen doel, met zijn bereik.
+        let aimed = wants.iter().flat_map(|w| {
+            tracks.iter().enumerate().filter(move |(_, (id, _, lay))| *id == w.track || lay.as_ref().is_some_and(|l| l.of == w.track)).map(move |(ti, (_, inst, lay))| (w, ti, inst, lay.as_ref().map_or(crate::arrange::ALL_KEYS, |l| l.keys)))
+        });
+        for (w, ti, inst, keys) in aimed {
             let mut sampler = None;
             let synth = match inst {
                 Some(InstrumentSpec::Synth { preset }) => Some(crate::synth::preset(preset)),
@@ -1174,7 +1179,7 @@ impl Engine {
                     // Met MIDI-effecten gaan de noten door de keten in de uitgang (midiin.rs) en dan naar de
                     // uitgaande thread; controllers blijven de doorvoer.
                     if fx.is_some() && list.len() < crate::midiin::MAX_TARGETS {
-                        list.push(crate::midiin::LiveTarget { track: ti, port: from, synth: None, fx, ext: true, sampler: None });
+                        list.push(crate::midiin::LiveTarget { keys, track: ti, port: from, synth: None, fx, ext: true, sampler: None });
                         ext.push((ti, port.clone(), *channel));
                     }
                     continue;
@@ -1184,7 +1189,7 @@ impl Engine {
             let port = w.port.as_deref().and_then(|p| self.midi.inputs.as_ref().map(|i| i.port_id(p)));
             if list.len() < crate::midiin::MAX_TARGETS {
                 let fx = w.fx.as_ref().and_then(crate::midifx::Spec::from_json);
-                list.push(crate::midiin::LiveTarget { track: ti, port, synth, fx, ext: false, sampler });
+                list.push(crate::midiin::LiveTarget { keys, track: ti, port, synth, fx, ext: false, sampler });
             }
         }
         if let Some(i) = self.midi.inputs.as_ref() {

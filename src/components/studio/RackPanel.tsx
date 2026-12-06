@@ -20,7 +20,7 @@ export interface RackPlugin { name: string | null; latency: number; error: strin
 export function RackPanel({
   title, inserts, s, vertical, float, height, pinned, chain, missing,
   status, auto, keys, focus,
-  onChange, onAb, onRemove, onMove, onAdd, onMenu, onOpen, onVertical, onFloat, onHeight, onPin, onClose,
+  onChange, onAb, onRemove, onMove, onAdd, onMenu, onOpen, onVertical, onFloat, onHeight, onPin, onClose, onDropOver, onDropAt,
 }: {
   title: string;
   inserts: Effect[];
@@ -53,9 +53,23 @@ export function RackPanel({
   onHeight(h: number): void;
   onPin(): void;
   onClose(): void;
+  /** Iets uit de browser boven het rack (docs/layers.md): het label en of het mag (true: afgehandeld). */
+  onDropOver?(e: React.DragEvent): boolean;
+  /** Loslaten: een effect op plek `at` in de keten. True als het iets uit de browser was. */
+  onDropAt?(e: React.DragEvent, at: number): boolean;
 }) {
   const body = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ from: number; d: number; to: number } | null>(null);
+  // Uit de browser: een streep waar het effect in de keten komt.
+  const [devAt, setDevAt] = useState<number | null>(null);
+  const devIndex = (e: React.DragEvent) => {
+    const cols = [...(body.current?.querySelectorAll<HTMLElement>(".rkcol") ?? [])];
+    const mids = cols.map((c) => {
+      const r = c.getBoundingClientRect();
+      return vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+    });
+    return dropIndex(mids, vertical ? e.clientY : e.clientX);
+  };
 
   // Een insert die het rack opende in beeld schuiven.
   useEffect(() => {
@@ -159,7 +173,20 @@ export function RackPanel({
         <button className="b dark" title={float ? s.dockBottom : s.popOut} onClick={() => (float ? onFloat(null) : popOut())}>{float ? "▁" : "⧉"}</button>
         <button className="b dark" title={s.close} aria-label={s.close} onClick={onClose}>×</button>
       </div>
-      <div className="rkbody" ref={body}>
+      <div
+        className="rkbody"
+        ref={body}
+        onDragOver={(e) => {
+          if (!onDropOver?.(e)) return;
+          const at = e.defaultPrevented ? devIndex(e) : null;
+          if (at !== devAt) setDevAt(at);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDevAt(null)}
+        onDrop={(e) => {
+          setDevAt(null);
+          if (onDropAt?.(e, devIndex(e))) e.preventDefault();
+        }}
+      >
         {inserts.map((fx, i) => {
           const plug = fx.type === "plugin";
           const st = plug ? status(fx.id) : null;
@@ -172,7 +199,7 @@ export function RackPanel({
               className={`rkcol${fx.bypass ? " byp" : ""}${plug ? " plug" : ""}${miss ? " missing" : ""}${moving ? " moving" : ""}${focus === fx.id ? " focus" : ""}${fx.type === "eq" ? " wide" : ""}`}
               style={moving ? { transform: vertical ? `translateY(${drag.d}px)` : `translateX(${drag.d}px)` } : undefined}
             >
-              {drag && !moving && drag.to === i && <span className="rkdrop" aria-hidden />}
+              {((drag && !moving && drag.to === i) || (!drag && devAt === i)) && <span className="rkdrop" aria-hidden />}
               <div className="rkh" onContextMenu={(e) => { e.preventDefault(); onMenu(fx.id, e); }}>
                 <span className="rkgrip" title={RACK.drag} onPointerDown={(e) => startDrag(e, i)} aria-hidden>
                   <svg viewBox="0 0 6 10" width="6" height="10"><circle cx="1.5" cy="2" r="1" /><circle cx="4.5" cy="2" r="1" /><circle cx="1.5" cy="5" r="1" /><circle cx="4.5" cy="5" r="1" /><circle cx="1.5" cy="8" r="1" /><circle cx="4.5" cy="8" r="1" /></svg>
@@ -215,7 +242,7 @@ export function RackPanel({
             </div>
           );
         })}
-        {drag && drag.to >= inserts.length && <span className="rkdrop end" aria-hidden />}
+        {((drag && drag.to >= inserts.length) || (!drag && devAt !== null && devAt >= inserts.length)) && <span className="rkdrop end" aria-hidden />}
         <button className="rkadd" title={s.fxAdd} aria-label={s.fxAdd} onClick={onAdd}>+</button>
       </div>
     </div>

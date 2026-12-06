@@ -73,10 +73,15 @@ pub fn parse(bytes: &[u8]) -> Option<MsgKind> {
 }
 
 /// Een spoor dat live noten krijgt.
+pub use crate::arrange::ALL_KEYS;
+
 #[derive(Clone, Copy, Debug)]
 pub struct LiveTarget {
     /// Plek in het arrangement.
     pub track: usize,
+    /// Een instrumentlaag (docs/layers.md): alleen deze toetsen en aanslagen (laagste, hoogste toets, laagste,
+    /// hoogste aanslag); `ALL_KEYS` voor alles. Loslaten gaat altijd door.
+    pub keys: [u8; 4],
     /// Alleen deze ingang (None: alle).
     pub port: Option<u8>,
     /// Het eigen instrument met deze preset, of (None) een instrument-plug-in.
@@ -101,6 +106,12 @@ pub enum Dest {
 }
 
 impl LiveTarget {
+    /// Of deze toets met deze aanslag hier klinkt (een laag met een bereik); loslaten (0) altijd.
+    pub fn takes(&self, key: u8, vel: u8) -> bool {
+        let [lo, hi, vlo, vhi] = self.keys;
+        vel == 0 || (key >= lo && key <= hi && vel >= vlo && vel <= vhi)
+    }
+
     pub fn dest(&self) -> Dest {
         match (self.ext, self.synth) {
             (true, _) => Dest::External,
@@ -470,7 +481,7 @@ impl Live {
                 if heard.record {
                     let _ = rec_tx.push(RecMsg { pos: heard.pos + k as f64 - heard.delay, lap: heard.lap, port: m.port, key, vel, rec: heard.rec, run: heard.run, ctl: 0, ch: m.ch });
                 }
-                for (i, t) in targets.list.iter().enumerate().filter(|(_, t)| t.port.is_none_or(|p| p == m.port)) {
+                for (i, t) in targets.list.iter().enumerate().filter(|(_, t)| t.port.is_none_or(|p| p == m.port) && t.takes(key, vel)) {
                     match (t.fx, chains.get_mut(i)) {
                         // Door de MIDI-effecten: eerst verzamelen, na het lezen rekent de keten de buffer.
                         (Some(_), Some(c)) => c.input_push(crate::midifx::Ev { t: clock + k as i64, key, vel }),
@@ -888,10 +899,32 @@ mod tests {
     }
 
     #[test]
+    fn laag_speelt_alleen_zijn_bereik() {
+        // Een instrumentlaag (docs/layers.md) van C4 tot B4 vanaf aanslag 50: daarbuiten geen noot, loslaten altijd.
+        let t = LiveTarget { keys: [60, 71, 50, 127], track: 0, port: None, synth: Some(preset("keys")), fx: None, ext: false, sampler: None };
+        assert!(t.takes(60, 100) && t.takes(71, 50));
+        assert!(!t.takes(59, 100) && !t.takes(72, 100) && !t.takes(65, 49));
+        assert!(t.takes(30, 0), "loslaten gaat altijd door");
+        let (side, mut live, _render) = link(48000);
+        let targets = LiveTargets { list: vec![t], sounds: vec![] };
+        let heard = Heard { playing: false, record: false, rec: false, run: 0, pos: 0.0, lap: 0, delay: 0.0 };
+        let now = Instant::now();
+        side.tx.lock().unwrap().push(LiveMsg { port: 0, ch: 0, kind: MsgKind::Note { key: 40, vel: 100 }, at: now }).unwrap();
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        for _ in 0..4 {
+            live.process(&targets, &heard, now, &G, &mut l, &mut r);
+        }
+        assert!(live.voices.iter().all(|v| !v.on), "een toets buiten het bereik klinkt niet");
+        side.tx.lock().unwrap().push(LiveMsg { port: 0, ch: 0, kind: MsgKind::Note { key: 64, vel: 100 }, at: now }).unwrap();
+        live.process(&targets, &heard, now, &G, &mut l, &mut r);
+        assert!(live.voices.iter().any(|v| v.on && v.key == 64), "binnen het bereik wel");
+    }
+
+    #[test]
     fn live_spelen_klinkt_en_houdt_op() {
         let sr = 48000;
         let (side, mut live, _render) = link(sr);
-        let targets = LiveTargets { list: vec![LiveTarget { track: 0, port: None, synth: Some(preset("keys")), fx: None, ext: false, sampler: None }], sounds: vec![] };
+        let targets = LiveTargets { list: vec![LiveTarget { keys: crate::midiin::ALL_KEYS, track: 0, port: None, synth: Some(preset("keys")), fx: None, ext: false, sampler: None }], sounds: vec![] };
         let heard = Heard { playing: false, record: false, rec: false, run: 0, pos: 0.0, lap: 0, delay: 0.0 };
         let t = Instant::now();
         side.tx.lock().unwrap().push(LiveMsg { port: 0, ch: 0, kind: MsgKind::Note { key: 60, vel: 100 }, at: t }).unwrap();
@@ -928,9 +961,9 @@ mod tests {
         // Een plug-in-spoor krijgt ze, het eigen instrument niet, een spoor op een andere ingang ook niet.
         let targets = LiveTargets {
             list: vec![
-                LiveTarget { track: 2, port: None, synth: None, fx: None, ext: false, sampler: None },
-                LiveTarget { track: 0, port: None, synth: Some(preset("keys")), fx: None, ext: false, sampler: None },
-                LiveTarget { track: 3, port: Some(1), synth: None, fx: None, ext: false, sampler: None },
+                LiveTarget { keys: crate::midiin::ALL_KEYS, track: 2, port: None, synth: None, fx: None, ext: false, sampler: None },
+                LiveTarget { keys: crate::midiin::ALL_KEYS, track: 0, port: None, synth: Some(preset("keys")), fx: None, ext: false, sampler: None },
+                LiveTarget { keys: crate::midiin::ALL_KEYS, track: 3, port: Some(1), synth: None, fx: None, ext: false, sampler: None },
             ],
             sounds: vec![],
         };
@@ -1010,7 +1043,7 @@ mod tests {
         let mut echo = Spec { bpm: 120.0, n: 1, ..Default::default() };
         echo.stages[0] = Stage { kind: Kind::Echo, p: [0.25, 1.0, 0.5, 0.0] };
         let targets = LiveTargets {
-            list: vec![LiveTarget { track: 0, port: None, synth: Some(preset("keys")), fx: Some(chord), ext: false, sampler: None }, LiveTarget { track: 1, port: None, synth: None, fx: Some(echo), ext: false, sampler: None }],
+            list: vec![LiveTarget { keys: crate::midiin::ALL_KEYS, track: 0, port: None, synth: Some(preset("keys")), fx: Some(chord), ext: false, sampler: None }, LiveTarget { keys: crate::midiin::ALL_KEYS, track: 1, port: None, synth: None, fx: Some(echo), ext: false, sampler: None }],
             sounds: vec![],
         };
         let heard = Heard { playing: false, record: false, rec: false, run: 0, pos: 0.0, lap: 0, delay: 0.0 };
@@ -1050,7 +1083,7 @@ mod tests {
         // Een echo op een spoor met een extern instrument: de noot meteen, een kwart tel (0,125 s bij 120) later de echo.
         let mut echo = Spec { bpm: 120.0, n: 1, ..Default::default() };
         echo.stages[0] = Stage { kind: Kind::Echo, p: [0.25, 1.0, 0.5, 0.0] };
-        let targets = LiveTargets { list: vec![LiveTarget { track: 3, port: None, synth: None, fx: Some(echo), ext: true, sampler: None }], sounds: vec![] };
+        let targets = LiveTargets { list: vec![LiveTarget { keys: crate::midiin::ALL_KEYS, track: 3, port: None, synth: None, fx: Some(echo), ext: true, sampler: None }], sounds: vec![] };
         // Een extern doel krijgt geen events voor plug-ins en ook niet de rekenthread.
         assert_eq!(targets.plugin_tracks().count(), 0);
         let heard = Heard { playing: false, record: false, rec: false, run: 0, pos: 0.0, lap: 0, delay: 0.0 };
@@ -1113,7 +1146,7 @@ mod tests {
     #[test]
     fn een_plug_in_doel_krijgt_events() {
         let (side, mut live, mut render) = link(1000);
-        let targets = LiveTargets { list: vec![LiveTarget { track: 4, port: Some(1), synth: None, fx: None, ext: false, sampler: None }], sounds: vec![] };
+        let targets = LiveTargets { list: vec![LiveTarget { keys: crate::midiin::ALL_KEYS, track: 4, port: Some(1), synth: None, fx: None, ext: false, sampler: None }], sounds: vec![] };
         let heard = Heard { playing: true, record: false, rec: false, run: 0, pos: 0.0, lap: 0, delay: 0.0 };
         let t = Instant::now();
         side.tx.lock().unwrap().push(LiveMsg { port: 1, ch: 0, kind: MsgKind::Note { key: 40, vel: 50 }, at: t }).unwrap();

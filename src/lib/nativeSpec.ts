@@ -41,6 +41,7 @@ import { mpeOut, usesMpe } from "@/lib/mpe";
 import { drumNotes } from "@/lib/drums";
 import { ccInSeconds, sustainNotes } from "@/lib/midiCc";
 import { articulate, hasArts } from "@/lib/articulation";
+import { fullRange, inLayer, layered, layerKeys, layersOf, layerTrackId } from "@/lib/instLayers";
 
 /** Een vooraf uitgerekend spoor zoals de motor het kent. */
 export interface Stem {
@@ -333,6 +334,8 @@ export function freezeKey(song: SongData, tr: TrackSpec): string {
       fxLanes(tr.automation),
       noState(tr.instrument),
       ...(tr.mods?.length ? [tr.mods] : []),
+      // Lagen (docs/layers.md): alleen als er zijn, dus oude afdrukken blijven gelijk.
+      ...(layered(tr) ? [noState(tr.layers), tr.layerMain ?? null] : []),
       tracks[0]?.id === tr.id,
     ]),
   );
@@ -359,8 +362,10 @@ export function canFreeze(song: SongData, tr: TrackSpec): boolean {
  */
 export function tapSpec(spec: ArrangementSpec, trackId: string): ArrangementSpec {
   const t = spec.tracks.find((x) => x.id === trackId);
+  // Instrumentlagen (docs/layers.md) spelen in de ingang van het spoor: die gaan mee zoals ze zijn.
+  const layers = spec.tracks.filter((x) => x.layer?.of === trackId);
   return {
-    tracks: t ? [{ ...t, volumeDb: 0, pan: 0, audible: true, invert: false, bus: undefined, sends: undefined, out: undefined, volumeAuto: undefined, panAuto: undefined }] : [],
+    tracks: t ? [{ ...t, volumeDb: 0, pan: 0, audible: true, invert: false, bus: undefined, sends: undefined, out: undefined, volumeAuto: undefined, panAuto: undefined }, ...layers] : [],
     masterDb: 0,
     clickDb: -100,
     clickPan: 0,
@@ -437,6 +442,54 @@ export function buildSpec({ song: raw, takes, audible, skip = new Set(), stems, 
       regions: [...own, ...(st ? [{ takeId: st.sampleId, start: st.start, offset: 0, length: st.length, fadeIn: 0, fadeOut: 0, gainDb: 0, raw: true }] : [])],
     };
   };
+  // Wat het instrument van een spoor krijgt: noten (zo nodig alleen die in het bereik van een laag), controllers en
+  // het instrument zelf. `lanes`: de lijnen van een instrument-plug-in (alleen de eerste laag heeft ze).
+  const instFor = (tr: TrackSpec, inst: Exclude<Instrument, { type: "drums" }>, lanes?: Automation, keep?: (n: { pitch: number; vel: number }) => boolean) => {
+    const only = <N extends { pitch: number; vel: number }>(l: N[]) => (keep ? l.filter(keep) : l);
+    // Controllers gaan naar een plug-in of extern instrument; het eigen instrument kent alleen
+    // het sustainpedaal, en dat wordt langere noten.
+    const ccs = ccInSeconds(song.midiClips?.[tr.id], map);
+    const notes = only(trackNotes(song, tr, map));
+    if (inst.type === "synth") {
+      const pedal = ccs.filter((c) => c[1] === 0 && c[2] === 64).map((c) => [c[0], c[3]] as [number, number]);
+      return { notes: sustainNotes(notes, pedal), instrument: instrumentSpec(inst, lanes, map) };
+    }
+    // MPE (stap 7 van docs/pianoroll.md): met expressie per noot elke noot een eigen kanaal,
+    // de expressie als controllers op dat kanaal. Patroonblokken blijven op kanaal 1.
+    const played = playedClips(song, tr, map);
+    if (usesMpe(played)) {
+      const m = mpeOut(played, map);
+      const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
+      const all = only([...m.notes, ...pads]).sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+      return { notes: all, ccs: [...ccs, ...m.ccs].sort((a, b) => a[0] - b[0]), instrument: instrumentSpec(inst, lanes, map) };
+    }
+    // Expression map (articulation.ts): de wissels vóór de noten, ook aan het begin van elk blok.
+    if (hasArts(tr)) {
+      const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
+      const a = articulate(only([...notesInSeconds(played, map, true), ...pads]), tr.artMap, (played ?? []).map((c) => map.sec(c.start)));
+      const all = [...ccs, ...a.ccs].sort((x, y) => x[0] - y[0]);
+      return { notes: a.notes, ...(all.length ? { ccs: all } : {}), instrument: instrumentSpec(inst, lanes, map) };
+    }
+    return { notes, ...(ccs.length ? { ccs } : {}), instrument: instrumentSpec(inst, lanes, map) };
+  };
+  // Sporen met instrumentlagen: elke laag (de eerste ook) een sub-spoor met de fader en pan van de laag, in de
+  // ingang van zijn spoor. De plug-in van de eerste laag houdt zijn naam "inst:<spoor>" (venster, toestand, lijnen).
+  const layeredIds = new Set<string>();
+  const layerSpecs = () =>
+    tracks
+      .filter((tr) => layeredIds.has(tr.id))
+      .flatMap((tr) =>
+        layersOf(tr).map((l) => ({
+          id: layerTrackId(tr.id, l.id),
+          volumeDb: l.db ?? 0,
+          pan: l.pan ?? 0,
+          audible: audible(tr.id) && !l.mute,
+          invert: false,
+          regions: [],
+          layer: { of: tr.id, instId: l.instId, keys: layerKeys(l) },
+          ...instFor(tr, l.inst, l.main ? tr.automation : undefined, fullRange(l) ? undefined : (n) => inLayer(n, l)),
+        })),
+      );
   // De sends die klinken (zonder kringen, uitgezette en verdwenen doelen), niveau-lijn in seconden.
   const sends = liveSends(tracks);
   const withSends = (spec: ArrangementSpec): ArrangementSpec => ({
@@ -489,34 +542,18 @@ export function buildSpec({ song: raw, takes, audible, skip = new Set(), stems, 
                 ...(() => {
                   const inst = engineInstrument(tr, song);
                   if (!inst) return {};
-                  // Controllers gaan naar een plug-in of extern instrument; het eigen instrument kent alleen
-                  // het sustainpedaal, en dat wordt langere noten.
-                  const ccs = ccInSeconds(song.midiClips?.[tr.id], map);
-                  const notes = trackNotes(song, tr, map);
-                  if (inst.type === "synth") {
-                    const pedal = ccs.filter((c) => c[1] === 0 && c[2] === 64).map((c) => [c[0], c[3]] as [number, number]);
-                    return { notes: sustainNotes(notes, pedal), instrument: instrumentSpec(inst, tr.automation, map) };
+                  // Instrumentlagen (docs/layers.md): elke laag een eigen sub-spoor in de ingang van dit spoor
+                  // (hieronder); het spoor zelf speelt dan geen noten.
+                  if (layered(tr)) {
+                    layeredIds.add(tr.id);
+                    return {};
                   }
-                  // MPE (stap 7 van docs/pianoroll.md): met expressie per noot elke noot een eigen kanaal,
-                  // de expressie als controllers op dat kanaal. Patroonblokken blijven op kanaal 1.
-                  const played = playedClips(song, tr, map);
-                  if (usesMpe(played)) {
-                    const m = mpeOut(played, map);
-                    const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
-                    const all = [...m.notes, ...pads].sort((a, b) => a.start - b.start || a.pitch - b.pitch);
-                    return { notes: all, ccs: [...ccs, ...m.ccs].sort((a, b) => a[0] - b[0]), instrument: instrumentSpec(inst, tr.automation, map) };
-                  }
-                  // Expression map (articulation.ts): de wissels vóór de noten, ook aan het begin van elk blok.
-                  if (hasArts(tr)) {
-                    const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
-                    const a = articulate([...notesInSeconds(played, map, true), ...pads], tr.artMap, (played ?? []).map((c) => map.sec(c.start)));
-                    const all = [...ccs, ...a.ccs].sort((x, y) => x[0] - y[0]);
-                    return { notes: a.notes, ...(all.length ? { ccs: all } : {}), instrument: instrumentSpec(inst, tr.automation, map) };
-                  }
-                  return { notes, ...(ccs.length ? { ccs } : {}), instrument: instrumentSpec(inst, tr.automation, map) };
+                  return instFor(tr, inst, tr.automation);
                 })(),
               },
         ),
+      // Na alle sporen: de lagen (de motor rekent een spoor dat iets ontvangt na zijn bronnen).
+      ...layerSpecs(),
     ],
     masterDb: song.mix?.masterDb ?? 0,
     ...(() => {

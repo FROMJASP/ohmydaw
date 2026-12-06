@@ -43,7 +43,7 @@ export interface StripSpec {
   buttons?: React.ReactNode;
   master?: boolean;
   /** Het instrument, het eerste in de signaalweg: een vak boven de inserts (`auto`: vanzelf het eigen instrument). */
-  instrument?: { name: string; auto?: boolean };
+  instrument?: { name: string; auto?: boolean; /** Meer dan één instrumentlaag (docs/layers.md). */ layers?: number };
   /** Klik op het instrument: zijn venster (of het menu); rechtsklik: een ander instrument kiezen. */
   onInstrument?(e: React.MouseEvent): void;
   onInstrumentMenu?(e: React.MouseEvent): void;
@@ -94,7 +94,7 @@ export function sendRows(strips: StripSpec[]): number {
 /** Waar de streepjes naast de fader staan. */
 const SCALE = [12, 6, 0, -5, -10, -20, -40, -60];
 
-export function MixWindow({ strips, s, onAdd, onReorder, canDrop, onDropOn }: {
+export function MixWindow({ strips, s, onAdd, onReorder, canDrop, onDropOn, onDropOver }: {
   strips: StripSpec[];
   s: StudioDict;
   onAdd?: (e: React.MouseEvent) => void;
@@ -102,11 +102,14 @@ export function MixWindow({ strips, s, onAdd, onReorder, canDrop, onDropOn }: {
   onReorder?: (id: string, before: string | null) => void;
   /** Iets uit de browser op een strook (id) of naast de stroken (null: een nieuw spoor). */
   canDrop?: (dt: DataTransfer) => boolean;
-  onDropOn?: (id: string | null, dt: DataTransfer) => void;
+  onDropOn?: (id: string | null, e: React.DragEvent) => void;
+  /** Er hangt iets uit de browser boven een strook: het label bij de muis (docs/layers.md). True: afgehandeld (met
+   *  preventDefault als het mag), anders het gewone slepen. */
+  onDropOver?: (id: string | null, e: React.DragEvent) => boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<string | null | undefined>(undefined);
-  const dropAt = (e: React.DragEvent) => (e.target as Element).closest<HTMLElement>("[data-strip]")?.dataset.strip ?? null;
+  const dropAt = (e: React.DragEvent) => (e.target as Element).closest<HTMLElement>(".strip[data-strip]")?.dataset.strip ?? null;
   // Slepen aan het naambordje: de strook volgt de muis, een lijn toont waar hij landt.
   const [drag, setDrag] = useState<{ id: string; dx: number; line: number } | null>(null);
   const dragged = useRef(false);
@@ -171,16 +174,23 @@ export function MixWindow({ strips, s, onAdd, onReorder, canDrop, onDropOn }: {
       style={{ "--snd-rows": rows } as React.CSSProperties}
       onDragOver={(e) => {
         if (!canDrop?.(e.dataTransfer)) return;
+        const at = dropAt(e);
+        // Een instrument of effect uit de browser: het doel zegt zelf of het kan en toont wat er gebeurt (true).
+        if (onDropOver?.(at, e)) {
+          const ok = e.defaultPrevented;
+          if (over !== (ok ? at : undefined)) setOver(ok ? at : undefined);
+          return;
+        }
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
-        setOver(dropAt(e));
+        if (over !== at) setOver(at);
       }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(undefined)}
       onDrop={(e) => {
         setOver(undefined);
         if (!canDrop?.(e.dataTransfer)) return;
         e.preventDefault();
-        onDropOn?.(dropAt(e), e.dataTransfer);
+        onDropOn?.(dropAt(e), e);
       }}
     >
       <div className="labels">
@@ -222,15 +232,44 @@ export function MixWindow({ strips, s, onAdd, onReorder, canDrop, onDropOn }: {
 }
 
 /** De inspector links in het Edit-venster: de strook van het gekozen spoor en de master. */
-export function Inspector({ strips, selected, s }: { strips: StripSpec[]; selected: string; s: StudioDict }) {
+export function Inspector({ strips, selected, s, canDrop, onDropOn, onDropOver }: {
+  strips: StripSpec[];
+  selected: string;
+  s: StudioDict;
+  /** Iets uit de browser op de strook van het spoor of de master (docs/layers.md). */
+  canDrop?: (dt: DataTransfer) => boolean;
+  onDropOn?: (id: string, e: React.DragEvent) => void;
+  onDropOver?: (id: string, e: React.DragEvent) => boolean;
+}) {
   const track = strips.find((x) => x.id === selected) ?? strips.find((x) => !x.master);
   const master = strips.find((x) => x.master);
   const rows = sendRows([track, master].filter((x): x is StripSpec => !!x));
   const inst = !!track?.instrument;
+  const [over, setOver] = useState<string | null>(null);
+  const at = (e: React.DragEvent) => (e.target as Element).closest<HTMLElement>(".strip[data-strip]")?.dataset.strip ?? null;
   return (
-    <div className={`mixer inspector ${inst ? "with-inst" : ""}`} style={{ "--snd-rows": rows } as React.CSSProperties}>
-      {track && <Strip key={track.id} st={track} s={s} rows={rows} inst={inst} />}
-      {master && <Strip st={master} s={s} rows={rows} inst={inst} />}
+    <div
+      className={`mixer inspector ${inst ? "with-inst" : ""}`}
+      style={{ "--snd-rows": rows } as React.CSSProperties}
+      onDragOver={(e) => {
+        const id = at(e);
+        if (!id || !canDrop?.(e.dataTransfer)) return setOver(null);
+        if (onDropOver?.(id, e)) return setOver(e.defaultPrevented ? id : null);
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        if (over !== id) setOver(id);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(null)}
+      onDrop={(e) => {
+        const id = at(e);
+        setOver(null);
+        if (!id || !canDrop?.(e.dataTransfer)) return;
+        e.preventDefault();
+        onDropOn?.(id, e);
+      }}
+    >
+      {track && <Strip key={track.id} st={track} s={s} rows={rows} inst={inst} dropOver={over === track.id} />}
+      {master && <Strip st={master} s={s} rows={rows} inst={inst} dropOver={over === master.id} />}
     </div>
   );
 }
@@ -273,6 +312,7 @@ const Strip = memo(function Strip({ st, s, rows, inst = false, dx = 0, dropOver 
             >
               <svg className="ico" viewBox="0 0 12 12" width="11" height="11" aria-hidden><rect x="0.5" y="2" width="11" height="8" rx="1" fill="none" stroke="currentColor" /><path d="M3.5 2v5M6 2v5M8.5 2v5" stroke="currentColor" strokeWidth="1.4" /></svg>
               <span>{st.instrument.name}</span>
+              {!!st.instrument.layers && <span className="laycount">{st.instrument.layers}</span>}
             </button>
           ) : (
             <span className="slot off" />
@@ -287,7 +327,7 @@ const Strip = memo(function Strip({ st, s, rows, inst = false, dx = 0, dropOver 
             // Alleen het eerste lege vakje neemt een nieuw effect; zo blijft de volgorde dicht.
             const next = i === st.inserts.length && !!st.onAddInsert;
             return (
-              <button key={x} className={`slot fx ${next ? "add" : "off"}`} disabled={!next} title={next ? s.fxAdd : undefined} onClick={(e) => st.onAddInsert?.(e)} onContextMenu={(e) => next && st.onAddInsert?.(e)}>
+              <button key={x} data-ins={st.inserts.length} className={`slot fx ${next ? "add" : "off"}`} disabled={!next} title={next ? s.fxAdd : undefined} onClick={(e) => st.onAddInsert?.(e)} onContextMenu={(e) => next && st.onAddInsert?.(e)}>
                 {next ? "+" : ""}
               </button>
             );
@@ -295,6 +335,7 @@ const Strip = memo(function Strip({ st, s, rows, inst = false, dx = 0, dropOver 
           return (
             <button
               key={x}
+              data-ins={i}
               className={`slot fx on ${fx.bypass ? "bypass" : ""}${st.missingFx?.has(fx.id) ? " missing" : ""}`}
               title={st.missingFx?.has(fx.id) ? MISSING.slot(st.missingFx.get(fx.id)!) : `${effectName(fx, s.fxNames)}${fx.bypass ? ` (${s.fxBypass})` : ""}`}
               onClick={(e) => st.onOpenInsert?.(fx.id, e)}

@@ -17,7 +17,7 @@ fn main() {
     e.load_sample("t".into(), vec![sine.clone(), sine]).unwrap();
     assert_eq!(e.missing_samples(&["t".into(), "x".into()]), vec!["x".to_string()]);
     let spec = ArrangementSpec {
-        tracks: vec![TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        tracks: vec![TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: "a".into(),
             volume_db: 0.0,
             pan: 0.0,

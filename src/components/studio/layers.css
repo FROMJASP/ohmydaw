@@ -1,0 +1,40 @@
+/* Instrumentlagen (InstrumentLayers.tsx) en slepen uit de browser (deviceDrop.ts), docs/layers.md. Alleen tokens. */
+
+/* Het label naast de muis: wat loslaten doet. Gaat met transform mee, niets herschikt. */
+.drophint { position: fixed; left: 0; top: 0; z-index: 10000; pointer-events: none; display: flex; flex-direction: column; gap: 2px;
+  padding: 5px 9px 6px; border-radius: 6px; background: var(--bg17); border: 1px solid var(--hl); color: var(--tx100);
+  font: 500 11.5px/1.25 var(--font-inter), system-ui, sans-serif; white-space: nowrap; opacity: 0; transition: opacity 80ms;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--shd) 50%, transparent); will-change: transform; }
+.drophint.on { opacity: 1; }
+.drophint small { font-size: 10px; color: var(--ink3); }
+.drophint small:empty { display: none; }
+.drophint.bad { border-color: var(--ln10); color: var(--ink3); }
+
+/* Een kop of kolom waar iets uit de browser op valt. */
+.studio .lane .hd.devdrop { box-shadow: inset 0 0 0 2px var(--hl); }
+.studio .sessview .svtitle.over { box-shadow: inset 0 0 0 2px var(--hl); }
+.studio .mixer .strip.dropover .sec.ins .slot.fx:hover { box-shadow: inset 0 2px 0 var(--hl); }
+
+/* Het lagenvenster. */
+.laywin .fxb { display: flex; flex-direction: column; gap: 3px; }
+.laywin .layhead, .laywin .layrow { display: grid; grid-template-columns: 18px minmax(96px, 1fr) 62px 52px 86px 66px 22px; align-items: center; gap: 6px; }
+.laywin .layhead { font-size: 10px; color: var(--ink3); padding: 0 2px; }
+.laywin .layrow { padding: 3px 2px; border-radius: 5px; }
+.laywin .layrow:hover { background: color-mix(in srgb, var(--ovl) 4%, transparent); }
+.laywin .layrow.off .layname, .laywin .layrow.off .mslider, .laywin .layrow.off .layrange { opacity: 0.45; }
+.laywin .pow { width: 18px; height: 18px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
+.laywin .pow::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.35; }
+.laywin .pow.on::after { background: var(--hl); opacity: 1; }
+.laywin .layname { display: flex; align-items: center; gap: 5px; min-width: 0; justify-content: flex-start; }
+.laywin .layname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.laywin .layrange { display: flex; gap: 2px; }
+.laywin .layf { width: 100%; min-width: 0; height: 20px; box-sizing: border-box; padding: 0 4px; border-radius: 4px; border: 1px solid var(--ln7);
+  background: var(--bg11); color: var(--ink); font: 500 11px/1 var(--font-inter), system-ui, sans-serif; text-align: center; }
+.laywin .layf:focus { outline: none; border-color: var(--hl); }
+.laywin .layf.bad { border-color: var(--red); }
+.laywin .laymore { padding: 0; min-width: 22px; }
+.laywin .layfoot { display: flex; justify-content: flex-start; padding-top: 4px; border-top: 1px solid var(--ln7); margin-top: 2px; }
+.laywin .layadd { display: flex; align-items: center; gap: 5px; }
+
+/* Het aantal lagen op de instrumentknop en in het instrumentvak van de strook. */
+.studio .instbtn .laycount, .studio .instslot .laycount { margin-left: 4px; font-size: 9px; padding: 0 3px; border-radius: 3px; border: 1px solid currentColor; opacity: 0.85; }

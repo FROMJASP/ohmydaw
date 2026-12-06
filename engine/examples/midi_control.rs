@@ -23,7 +23,7 @@ use ohmydaw_engine::synth::NoteSpec;
 use ohmydaw_engine::{Engine, EngineConfig};
 
 fn track(id: &str, instrument: InstrumentSpec, notes: Vec<NoteSpec>, db: f64) -> TrackSpec {
-    TrackSpec { out: None,
+    TrackSpec { layer: None, out: None,
         notes,
         ccs: vec![],
         instrument: Some(instrument),

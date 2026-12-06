@@ -13,5 +13,7 @@ export const MOUSE = {
     razor: "Razor area",
     razorAdd: "Add another razor area",
     scrub: "Scrub (hear under the mouse)",
+    layerDrop: "Drop an instrument as a layer",
+    replaceDrop: "Drop an instrument to replace",
   } as Record<import("@/lib/mouseMods").MouseAction, string>,
 };

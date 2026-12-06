@@ -35,7 +35,7 @@ fn main() {
             let mut notes: Vec<NoteSpec> = [60.0, 64.0, 67.0].iter().map(|&k| NoteSpec { start: 0.5, length: 1.0, pitch: k, vel: 110.0, rel: 0.0, ch: 0 }).collect();
             notes.push(NoteSpec { start: 2.0, length: 0.25, pitch: 72.0, vel: 90.0, rel: 0.0, ch: 0 });
             let spec = ArrangementSpec {
-                tracks: vec![TrackSpec { out: None,
+                tracks: vec![TrackSpec { layer: None, out: None,
                     notes,
                     ccs: if pedal { vec![(0.4, 0, 64, 127), (0.6, 0, 1, 100)] } else { vec![(0.6, 0, 1, 100)] },
                     instrument: Some(InstrumentSpec::Plugin { plugin: PluginRef { format: p.format.clone(), path: p.path.clone(), id: p.id.clone(), state: None, ara: None }, auto: Default::default() }),

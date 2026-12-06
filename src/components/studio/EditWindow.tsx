@@ -122,6 +122,7 @@ import { splitByPitch } from "@/lib/noteTools";
 import { PR } from "@/i18n/pianoroll";
 import { upgradeEqSong } from "@/lib/eqUpgrade";
 import { audibleNotes, adoptDrumKind, playsKit, DRUM_KIT, adoptMidiKind, barsFor, midiClipId, noteId, pitchName, DEFAULT_INSTRUMENT, instrumentName, instrumentOf, PRESET_NAMES, SYNTH_PRESETS, type Instrument, type MidiClip, type Note } from "@/lib/midi";
+import { addLayer, layered, layerable, layerInstId, layersOf, MAIN, MAX_LAYERS, parseInstId, removeLayer, setLayerInst, setLayerMix, type LayerInstrument } from "@/lib/instLayers";
 import { withLane } from "@/lib/midiCc";
 import { DrumClipView } from "./DrumClip";
 import { defaultKit, type DrumClip, drumGrooveHits, type DrumKit, patternBars, splitClip } from "@/lib/drums";
@@ -158,6 +159,7 @@ import { TD } from "@/i18n/tempoDetect";
 import { setTransientView, transientsOf, type Transients } from "@/lib/transients";
 import { QuantizeWindow, lastQuantize, type QuantizeSettings } from "./QuantizeWindow";
 import { MidiFxWindow } from "./MidiFxWindow";
+import { InstrumentLayers } from "./InstrumentLayers";
 import { ExpressionMapWindow } from "./ExpressionMapWindow";
 import { ScoreEditor } from "./ScoreEditor";
 import { SC } from "@/i18n/score";
@@ -167,7 +169,9 @@ import { bakeMidiFx, hasMidiFx, liveFxSpec } from "@/lib/midiFx";
 import { aliasCount, makeAlias, makeUnique, syncAliases } from "@/lib/clipAlias";
 import { timeMap, type TimeMap } from "@/lib/tempoMap";
 import { transposeClip } from "@/lib/transpose";
-import { mouseHolds } from "@/lib/mouseMods";
+import { mouseHolds, mouseMods } from "@/lib/mouseMods";
+import { canLayerOn, dragDevice, planDrop, showDropHint, type DropHow, type DropTarget } from "@/lib/deviceDrop";
+import { DROP, LAYERS } from "@/i18n/layers";
 import { cleanSpotView, formatAt, formatSpan, type SpotView } from "@/lib/spotView";
 import { autoTrack, razorClear, razorCopy, razorDuplicate, razorMove, razorPaste, razorSplit, type RazorArea, type RazorClip } from "@/lib/razor";
 import { RazorLayer, razorOrder } from "./RazorLayer";
@@ -622,7 +626,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const layoutSaved = useLayout();
   // Tijdens het verslepen van een paneel: de voorlopige indeling, zodat de rest al opzij schuift.
   /** De plug-in-kiezer: voor een insert (effect) of het instrument van een spoor. */
-  const [pluginPick, setPluginPick] = useState<{ mode: "effect" | "instrument"; strip: string } | null>(null);
+  const [pluginPick, setPluginPick] = useState<{ mode: "effect" | "instrument"; strip: string; layer?: string } | null>(null);
   /** Verborgen sporen even tonen (H), zoals in Pro Tools; niet bewaard. */
   const [revealHidden, setRevealHidden] = useState(false);
   /** Verborgen vaste sporen (Click, Master), bewaard in de studiostand. */
@@ -1494,15 +1498,23 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    * nieuwe take op een nieuw spoor eronder, met dezelfde fader, pan, sends en groep. Het origineel:
    * een heel spoor wordt gedempt, gekozen stukken gaan van het spoor af (hun takes blijven, Ctrl+Z).
    */
-  async function bounceTrackInPlace(trackId: string, part?: { from: number; to: number; regionIds: ReadonlySet<string>; list?: Region[] }) {
+  async function bounceTrackInPlace(trackId: string, part?: { from: number; to: number; regionIds: ReadonlySet<string>; list?: Region[] }, layer?: string) {
     const tr = tracksOf(dataRef.current).find((t) => t.id === trackId);
     // Met net geknipte stukken: rekenen met de lijst na het knippen.
     const ctx0 = offlineCtx();
     if (part?.list) ctx0.song = { ...ctx0.song, regions: { ...(ctx0.song.regions ?? {}), [trackId]: part.list } };
     if (!tr) return;
+    // Eén instrumentlaag als audio (docs/layers.md): de andere lagen even gedempt; daarna gaat de laag van het spoor.
+    const lay = layer ? layersOf(tr).find((l) => l.id === layer) : undefined;
+    if (layer && !lay) return;
+    if (lay) {
+      let only: TrackSpec = tr;
+      for (const l of layersOf(tr)) only = setLayerMix(only, l.id, { mute: l.id !== layer });
+      ctx0.song = { ...ctx0.song, tracks: tracksOf(ctx0.song).map((t) => (t.id === trackId ? only : t)) };
+    }
     const from = part?.from ?? 0;
     const to = part?.to ?? Math.max(1, songEnd());
-    const name = OFFLINE.bounceName(tr.name);
+    const name = OFFLINE.bounceName(lay ? `${tr.name} ${instrumentName(lay.inst)}` : tr.name);
     const got = await offlineRun(OFFLINE.bouncing(tr.name), () => bounceTrack(ctx0, trackId, from, to, part ? 0 : FREEZE_TAIL, name, part?.regionIds));
     if (!got) return;
     const nid = crypto.randomUUID();
@@ -1530,6 +1542,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       }
       const at = list.findIndex((t) => t.id === trackId);
       d.tracks = [...list.slice(0, at + 1), copy, ...list.slice(at + 1)];
+      // De laag is nu audio: hij gaat van het spoor.
+      if (lay) d.tracks = tracksOf(d).map((t) => (t.id === trackId ? removeLayer(t, lay.id) : t));
       d.regions = { ...(d.regions ?? {}), [nid]: [{ id: crypto.randomUUID(), takeId: got.take.id, start: from, offset: 0, length: got.seconds, fadeIn: 0, fadeOut: 0 }] };
       if (part) {
         const first = list[0].id;
@@ -1538,8 +1552,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         if (d.midiClips?.[trackId]) d.midiClips = { ...d.midiClips, [trackId]: d.midiClips[trackId].filter(gone) };
         if (d.drumClips?.[trackId]) d.drumClips = { ...d.drumClips, [trackId]: d.drumClips[trackId].filter(gone) };
       }
-    }, "Bounce in place");
-    if (!part) setMute((m) => ({ ...m, [trackId]: true }));
+    }, lay ? "Bounce layer" : "Bounce in place");
+    if (lay) setNotice(LAYERS.bounced(instrumentName(lay.inst)));
+    if (!part && !lay) setMute((m) => ({ ...m, [trackId]: true }));
     setSelected(nid);
     setSelTracks(new Set([nid]));
     await refreshTakes();
@@ -1747,6 +1762,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   }
   // MIDI-effecten van een spoor (stap 6b van docs/pianoroll.md): het spoor waarvan het venster open is.
   const [midiFxWin, setMidiFxWin] = useState<string | null>(null);
+  /** Het lagenvenster van dit spoor (docs/layers.md). */
+  const [layersWin, setLayersWin] = useState<string | null>(null);
   /** Spoor waarvan het expression map-venster open is (articulation.ts). */
   const [artWin, setArtWin] = useState<string | null>(null);
   const [qz, setQz] = useState<null | { targets: ReturnType<typeof editTargets>; tr: Map<string, Transients>; base: SongData }>(null);
@@ -2007,7 +2024,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   }
   function setInstrument(trackId: string, inst: Instrument) {
     if (inst.type === "drums") return takeKit(trackId);
-    updateTrack(trackId, (x) => void (x.instrument = inst));
+    updateTrack(trackId, (x) => {
+      x.instrument = inst;
+      // Een instrument dat geen laag kan hebben: de lagen gaan weg (undo zet ze terug).
+      if (!layerable(inst)) {
+        delete x.layers;
+        delete x.layerMain;
+      }
+    });
     // Een instrument-plug-in: zijn venster zodra de motor hem geladen heeft.
     if (inst.type === "plugin") pendingEditor.current = { strip: trackId, id: `inst:${trackId}`, at: Date.now() };
   }
@@ -2022,7 +2046,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const fresh = !tr.drums;
     const kit = tr.drums ?? defaultKit(`${s.patternWord} 1`);
     update((d) => {
-      d.tracks = tracksOf(d).map((t) => (t.id === trackId ? { ...t, instrument: { ...DRUM_KIT }, drums: kit } : t));
+      // De kit is geen laag (zijn geluid gaat als stem): de lagen gaan weg (undo zet ze terug).
+      d.tracks = tracksOf(d).map((t) => (t.id === trackId ? { ...t, instrument: { ...DRUM_KIT }, drums: kit, layers: undefined, layerMain: undefined } : t));
       if (fresh && !(d.drumClips?.[trackId]?.length)) {
         const busy = clipsIn(d, trackId).length > 0 || (d.regions?.[trackId]?.length ?? 0) > 0;
         const start = busy ? Math.max(0, Math.floor(cursor)) : 0;
@@ -2043,11 +2068,22 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     ctx.open(e, instrumentItems(tr));
   }
   /** De regels van het instrumentmenu (ook voor het losse Mix-venster). */
-  function instrumentItems(tr: TrackSpec): MenuItem[] {
+  function instrumentItems(tr: TrackSpec, layer?: string): MenuItem[] {
+    // Een laag kiezen (docs/layers.md): "add" voor een nieuwe, of het id van de laag die je vervangt. Geen drumkit.
+    if (layer) return layerInstrumentItems(tr, layer);
     const cur = instrumentOf(tr, data) ?? DEFAULT_INSTRUMENT;
     if (native && enginePlugins() && !plugins.lib && !plugins.scanning) void scanPlugins().catch(() => {});
     const plugs = (plugins.lib?.plugins ?? pluginLibrary()?.plugins ?? []).filter((p) => !isEffectPlugin(p));
+    const lays = layersOf(tr);
     return ([
+      // Lagen: het venster, en een laag erbij als het instrument er een kan hebben.
+      ...(layerable(tr.instrument)
+        ? [
+            ...(lays.length > 1 ? [{ label: LAYERS.layersItem, hint: String(lays.length), onClick: () => setLayersWin(tr.id) }] : []),
+            ...(lays.length < MAX_LAYERS ? [{ label: `${LAYERS.add}…`, onClick: (e: React.MouseEvent) => ctx.open(e, layerInstrumentItems(tr, "add")) }] : []),
+            { kind: "sep" as const },
+          ]
+        : []),
       { kind: "title" as const, label: s.builtInSynth.toUpperCase() },
       ...SYNTH_PRESETS.map((p) => ({ label: PRESET_NAMES[p], checked: cur.type === "synth" && cur.preset === p, onClick: () => setInstrument(tr.id, { type: "synth", preset: p }) })),
       { label: instrumentName(DRUM_KIT), checked: cur.type === "drums", onClick: () => takeKit(tr.id) },
@@ -2079,6 +2115,57 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       ...(tr.instrument ? [{ kind: "sep" as const }, { label: s.removeInstrument, onClick: () => updateTrack(tr.id, (x) => void delete x.instrument) }] : []),
     ] as MenuItem[]);
   }
+  /** Een instrument voor een laag: een nieuwe ("add") of in plaats van laag `layer`. */
+  function layerInstrumentItems(tr: TrackSpec, layer: string): MenuItem[] {
+    const put = (inst: LayerInstrument) => {
+      if (layer === "add") {
+        addInstrumentLayer(tr.id, inst);
+        setLayersWin(tr.id);
+      } else updateTrack(tr.id, (x) => void Object.assign(x, setLayerInst(x, layer, inst)), "Replace layer");
+    };
+    const cur = layer === "add" ? null : layersOf(tr).find((l) => l.id === layer)?.inst;
+    const plugs = (plugins.lib?.plugins ?? pluginLibrary()?.plugins ?? []).filter((p) => !isEffectPlugin(p));
+    return [
+      { kind: "title", label: layer === "add" ? LAYERS.addMenu : LAYERS.replaceMenu },
+      ...SYNTH_PRESETS.map((p) => ({ label: PRESET_NAMES[p], checked: cur?.type === "synth" && cur.preset === p, onClick: () => put({ type: "synth", preset: p }) })),
+      ...(!INSTRUMENT_PLUGINS || !native || !enginePlugins()
+        ? []
+        : [
+            { kind: "sep" as const },
+            { label: `${s.instrumentPlugins}…`, hint: plugs.length ? String(plugs.length) : undefined, onClick: () => setPluginPick({ mode: "instrument", strip: tr.id, layer }) },
+          ]),
+      ...(!native || !midiStatusNow().outputs.length
+        ? []
+        : [{ kind: "sep" as const }, { kind: "title" as const, label: MIDI_CTL.externalOut.toUpperCase() }, ...midiStatusNow().outputs.map((o) => ({ label: o.name, checked: cur?.type === "external" && cur.port === o.name, onClick: () => put({ type: "external", port: o.name, channel: 0 }) }))]),
+    ] as MenuItem[];
+  }
+  /** Het menu van een laag in het lagenvenster: vervangen, als audio, weg. */
+  function layerRowMenu(tr: TrackSpec, id: string, e: React.MouseEvent) {
+    const l = layersOf(tr).find((x) => x.id === id);
+    if (!l) return;
+    ctx.open(e, [
+      { kind: "title", label: instrumentName(l.inst).toUpperCase() },
+      { label: LAYERS.replace, onClick: (ev: React.MouseEvent) => ctx.open(ev, layerInstrumentItems(tr, id)) },
+      ...(native ? [{ label: LAYERS.bounce, onClick: () => void bounceTrackInPlace(tr.id, undefined, id) }] : []),
+      { kind: "sep" },
+      { label: LAYERS.remove, onClick: () => removeInstrumentLayer(tr.id, id) },
+    ] as MenuItem[]);
+  }
+  function removeInstrumentLayer(trackId: string, id: string) {
+    update((d) => {
+      d.tracks = tracksOf(d).map((t) => (t.id === trackId ? removeLayer(t, id) : t));
+    }, "Remove layer");
+    const tr = tracksOf(dataRef.current).find((t) => t.id === trackId);
+    if (tr && layersOf(tr).length <= 2) setLayersWin(null);
+  }
+  /** Klik op een laag: zijn venster (een plug-in, de sampler van de eerste laag), anders kiezen. */
+  function openLayer(tr: TrackSpec, id: string, e: React.MouseEvent) {
+    const l = layersOf(tr).find((x) => x.id === id);
+    if (!l) return;
+    if (l.inst.type === "plugin" && native && enginePlugins()) return openInsert(tr.id, l.instId, false, true);
+    if (l.inst.type === "sampler" && l.main) return setSamplerOpen(tr.id);
+    ctx.open(e, layerInstrumentItems(tr, id));
+  }
   /** Het instrument heeft een eigen venster: een plug-in (in de app) of de drumsequencer. */
   const instrumentOpens = (tr: TrackSpec) => {
     const inst = instrumentOf(tr, data);
@@ -2086,6 +2173,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   };
   /** Klik op het instrument: zijn venster openen, of (eigen synth) het menu. */
   function instrumentClick(tr: TrackSpec, e?: React.MouseEvent) {
+    // Meer lagen: het lagenvenster (docs/layers.md).
+    if (layered(tr)) return setLayersWin((w) => (w === tr.id ? null : tr.id));
     const inst = instrumentOf(tr, data);
     if (inst?.type === "sampler") return setSamplerOpen(tr.id);
     if (inst?.type === "plugin" && native && enginePlugins()) return openInsert(tr.id, `inst:${tr.id}`);
@@ -2105,9 +2194,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       <button
         className={`instbtn ${tr.instrument ? "" : "auto"}`}
         title={s.instrumentWord}
-        onClick={(e) => (tr.instrument?.type === "plugin" && native && enginePlugins() ? (e.stopPropagation(), openInsert(tr.id, `inst:${tr.id}`)) : openInstrumentMenu(e, tr))} onContextMenu={(e) => { e.preventDefault(); openInstrumentMenu(e, tr); }}>
+        onClick={(e) => (layered(tr) ? (e.stopPropagation(), setLayersWin((w) => (w === tr.id ? null : tr.id))) : tr.instrument?.type === "plugin" && native && enginePlugins() ? (e.stopPropagation(), openInsert(tr.id, `inst:${tr.id}`)) : openInstrumentMenu(e, tr))} onContextMenu={(e) => { e.preventDefault(); openInstrumentMenu(e, tr); }}>
         <svg className="ico" viewBox="0 0 12 12" width="11" height="11"><rect x="0.5" y="2" width="11" height="8" rx="1" fill="none" stroke="currentColor" /><path d="M3.5 2v5M6 2v5M8.5 2v5" stroke="currentColor" strokeWidth="1.4" /></svg>
         {instrumentName(instrumentOf(tr, data) ?? undefined)}
+        {layered(tr) && <span className="laycount" title={LAYERS.count(layersOf(tr).length)}>{layersOf(tr).length}</span>}
         {hasMidiFx(tr.midiFx) && <span className="mfxmark" title={MFX.title}>FX</span>}
       </button>
     );
@@ -2520,10 +2610,16 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     [
       ...tracksOf(d).flatMap((t) => (t.inserts ?? []).map((e) => [t.id, e] as const)),
       ...(d.mix?.masterInserts ?? []).map((e) => ["__master", e] as const),
-      // Een instrument-plug-in heet in de motor "inst:<spoor>" (het eerste vak van de keten).
+      // Een instrument-plug-in heet in de motor "inst:<spoor>" (het eerste vak van de keten), een instrumentlaag
+      // "inst:<spoor>:<laag>" (docs/layers.md).
       ...tracksOf(d).flatMap((t) =>
         t.instrument?.type === "plugin"
           ? [[t.id, { id: `inst:${t.id}`, type: "plugin", params: {}, plugin: t.instrument.plugin, state: t.instrument.state } as unknown as Effect] as const]
+          : [],
+      ),
+      ...tracksOf(d).flatMap((t) =>
+        layered(t)
+          ? layersOf(t).filter((l) => !l.main && l.inst.type === "plugin").map((l) => [t.id, { id: l.instId, type: "plugin", params: {}, plugin: (l.inst as Extract<Instrument, { type: "plugin" }>).plugin, state: (l.inst as Extract<Instrument, { type: "plugin" }>).state } as unknown as Effect] as const)
           : [],
       ),
     ].filter(([, e]) => e.type === "plugin");
@@ -2533,6 +2629,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const where = pluginInserts(dataRef.current).find(([, e]) => e.id === id);
     if (!where || where[1].state === state) return;
     if (id.startsWith("inst:")) {
+      const lay = parseInstId(id);
+      if (lay && lay.layer !== MAIN) {
+        updateTrack(where[0], (x) => void (x.layers = (x.layers ?? []).map((l) => (l.id === lay.layer && l.inst.type === "plugin" ? { ...l, inst: { ...l.inst, state } } : l))));
+        return;
+      }
       updateTrack(where[0], (x) => void (x.instrument?.type === "plugin" && (x.instrument = { ...x.instrument, state })));
       return;
     }
@@ -7577,50 +7678,169 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       { label: `${s.fxPlugins}…`, hint: plugins.scanning ? s.fxScanning : n ? String(n) : undefined, onClick: () => setPluginPick({ mode: "effect", strip }) },
     ];
   };
+  // ---------------------------------------------------------------- uit de browser (docs/layers.md)
+  /** De naam van wat er uit de browser komt, zoals het label en het menu hem noemen. */
+  function deviceName(dev: BrowserDevice): string {
+    if (dev.kind === "synth") return PRESET_NAMES[dev.preset];
+    if (dev.kind === "kit") return instrumentName(DRUM_KIT);
+    if (dev.kind === "fx") return s.fxNames[dev.fx];
+    if (dev.kind === "voiceChain") return "Voice chain";
+    if (dev.kind === "plugin") return dev.plugin.name;
+    return chainList().find((p) => p.id === dev.id)?.name ?? CHAIN.menu;
+  }
+  /** Wat een spoor is als doel voor slepen uit de browser (null: een nieuw spoor). */
+  function dropTargetOf(trackId: string | null): DropTarget | null {
+    if (trackId === null) return { fresh: true };
+    if (trackId === "__master") return { master: true };
+    // Click en andere systeemsporen nemen niets.
+    const tr = tracks.find((t) => t.id === trackId);
+    if (!tr) return null;
+    if (tr.kind === "group" || tr.kind === "folder" || tr.kind === "vca") return { box: tr.kind };
+    return { instrument: tr.instrument ?? null, layers: Math.max(1, layersOf(tr).length) };
+  }
+  /** Shift legt een laag, Alt vervangt (instelbaar onder Customize > Mouse). */
+  const dropHow = (e: { altKey: boolean; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }): DropHow =>
+    mouseHolds(e, "layerDrop") ? "layer" : mouseHolds(e, "replaceDrop") ? "replace" : "auto";
+  const comboLabel = (c: string) => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? c.replace("Mod", "Cmd").replace("Alt", "Option") : c.replace("Mod", "Ctrl"));
   /**
-   * Iets uit de browser op een spoor zetten: een instrument vooraan in de keten, of een effect
-   * achteraan in de inserts (de master neemt alleen effecten). Zonder spoor gebeurt er niets.
+   * Een doel ziet iets uit de browser hangen: het label bij de muis zegt wat loslaten doet, en of het hier kan.
+   * Geeft false als het geen apparaat uit de browser is (geluid, clips: dan doet het doel zijn eigen ding).
    */
-  function applyDevice(trackId: string | null, dev: BrowserDevice) {
-    if (recording || !trackId) return;
-    const tr = trackId === "__master" ? null : tracks.find((t) => t.id === trackId);
-    if (trackId !== "__master" && !tr) return;
-    const inst = isInstrumentDevice(dev);
-    if (inst && (!tr || isBox(tr))) return;
-    if (dev.kind === "synth") setInstrument(trackId, { type: "synth", preset: dev.preset });
-    else if (dev.kind === "kit") takeKit(trackId);
-    else if (dev.kind === "fx") editInserts(trackId, (l) => [...l, newEffect(dev.fx)].slice(0, MAX_INSERTS));
+  function deviceOver(e: React.DragEvent, trackId: string | null): boolean {
+    if (!e.dataTransfer.types.includes(DEVICE_DRAG)) return false;
+    if (recording) return true;
+    const dev = dragDevice();
+    const target = dropTargetOf(trackId);
+    const plan = !target ? null : dev ? planDrop(dev, target, dropHow(e)) : "insert";
+    if (!plan) {
+      e.dataTransfer.dropEffect = "none";
+      showDropHint(e, DROP.notHere, "", true);
+      return true;
+    }
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    if (!dev || !target) return true;
+    const what = deviceName(dev);
+    const tname = trackId === "__master" ? s.master : (tracks.find((t) => t.id === trackId)?.name ?? "");
+    const cur = target.instrument ? instrumentName(target.instrument) : "";
+    const text =
+      plan === "newTrack" ? DROP.newTrack(what)
+      : plan === "insert" ? DROP.addTo(what, tname)
+      : plan === "instrument" ? DROP.instOn(what, tname)
+      : plan === "replace" ? DROP.replace(what, cur)
+      : plan === "layer" ? DROP.layer(what, tname)
+      : DROP.choose(what, tname);
+    const m = mouseMods();
+    const sub = plan === "ask" || plan === "layer" || plan === "replace" ? DROP.keys(canLayerOn(dev, target) ? comboLabel(m.layerDrop) : "", comboLabel(m.replaceDrop)) : "";
+    showDropHint(e, text, sub);
+    return true;
+  }
+  /**
+   * Iets uit de browser loslaten op een spoor (null: een nieuw spoor). Een effect komt in de inserts (op `at`, anders
+   * achteraan), een instrument wordt het instrument; heeft het spoor er al een, dan een klein menu: vervangen, als laag,
+   * of een nieuw spoor eronder. `e`: de muis (toetsen en plek van het menu); zonder (Enter in de browser) vervangen.
+   */
+  function applyDevice(trackId: string | null, dev: BrowserDevice, e?: React.MouseEvent, at?: number) {
+    if (recording) return;
+    const target = dropTargetOf(trackId);
+    const plan = target && planDrop(dev, target, e ? dropHow(e) : "replace");
+    if (!plan || !target) return;
+    if (plan === "newTrack") return void newTrackWith(dev);
+    const id = trackId!;
+    if (plan === "insert") return addEffectFrom(id, dev, at);
+    if (plan === "instrument" || plan === "replace") return placeInstrument(id, dev, "replace");
+    if (plan === "layer") return placeInstrument(id, dev, "layer");
+    // Er staat al een instrument: kiezen.
+    const what = deviceName(dev);
+    ctx.open(e!, [
+      { kind: "title", label: what.toUpperCase() },
+      { label: DROP.replaceItem(target.instrument ? instrumentName(target.instrument) : ""), hint: comboLabel(mouseMods().replaceDrop) || undefined, onClick: () => placeInstrument(id, dev, "replace") },
+      ...(canLayerOn(dev, target) ? [{ label: DROP.layerItem, hint: comboLabel(mouseMods().layerDrop) || undefined, onClick: () => placeInstrument(id, dev, "layer") }] : []),
+      { label: DROP.newBelow, onClick: () => newTrackWith(dev, id) },
+    ]);
+  }
+  /** Een effect uit de browser in de inserts van een spoor of de master, op plek `at` (anders achteraan). */
+  function addEffectFrom(trackId: string, dev: BrowserDevice, at?: number) {
+    const put = (fx: Effect) => editInserts(trackId, (l) => (at === undefined ? [...l, fx] : [...l.slice(0, at), fx, ...l.slice(at)]).slice(0, MAX_INSERTS));
+    if (dev.kind === "fx") put(newEffect(dev.fx));
     else if (dev.kind === "voiceChain") editInserts(trackId, (l) => withVoiceChain(l).slice(0, MAX_INSERTS));
-    else if (dev.kind === "plugin" && native && enginePlugins()) pickPlugin(dev.plugin, { mode: inst ? "instrument" : "effect", strip: trackId });
+    else if (dev.kind === "plugin" && native && enginePlugins()) pickPlugin(dev.plugin, { mode: "effect", strip: trackId, at });
     else if (dev.kind === "chain") {
       const c = chainList().find((p) => p.id === dev.id);
       if (c) loadChain(chainHost, trackId, c.chain, "append");
     }
-    if (tr) setSelected(tr.id);
+    if (trackId !== "__master") setSelected(trackId);
   }
-  const applyDeviceRef = useRef(applyDevice);
-  applyDeviceRef.current = applyDevice;
+  /** Het instrument uit de browser als instrument (`replace`: in plaats van de eerste laag) of als nieuwe laag. */
+  function placeInstrument(trackId: string, dev: BrowserDevice, how: "replace" | "layer") {
+    if (dev.kind === "kit") return takeKit(trackId);
+    if (dev.kind === "plugin") {
+      if (native && enginePlugins()) pickPlugin(dev.plugin, { mode: "instrument", strip: trackId, layer: how === "layer" ? "add" : undefined });
+    } else if (dev.kind === "synth") {
+      const inst: LayerInstrument = { type: "synth", preset: dev.preset };
+      if (how === "layer") addInstrumentLayer(trackId, inst);
+      else setInstrument(trackId, inst);
+    }
+    setSelected(trackId);
+  }
+  /** Een laag erbij (docs/layers.md); geeft het id, of null als het spoor vol is. */
+  function addInstrumentLayer(trackId: string, inst: LayerInstrument): string | null {
+    const tr = tracksOf(dataRef.current).find((t) => t.id === trackId);
+    if (tr && layerable(tr.instrument) && layersOf(tr).length >= MAX_LAYERS) {
+      setNotice(LAYERS.full);
+      return null;
+    }
+    const id = crypto.randomUUID().slice(0, 8);
+    updateTrack(trackId, (x) => void Object.assign(x, addLayer(x, inst, id)), "Add layer");
+    return id;
+  }
+  /**
+   * Een nieuw spoor met dit instrument of effect (de lege plek onder de sporen, "New track below"): onder `after`, anders
+   * achteraan. Een instrument geeft het spoor zijn naam.
+   */
+  function newTrackWith(dev: BrowserDevice, after?: string) {
+    if (recording) return;
+    const inst = isInstrumentDevice(dev);
+    const id = addTrack(false);
+    // Direct onder het spoor, in dezelfde groep of map.
+    if (after)
+      update((d) => {
+        const list = tracksOf(d);
+        const me = list.find((t) => t.id === id);
+        const near = list.find((t) => t.id === after);
+        if (!me || !near) return;
+        const rest = list.filter((t) => t.id !== id);
+        rest.splice(rest.indexOf(near) + 1, 0, near.group ? { ...me, group: near.group } : me);
+        d.tracks = rest;
+      });
+    if (inst && dev.kind !== "kit") updateTrack(id, (x) => void (x.name = deviceName(dev)));
+    // De kit en een chain lezen het spoor uit `tracks`: pas na de volgende tekening.
+    if (dev.kind === "kit" || dev.kind === "chain") return void requestAnimationFrame(() => requestAnimationFrame(() => applyDeviceRef.current(id, dev)));
+    if (inst) placeInstrument(id, dev, "replace");
+    else addEffectFrom(id, dev);
+  }
+  const applyDeviceRef = useRef((id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev)));
+  applyDeviceRef.current = (id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev));
   /**
    * Iets uit de browser (of de Finder) op de lege plek onder de sporen: een nieuw spoor met
    * dat geluid of instrument erop, zoals in Ableton. Het nieuwe spoor bestaat pas na de
    * volgende tekening, vandaar de ref.
    */
-  const dropRef = useRef<(trackId: string, e: { takeId?: string; sample?: string; files?: File[]; device?: BrowserDevice | null }, at: number) => void>(() => {});
+  const dropRef = useRef<(trackId: string, e: { takeId?: string; sample?: string; files?: File[] }, at: number) => void>(() => {});
   function dropOnNewTrack(dt: DataTransfer) {
     if (recording) return;
     const device = readDevice(dt);
+    if (device) return newTrackWith(device);
     const takeId = dt.getData(TAKE_DRAG) || undefined;
     const sample = dt.getData(SAMPLE_DRAG) || undefined;
     const files = [...dt.files].filter((f) => f.type.startsWith("audio/") || /\.(wav|aiff?|mp3|flac|ogg|m4a|aac|midi?|musicxml|mxl|xml|gpx?|gp[345])$/i.test(f.name));
-    if (!device && !takeId && !sample && !files.length) return;
-    if (device && !isInstrumentDevice(device)) return;
+    if (!takeId && !sample && !files.length) return;
     const take = takeId ? clipTakeOf(takeId) : undefined;
     const id = addTrack(!!take && !!tracks.find((t) => t.id === take.trackId)?.stereo);
     const at = Math.max(0, cursor);
-    requestAnimationFrame(() => requestAnimationFrame(() => dropRef.current(id, { takeId, sample, files, device }, at)));
+    requestAnimationFrame(() => requestAnimationFrame(() => dropRef.current(id, { takeId, sample, files }, at)));
   }
   dropRef.current = (trackId, e, at) => {
-    if (e.device) return applyDeviceRef.current(trackId, e.device);
     const take = e.takeId ? clipTakeOf(e.takeId) : undefined;
     if (take) return placeTakeAt(take, trackId, at);
     if (e.sample) return void fileAt(e.sample).then((f) => f && importFiles([f], trackId, at));
@@ -7629,11 +7849,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   /** Kan dit op een spoor of strook vallen (geluid, een clip, een instrument of effect)? */
   const droppable = (dt: DataTransfer) =>
     !recording && (dt.types.includes("Files") || dt.types.includes(SAMPLE_DRAG) || dt.types.includes(TAKE_DRAG) || dt.types.includes(DEVICE_DRAG));
-  /** Iets uit de browser op een strook van het Mix-venster (null: naast de stroken, een nieuw spoor). */
-  function dropOnStrip(id: string | null, dt: DataTransfer) {
-    if (id === null) return dropOnNewTrack(dt);
+  /** Iets op een strook van het Mix-venster of de inspector (null: naast de stroken, een nieuw spoor). */
+  function dropOnStrip(id: string | null, e: React.DragEvent) {
+    const dt = e.dataTransfer;
     const device = readDevice(dt);
-    if (device) return applyDevice(id, device);
+    // Op een insertvak: daar het effect.
+    const slot = (e.target as Element).closest<HTMLElement>("[data-ins]");
+    if (device) return applyDevice(id, device, e, slot ? Number(slot.dataset.ins) : undefined);
+    if (id === null) return dropOnNewTrack(dt);
     if (id === "__master" || !tracks.some((t) => t.id === id)) return;
     const takeId = dt.getData(TAKE_DRAG);
     const take = takeId ? clipTakeOf(takeId) : undefined;
@@ -7643,16 +7866,26 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const files = [...dt.files].filter((f) => f.type.startsWith("audio/") || /\.(wav|aiff?|mp3|flac|ogg|m4a|aac|midi?|musicxml|mxl|xml|gpx?|gp[345])$/i.test(f.name));
     if (files.length) void importFiles(files, id, cursor);
   }
-  /** Een plug-in uit de kiezer neerzetten: een effect in een insert, of het instrument van een spoor. */
-  function pickPlugin(p: PluginInfo, at: { mode: "effect" | "instrument"; strip: string }) {
+  /**
+   * Een plug-in uit de kiezer neerzetten: een effect in een insert (op `at`, anders achteraan), of het instrument van
+   * een spoor. `layer`: "add" voor een nieuwe laag, of het id van de laag die hij vervangt (docs/layers.md).
+   */
+  function pickPlugin(p: PluginInfo, at: { mode: "effect" | "instrument"; strip: string; at?: number; layer?: string }) {
     if (at.mode === "instrument") {
-      setInstrument(at.strip, { type: "plugin", plugin: { format: p.format as "clap" | "vst3" | "au", path: p.path, id: p.id, name: p.name, vendor: p.vendor } });
+      const inst: LayerInstrument = { type: "plugin", plugin: { format: p.format as "clap" | "vst3" | "au", path: p.path, id: p.id, name: p.name, vendor: p.vendor } };
+      if (at.layer === "add") {
+        const lid = addInstrumentLayer(at.strip, inst);
+        if (lid) pendingEditor.current = { strip: at.strip, id: layerInstId(at.strip, lid), at: Date.now() };
+      } else if (at.layer && at.layer !== MAIN) {
+        updateTrack(at.strip, (x) => void Object.assign(x, setLayerInst(x, at.layer!, inst)), "Replace layer");
+        pendingEditor.current = { strip: at.strip, id: layerInstId(at.strip, at.layer), at: Date.now() };
+      } else setInstrument(at.strip, inst);
       return;
     }
     const ara = araFeature(p.features);
     const fx = newPluginEffect({ format: p.format, path: p.path, id: p.id, name: p.name, vendor: p.vendor, version: p.version, ...(ara ? { ara } : {}) });
     // ARA (docs/ara.md): als eerste insert, dan ziet hij de regions van het spoor.
-    editInserts(at.strip, (l) => (ara ? [fx, ...l] : [...l, fx]).slice(0, MAX_INSERTS));
+    editInserts(at.strip, (l) => (ara ? [fx, ...l] : at.at === undefined ? [...l, fx] : [...l.slice(0, at.at), fx, ...l.slice(at.at)]).slice(0, MAX_INSERTS));
     // Zijn venster zodra de motor hem geladen heeft (bij het volgende arrangement).
     pendingEditor.current = { strip: at.strip, id: fx.id, at: Date.now() };
   }
@@ -7675,7 +7908,13 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (follower && (id.startsWith("inst:") || insertsOf(strip).find((x) => x.id === id)?.type === "plugin")) return follower.call("openInsert", strip, id);
     if (id.startsWith("inst:")) {
       const tr = tracks.find((t) => t.id === strip);
-      if (tr?.instrument?.type === "plugin" && native && enginePlugins()) void engine.pluginEditor(id, true, `${tr.name}: ${tr.instrument.plugin.name}`).catch(() => {});
+      // Ook een instrumentlaag (docs/layers.md): "inst:<spoor>:<laag>".
+      const l = tr ? layersOf(tr).find((x) => x.instId === id) : undefined;
+      if (tr && l?.inst.type === "plugin" && native && enginePlugins()) {
+        const title = `${tr.name}: ${l.inst.plugin.name}`;
+        const tryOpen = (left: number) => void engine.pluginEditor(id, true, title).catch(() => left > 0 && setTimeout(() => tryOpen(left - 1), 800));
+        tryOpen(auto ? 12 : 2);
+      }
       return;
     }
     const fx = insertsOf(strip).find((x) => x.id === id);
@@ -8197,7 +8436,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       // Een instrumentspoor: het instrument bovenaan de strook (het eerste in de signaalweg), de ingang is MIDI.
       input: isAux(data, tr) ? <span className="slot">{SENDS.aux}</span> : (tr.kind ?? "audio") === "audio" ? (instrumentOf(tr, data) ? <span className="slot">MIDI</span> : inputSelect(tr)) : undefined,
       ...(instrumentOf(tr, data) && (tr.kind ?? "audio") === "audio" ? {
-        instrument: { name: instrumentName(instrumentOf(tr, data) ?? undefined), auto: !tr.instrument },
+        instrument: { name: instrumentName(instrumentOf(tr, data) ?? undefined), auto: !tr.instrument, ...(layered(tr) ? { layers: layersOf(tr).length } : {}) },
         onInstrument: (e: React.MouseEvent) => instrumentClick(tr, e),
         onInstrumentMenu: (e: React.MouseEvent) => { e.preventDefault(); openInstrumentMenu(e, tr); },
       } : {}),
@@ -9276,8 +9515,8 @@ tb("grid") && (
   // `usePanelDrag`, `useContextMenu`, `usePluginLibrary` en `useRecorder` elke render nieuw maken: de banen gebruiken daar
   // alleen `ctx.open` van, en die zet alleen de menustand); `laneFwd` stuurt
   // door naar de nieuwste functies; `chosenLive` laat altijd de gekozen sporen van nu zien.
-  const laneLatest = useRef({ renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
-  laneLatest.current = { renderLane, addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
+  const laneLatest = useRef({ renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
+  laneLatest.current = { renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
   const [laneFwd] = useState(() => forwarders(laneLatest));
   const chosenRef = useRef(chosen);
   chosenRef.current = chosen;
@@ -9297,7 +9536,7 @@ tb("grid") && (
   // Eén baan (docs/lanes-memo.md): getekend door TrackLane, gememoïseerd. De functies komen via `laneFwd` (altijd de
   // nieuwste), `chosen` is een levende set: zo lezen handlers van een baan die niet opnieuw rendert toch de stand van nu.
   function renderLane({ tr, i, depth }: (typeof editRows)[number], rowIx: number): React.ReactNode {
-    const { addTrack, applyDevice, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack } = laneFwd;
+    const { addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack } = laneFwd;
     const chosen = chosenLive;
               // De laatste van een groep: daar sluit de groepsbalk af.
               const lastMember = depth === 1 && editRows[rowIx + 1]?.depth !== 1;
@@ -9328,20 +9567,33 @@ tb("grid") && (
                 }}>
                   <LanePart k={[headGen, chosen.has(tr.id), selected === tr.id, rowIx, depth, tr, i, lastMember]} render={() => (
                   <div
-                    className={`hd th s-${headSize(heightOf(tr))} ${headDrop === tr.id ? "smpdrop" : ""}`}
+                    className={`hd th s-${headSize(heightOf(tr))} ${headDrop === tr.id ? "smpdrop" : ""} ${dropLane === tr.id && dropBar === null ? "devdrop" : ""}`}
                     style={{ height: heightOf(tr) }}
                     data-drop={SMP.drop}
                     title={headDrop === tr.id ? SMP.dropHint : undefined}
                     onPointerDown={(e) => startLaneDrag(tr.id, e)}
                     // Sampler: een sample of take op de kop (op de baan blijft het een region).
                     onDragOver={(e) => {
+                      // Een instrument of effect uit de browser op de kop (docs/layers.md): zoals op de baan.
+                      if (deviceOver(e, tr.id)) {
+                        setDropBar(null);
+                        setDropLane(e.defaultPrevented ? tr.id : null);
+                        return;
+                      }
                       if (isGroup || !samplerDrag(e.dataTransfer)) return;
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "copy";
                       setHeadDrop(tr.id);
                     }}
-                    onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setHeadDrop(null)}
+                    onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (setHeadDrop(null), setDropLane(null))}
                     onDrop={(e) => {
+                      const device = readDevice(e.dataTransfer);
+                      if (device) {
+                        e.preventDefault();
+                        setDropLane(null);
+                        const slot = (e.target as Element).closest<HTMLElement>("[data-ins]");
+                        return applyDevice(tr.id, device, e, slot ? Number(slot.dataset.ins) : undefined);
+                      }
                       if (isGroup || !samplerDrag(e.dataTransfer)) return;
                       e.preventDefault();
                       setHeadDrop(null);
@@ -9615,14 +9867,21 @@ tb("grid") && (
                       ]);
                     }}
                     onDragOver={(e) => {
+                      // Een instrument of effect geldt het hele spoor: geen lijn, het label zegt wat er gebeurt.
+                      if (deviceOver(e, tr.id)) {
+                        if (dropBar !== null) setDropBar(null);
+                        const on = e.defaultPrevented ? tr.id : null;
+                        if (dropLane !== on) setDropLane(on);
+                        return;
+                      }
                       if (!droppable(e.dataTransfer)) return;
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "copy";
                       setDropLane(tr.id);
-                      // De lijn staat waar het geluid komt (op het raster, Alt vrij); een instrument of effect geldt het hele spoor.
+                      // De lijn staat waar het geluid komt (op het raster, Alt vrij).
                       const box = e.currentTarget.getBoundingClientRect();
                       const raw = Math.max(0, (e.clientX - box.left) / barW);
-                      setDropBar(e.dataTransfer.types.includes(DEVICE_DRAG) ? null : mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                      setDropBar(mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
                     }}
                     onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (setDropLane(null), setDropBar(null))}
                     onDrop={(e) => {
@@ -9630,7 +9889,7 @@ tb("grid") && (
                       setDropLane(null);
                       setDropBar(null);
                       const device = readDevice(e.dataTransfer);
-                      if (device) return applyDevice(tr.id, device);
+                      if (device) return applyDevice(tr.id, device, e);
                       const takeId = e.dataTransfer.getData(TAKE_DRAG);
                       if (takeId) {
                         const take = clipTakeOf(takeId);
@@ -9971,7 +10230,7 @@ tb("grid") && (
                         />
                       );
                     })()}
-                    {dropLane === tr.id && <div className="droph">{s.dropHere}</div>}
+                    {dropLane === tr.id && dropBar !== null && <div className="droph">{s.dropHere}</div>}
                     <div className="clip live" ref={(el) => void liveRegion.current.set(tr.id, el)} style={{ display: "none" }}>
                       <span className="cn">{s.recording}</span>
                     </div>
@@ -10246,8 +10505,14 @@ tb("grid") && (
             edit={sessionEdit}
             openMenu={(e, items) => ctx.open(e, items)}
             onToArrangement={sessionToArrangement}
-            canDrop={(dt) => !recording && dt.types.includes(TAKE_DRAG)}
-            onDrop={(t, sc, dt) => dropOnSlot(t, sc, dt)}
+            canDrop={(dt) => !recording && (dt.types.includes(TAKE_DRAG) || dt.types.includes(DEVICE_DRAG))}
+            onDrop={(t, sc, dt, _copy, e) => {
+              // Een instrument of effect uit de browser geldt de kolom (het spoor), docs/layers.md.
+              const device = readDevice(dt);
+              if (device) return applyDevice(t, device, e);
+              dropOnSlot(t, sc, dt);
+            }}
+            onDeviceOver={(t, e) => deviceOver(e, t)}
             onSelectTrack={(id, e) => laneFwd.selectTrack(id, e)}
           />
           {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
@@ -10257,7 +10522,7 @@ tb("grid") && (
           {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
           {browserPanel}
           {notesPanel}
-          <MixWindow strips={stripsNow()} s={s} onAdd={recording ? undefined : openAddMenu} onReorder={reorderTrack} canDrop={droppable} onDropOn={dropOnStrip} />
+          <MixWindow strips={stripsNow()} s={s} onAdd={recording ? undefined : openAddMenu} onReorder={reorderTrack} canDrop={droppable} onDropOn={dropOnStrip} onDropOver={(id, e) => deviceOver(e, id)} />
           {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
         </div>
       ) : (
@@ -10288,7 +10553,7 @@ tb("grid") && (
               const sp = spotRows();
               return <SpotPanel head={sp.head} rows={sp.rows} view={spotView} onView={setSpotView} nudge={nudgeLabel(nudge)} nudgeTitle={[hot.label("nudgeLeft"), hot.label("nudgeRight")].filter(Boolean).join("  ")} onNudge={nudgeMenu} />;
             })()}
-            <Inspector strips={stripsNow()} selected={selected} s={s} />
+            <Inspector strips={stripsNow()} selected={selected} s={s} canDrop={droppable} onDropOn={dropOnStrip} onDropOver={(id, e) => deviceOver(e, id)} />
           </div>
         )}
         {/* lijst met sporen */}
@@ -10652,11 +10917,12 @@ tb("grid") && (
               onContextMenu={openAddMenu}
               title={s.addTrackHint}
               onDragOver={(e) => {
-                const dev = e.dataTransfer.types.includes(DEVICE_DRAG);
+                // Een instrument of effect: een nieuw spoor ermee (het label zegt het).
+                if (deviceOver(e, null)) return void (dropLane !== "__new" && setDropLane("__new"));
                 if (!droppable(e.dataTransfer)) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "copy";
-                if (!dev || dropLane !== "__new") setDropLane("__new");
+                if (dropLane !== "__new") setDropLane("__new");
               }}
               onDragLeave={() => setDropLane(null)}
               onDrop={(e) => {
@@ -10786,6 +11052,22 @@ tb("grid") && (
           <ExpressionMapWindow trackName={tr.name} map={tr.artMap}
             onChange={(m) => updateTrack(tr.id, (x) => { if (m) x.artMap = m; else delete x.artMap; }, ART.title)}
             onClose={() => setArtWin(null)} />
+        );
+      })()}
+      {layersWin && (() => {
+        const tr = tracks.find((t) => t.id === layersWin);
+        if (!tr || !layerable(tr.instrument)) return null;
+        return (
+          <InstrumentLayers
+            trackName={tr.name}
+            layers={layersOf(tr)}
+            nameOf={(l) => instrumentName(l.inst)}
+            onMix={(id, m) => updateTrack(tr.id, (x) => void Object.assign(x, setLayerMix(x, id, m)), "Layer")}
+            onOpen={(id, e) => openLayer(tr, id, e)}
+            onRowMenu={(id, e) => layerRowMenu(tr, id, e)}
+            onAdd={(e) => ctx.open(e, layerInstrumentItems(tr, "add"))}
+            onClose={() => setLayersWin(null)}
+          />
         );
       })()}
       {midiFxWin && (() => {
@@ -10994,6 +11276,12 @@ tb("grid") && (
           onAdd={(e) => insertProps(rackId).onAddInsert(e)}
           onMenu={(id, e) => insertProps(rackId).onInsertMenu(id, e)}
           onOpen={(id) => openInsert(rackId, id, false, true)}
+          onDropOver={(e) => deviceOver(e, rackId)}
+          onDropAt={(e, at) => {
+            const device = readDevice(e.dataTransfer);
+            if (device) applyDevice(rackId, device, e, at);
+            return !!device;
+          }}
           onVertical={(v) => setRackSt((r) => ({ ...r, vertical: v }))}
           onFloat={(f) => setRackSt((r) => ({ ...r, float: f }))}
           onHeight={(h) => setRackSt((r) => ({ ...r, h }))}
@@ -11651,9 +11939,10 @@ function TrackInserts({ inserts = [], missingFx, onAddInsert, onOpenInsert, onIn
 }) {
   return (
     <div className="tins" onClick={(e) => e.stopPropagation()}>
-      {inserts.map((fx) => (
+      {inserts.map((fx, i) => (
         <button
           key={fx.id}
+          data-ins={i}
           className={`slot fx on ${fx.bypass ? "bypass" : ""}${missingFx?.has(fx.id) ? " missing" : ""}`}
           title={missingFx?.has(fx.id) ? MISSING.slot(missingFx.get(fx.id)!) : `${effectName(fx, s.fxNames)}${fx.bypass ? ` (${s.fxBypass})` : ""}`}
           onClick={(e) => onOpenInsert(fx.id, e)}
@@ -11663,7 +11952,7 @@ function TrackInserts({ inserts = [], missingFx, onAddInsert, onOpenInsert, onIn
         </button>
       ))}
       {inserts.length < MAX_INSERTS && (
-        <button className="slot fx add" title={s.fxAdd} onClick={(e) => onAddInsert(e)} onContextMenu={(e) => onAddInsert(e)}>+</button>
+        <button className="slot fx add" data-ins={inserts.length} title={s.fxAdd} onClick={(e) => onAddInsert(e)} onContextMenu={(e) => onAddInsert(e)}>+</button>
       )}
     </div>
   );

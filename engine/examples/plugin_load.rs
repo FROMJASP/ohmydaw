@@ -53,7 +53,7 @@ fn main() {
     };
     let spec = ArrangementSpec {
         tracks: (0..tracks)
-            .map(|i| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+            .map(|i| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
                 id: format!("t{i}"),
                 volume_db: -12.0,
                 pan: 0.0,

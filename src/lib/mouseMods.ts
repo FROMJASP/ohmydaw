@@ -8,14 +8,15 @@
 
 import type { TemplateId } from "./hotkeys";
 
-export const MOUSE_ACTIONS = ["free", "slip", "stretch", "razor", "razorAdd", "scrub"] as const;
+// layerDrop en replaceDrop: iets uit de browser loslaten op een spoor met een instrument (docs/layers.md).
+export const MOUSE_ACTIONS = ["free", "slip", "stretch", "razor", "razorAdd", "scrub", "layerDrop", "replaceDrop"] as const;
 export type MouseAction = (typeof MOUSE_ACTIONS)[number];
 export type MouseMods = Record<MouseAction, string>;
 
 /** De keuzes per handeling; leeg is "nooit". */
 export const MOD_CHOICES = ["", "Alt", "Shift", "Mod", "Ctrl", "Alt+Shift", "Alt+Mod", "Mod+Shift", "Ctrl+Alt", "Ctrl+Shift", "Alt+Mod+Shift"] as const;
 
-const DEFAULT: MouseMods = { free: "Alt", slip: "Alt+Mod", stretch: "Mod", razor: "Alt+Shift", razorAdd: "Mod", scrub: "Mod+Shift" };
+const DEFAULT: MouseMods = { free: "Alt", slip: "Alt+Mod", stretch: "Mod", razor: "Alt+Shift", razorAdd: "Mod", scrub: "Mod+Shift", layerDrop: "Shift", replaceDrop: "Alt" };
 
 /** Per DAW wat dat programma standaard doet, voor zover het die handeling kent; de rest zoals OhMyDAW. */
 export const MOUSE_TEMPLATES: Record<TemplateId, MouseMods> = {
@@ -80,6 +81,8 @@ export function clashes(m: MouseMods): [MouseAction, MouseAction][] {
   // slip werkt op het midden van een region, stretch op de rand, razor overal in de baan.
   const pairs: [MouseAction, MouseAction][] = [["slip", "razor"], ["stretch", "razor"], ["scrub", "razor"], ["scrub", "slip"], ["scrub", "stretch"]];
   const out = pairs.filter(([a, b]) => m[a] && m[a] === m[b]);
+  // Loslaten uit de browser: laag en vervangen op dezelfde toetsen kan niet.
+  if (m.layerDrop && m.layerDrop === m.replaceDrop) out.push(["layerDrop", "replaceDrop"]);
   // Een extra razor-gebied houdt de toetsen van razor én die van "erbij" vast: dat mag geen scrub zijn.
   if (m.scrub && m.razor && m.razorAdd && normalizeMods(`${m.razor}+${m.razorAdd}`) === normalizeMods(m.scrub)) out.push(["scrub", "razorAdd"]);
   return out;

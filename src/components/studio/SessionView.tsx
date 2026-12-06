@@ -40,7 +40,7 @@ export interface SessionApi {
 
 export function SessionView({
   s, cols, strips, session, launches, pos, rec, recording, colors, apiRef,
-  onLaunch, onRelease, onScene, onStopAll, onBack, onRec, onSlotRec, edit, openMenu, onToArrangement, canDrop, onDrop, onSelectTrack,
+  onLaunch, onRelease, onScene, onStopAll, onBack, onRec, onSlotRec, edit, openMenu, onToArrangement, canDrop, onDrop, onDeviceOver, onSelectTrack,
 }: {
   s: StudioDict;
   cols: SessionCol[];
@@ -66,7 +66,9 @@ export function SessionView({
   openMenu(e: React.MouseEvent, items: MenuItem[]): void;
   onToArrangement(track: string, scene: string): void;
   canDrop(dt: DataTransfer): boolean;
-  onDrop(track: string, scene: string, dt: DataTransfer, copy: boolean): void;
+  onDrop(track: string, scene: string, dt: DataTransfer, copy: boolean, e: React.DragEvent): void;
+  /** Een instrument of effect uit de browser boven een kolom: het label en of het mag (true: afgehandeld). */
+  onDeviceOver?(track: string, e: React.DragEvent): boolean;
   onSelectTrack(track: string, e: React.MouseEvent): void;
 }) {
   const [pick, setPick] = useState<SessionPick>(null);
@@ -229,6 +231,12 @@ export function SessionView({
   // Slepen: een clip naar een ander vak (Alt of Cmd/Ctrl kopieert), of uit de browser en Clips.
   const dragOver = (e: React.DragEvent, key: string) => {
     if (!e.dataTransfer.types.includes(CLIP_DRAG) && !canDrop(e.dataTransfer)) return;
+    // Uit de browser: de hele kolom licht op (het spoor), het label zegt wat er gebeurt.
+    if (onDeviceOver?.(key.split(":")[0], e)) {
+      const col = e.defaultPrevented ? `col:${key.split(":")[0]}` : null;
+      if (over !== col) setOver(col);
+      return;
+    }
     e.preventDefault();
     e.dataTransfer.dropEffect = e.altKey || e.metaKey || e.ctrlKey ? "copy" : "move";
     if (over !== key) setOver(key);
@@ -250,7 +258,7 @@ export function SessionView({
       setPick({ track: t, scene: sc });
       return;
     }
-    onDrop(t, sc, e.dataTransfer, copy);
+    onDrop(t, sc, e.dataTransfer, copy, e);
   };
 
   const stripOf = (id: string) => strips.find((x) => x.id === id);
@@ -288,7 +296,19 @@ export function SessionView({
           {/* Koppen: de naam op de kleur van het spoor, rechts Main. */}
           <div className="svrow svhead">
             {cols.map((c) => (
-              <button key={c.id} className="svtitle" style={{ ["--tc" as string]: c.color, ["--tci" as string]: inkOn(c.color) }} onClick={(e) => onSelectTrack(c.id, e)}>
+              <button
+                key={c.id}
+                className={`svtitle ${over === `col:${c.id}` ? "over" : ""}`}
+                style={{ ["--tc" as string]: c.color, ["--tci" as string]: inkOn(c.color) }}
+                onClick={(e) => onSelectTrack(c.id, e)}
+                onDragOver={(e) => dragOver(e, `${c.id}:`)}
+                onDragLeave={() => over === `col:${c.id}` && setOver(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(null);
+                  if (!e.dataTransfer.types.includes(CLIP_DRAG)) onDrop(c.id, "", e.dataTransfer, false, e);
+                }}
+              >
                 {c.name}
               </button>
             ))}
@@ -307,7 +327,7 @@ export function SessionView({
                     <div
                       key={c.id}
                       data-slot={key}
-                      className={`svslot ${clip ? "full" : "empty"} ${picked ? "picked" : ""} ${over === key ? "over" : ""} ${clip?.follow ? "follows" : ""}`}
+                      className={`svslot ${clip ? "full" : "empty"} ${picked ? "picked" : ""} ${over === key || over === `col:${c.id}` ? "over" : ""} ${clip?.follow ? "follows" : ""}`}
                       style={clip ? ({ "--cc": col, "--cci": inkOn(col) } as React.CSSProperties) : undefined}
                       draggable={!!clip}
                       onDragStart={(e) => {

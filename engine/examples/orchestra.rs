@@ -102,7 +102,7 @@ fn main() {
         })
     };
     let mut tracks: Vec<TrackSpec> = (0..n_tracks)
-        .map(|i| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        .map(|i| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: format!("s{i}"),
             volume_db: -12.0,
             pan: (i as f64 / n_tracks as f64) * 2.0 - 1.0,
@@ -116,7 +116,7 @@ fn main() {
             regions: vec![RegionSpec { take_id: "t".into(), start: 0.0, offset: (i % 7) as f64 * 0.1, length: len as f64 - 1.0, fade_in: 0.01, fade_out: 0.01, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: false, rate: None, elastic: elastic(i, len as f64 - 1.0) }],
         })
         .collect();
-    tracks.extend((0..groups).map(|k| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+    tracks.extend((0..groups).map(|k| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
         id: format!("g{k}"),
         volume_db: 0.0,
         pan: 0.0,
@@ -222,7 +222,7 @@ fn disk_playback(dir: &std::path::Path, inputs: usize, frames: usize) {
     }
     let secs = frames as f64 / SR as f64;
     let tracks = (0..inputs)
-        .map(|k| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+        .map(|k| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
             id: format!("t{k}"),
             volume_db: -18.0,
             pan: 0.0,

@@ -37,7 +37,7 @@ fn main() {
         key: None,
         profile: None,
     };
-    let track = |id: &str, audible: bool, inserts: Vec<FxSpec>, bus: Option<&str>| TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
+    let track = |id: &str, audible: bool, inserts: Vec<FxSpec>, bus: Option<&str>| TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![],
         id: id.into(),
         volume_db: 0.0,
         pan: 0.0,
@@ -50,7 +50,7 @@ fn main() {
         inserts,
         regions: vec![RegionSpec { take_id: "t".into(), start: 0.0, offset: 0.0, length: 3.0, fade_in: 0.0, fade_out: 0.0, fade_in_shape: None, fade_out_shape: None, gain_line: vec![], gain_db: 0.0, raw: true, rate: None, elastic: None }],
     };
-    let group = TrackSpec { out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![plug("pg")], regions: vec![] };
+    let group = TrackSpec { layer: None, out: None, notes: vec![], ccs: vec![], instrument: None, sends: vec![], id: "g".into(), volume_db: 0.0, pan: 0.0, audible: true, invert: false, is_bus: true, bus: None, volume_auto: vec![], pan_auto: vec![], inserts: vec![plug("pg")], regions: vec![] };
     let render = |solo: &str, master: bool| -> Vec<usize> {
         let spec = ArrangementSpec {
             tracks: {
