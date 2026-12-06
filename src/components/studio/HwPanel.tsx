@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Effect } from "@/lib/effects";
 import { engine, hasEngine } from "@/lib/engine";
 import { useRunningInfo } from "@/lib/nativePlayback";
+import { channelLabel } from "./ChannelChoices";
 import { hwChannels, pairOf, pingDb, pingMs, pingVerdict, type PingVerdict } from "@/lib/hwInsert";
 import { HW } from "@/i18n/hwInsert";
 import { Select } from "./Select";
@@ -63,7 +64,7 @@ export function HwPanel({ effect, disabled, onChange }: { effect: Effect; disabl
         <span>{HW.out}</span>
         <Select value={String(out)} disabled={disabled} onChange={(e) => set({ out: Number(e.target.value) })}>
           {hwChannels(info?.outputChannels ?? 2, stereo, out).map((c) => (
-            <option key={c.value} value={c.value}>{c.label}</option>
+            <option key={c.value} value={c.value}>{channelLabel(info?.outputNames, c.value, stereo, c.label)}</option>
           ))}
         </Select>
       </label>
@@ -71,7 +72,7 @@ export function HwPanel({ effect, disabled, onChange }: { effect: Effect; disabl
         <span>{HW.in}</span>
         <Select value={String(inp)} disabled={disabled} onChange={(e) => set({ in: Number(e.target.value) })}>
           {hwChannels(info?.inputChannels ?? 2, stereo, inp).map((c) => (
-            <option key={c.value} value={c.value}>{c.label}</option>
+            <option key={c.value} value={c.value}>{channelLabel(info?.inputNames, c.value, stereo, c.label)}</option>
           ))}
         </Select>
       </label>

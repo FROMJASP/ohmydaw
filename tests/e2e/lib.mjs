@@ -83,7 +83,8 @@ export function appInit() {
   const t0 = performance.now();
   window.__calls = [];
   try { Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true }); } catch {}
-  const info = { sampleRate: SR, bufferFrames: 256, inputChannels: 2, outputChannels: 2, inputName: "Fake", outputName: "Fake" };
+  // window.__engineInfo (uit een eerder init-script) zet een andere kaart neer, bijvoorbeeld met kanaalnamen.
+  const info = { sampleRate: SR, bufferFrames: 256, inputChannels: 2, outputChannels: 2, inputName: "Fake", outputName: "Fake", ...(window.__engineInfo ?? {}) };
   // Remote (telefoon en tablet): een server die aan en uit kan, met een koppelcode en apparaten (window.__remote).
   const rm = (window.__remote = { enabled: false, running: false, open: false, devices: [] });
   const qr = '<svg viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg"><path d="M1 1h7v7H1zM13 1h7v7h-7zM1 13h7v7H1z"/></svg>';

@@ -2234,6 +2234,13 @@ nooit een tweede.
   aan de kop (`useDragWindow("setup-<venster>")`, plek bewaard), labels niet selecteerbaar (`.win .wb` user-select none,
   invoer en `.selectable` wel), een klik ernaast sluit. Customize > Preferences heeft een knop "Audio…" (`openAudioSetup`
   in customize.ts, event `studio:audio`: Customize dicht, Audio open); één venster voor audio. Test: `tests/e2e/setupwin.mjs`.
+- **Kanaalnamen van de kaart** (6-12-2026, app 0.239.0, alles in `docs/channelnames.md`; testronde met een UAD van 32 in):
+  `engine/src/chnames.rs` leest op de Mac per kanaal `kAudioObjectPropertyElementName` (eigen FFI, apparaat via de UID),
+  `RunningInfo.inputNames`/`outputNames` (leeg = geen naam; Windows en Linux nog niet). Scherm: `src/lib/channelNames.ts`
+  (`channelText`, `pairName` "Monitor L/R", `groupChannels` per stam), `ChannelChoices.tsx` (`inputChoices`: nummer klein
+  ervoor `.chn`, `optgroup` per stam), `Select searchable` vanaf 17 kanalen, `outLabel(ch, names)`. **Opgeslagen blijft het
+  kanaalnummer.** Een nieuwe plek die een kanaal toont: `channelText`/`channelLabel` met de namen. Proef `--example
+  channames`; test `verify-channelnames.ts`, `tests/e2e/channelnames.mjs` (`OLD=1` zonder namen).
 - **Ableton Link** (3-12-2026, app 0.71.0, alles in `docs/link.md`): tempo, maat (phase) en start/stop delen met
   andere apps op het netwerk. SDK via crate `rusty_link` (GPL-2.0-or-later, onder GPL-3.0 samen met onze AGPL; CMake en
   libclang nodig bij het bouwen; `target` staat in de exclude van tsconfig, want CMake legt daar `compiler_depend.ts`).

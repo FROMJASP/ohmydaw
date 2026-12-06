@@ -14,6 +14,18 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.239.0",
+    title: "Your interface's own channel names",
+    items: [
+      "Input and output choices now show the names your audio interface gives its channels, like Mic/Line 1, ADAT 3 or Monitor L/R, with the channel number in small print in front. Pairs read as Mic/Line 1/2 or Phones L/R.",
+      "With many inputs the list is grouped (Mic/Line, S/PDIF, ADAT, Virtual) and has a search field: type adat 3 and press Enter.",
+      "Cue outputs, sends to an output pair and hardware inserts use the same names, and Tools > Audio lists every channel. Your project still stores the channel number, so it opens fine on another computer with another interface.",
+      "Names come from macOS for now; on Windows and Linux you see the numbers as before.",
+    ],
+    media: [{ src: "/devlog/channelnames.jpg", alt: "The input choice of a mixer strip: channels grouped as Mic/Line, S/PDIF and ADAT, each with its number in small print and a search field on top" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.237.0",
     title: "Session: launch clips the way Live does",
     items: [

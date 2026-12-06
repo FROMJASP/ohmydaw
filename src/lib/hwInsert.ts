@@ -1,6 +1,8 @@
 // Hardware-insert (docs/hwinsert.md): welke kanalen er te kiezen zijn en wat een Ping-meting betekent.
 // Het geluid zelf loopt alleen in de motor (engine/src/hwinsert.rs); hier staat geen geluid.
 
+import { channelText, type ChannelNames } from "./channelNames";
+
 /** Een keuze voor uit- of ingang: `value` is het eerste kanaal (vanaf 0), `label` zoals de kaart het telt (vanaf 1). */
 export interface HwChannel {
   value: number;
@@ -11,10 +13,11 @@ export interface HwChannel {
  * De kanalen van een kaart met `count` kanalen: mono elk kanaal, stereo de paren 1-2, 3-4 (een los laatste kanaal
  * telt dan niet). `current` staat er altijd tussen, ook als de kaart nu minder kanalen heeft (niet aangesloten).
  */
-export function hwChannels(count: number, stereo: boolean, current: number): HwChannel[] {
+export function hwChannels(count: number, stereo: boolean, current: number, names?: ChannelNames): HwChannel[] {
   const n = Math.max(0, Math.floor(count));
   const out: HwChannel[] = [];
-  const label = (v: number) => (stereo ? `${v + 1}-${v + 2}` : `${v + 1}`);
+  // Met de namen van de kaart: "3-4 ADAT 1/2" (docs/channelnames.md).
+  const label = (v: number) => channelText(names, v, stereo, stereo ? `${v + 1}-${v + 2}` : `${v + 1}`);
   for (let v = 0; stereo ? v + 1 < n : v < n; v += stereo ? 2 : 1) out.push({ value: v, label: label(v) });
   if (!out.some((c) => c.value === current)) out.push({ value: current, label: label(current) });
   return out.sort((a, b) => a.value - b.value);

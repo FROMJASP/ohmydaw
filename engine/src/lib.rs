@@ -7,6 +7,7 @@ pub mod align;
 pub mod ara;
 pub mod arrange;
 pub mod capture;
+pub mod chnames;
 pub mod click;
 pub mod devices;
 pub mod disk;

@@ -4,6 +4,7 @@
 // de motor gebruikt, zoals de Playback Engine van Pro Tools. Een wijziging
 // geldt meteen (de motor start opnieuw) en wordt per computer onthouden.
 
+import { hasNames } from "@/lib/channelNames";
 import { Select } from "./Select";
 import { useEffect, useRef, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
@@ -202,6 +203,23 @@ export function EngineSettings({ s }: { s: StudioDict }) {
             {` · ${info.inputChannels} in / ${info.outputChannels} out`}
           </span>
         </div>
+      )}
+      {info && !busy && (hasNames(info.inputNames) || hasNames(info.outputNames)) && (
+        <details className="chnames">
+          <summary>Channels</summary>
+          <div className="chcols">
+            {([["In", info.inputNames ?? []], ["Out", info.outputNames ?? []]] as const).map(([head, names]) => (
+              <ul key={head}>
+                <li className="chhead">{head}</li>
+                {names.map((n, i) => (
+                  <li key={i}>
+                    <span className="chn">{i + 1}</span> {n.trim() || "·"}
+                  </li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </details>
       )}
     </div>
   );

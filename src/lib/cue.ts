@@ -4,6 +4,7 @@
 // Kanalen tellen vanaf nul; 0-1 is de master, dus een cue begint op 2 of hoger. Wat in een cue speelt zit niet in de
 // export. Zonder React, zodat scripts/verify-cue.ts het narekent.
 
+import { channelText, type ChannelNames } from "./channelNames";
 import type { MonitorSpec } from "./engine";
 import type { Send } from "./sends";
 import type { TrackSpec } from "./song";
@@ -22,8 +23,8 @@ export function cueChannel(to: string): number | null {
   return Number.isInteger(n) && n >= 2 ? n : null;
 }
 
-/** "Out 3-4" voor kanaal 2. */
-export const outLabel = (ch: number) => `Out ${ch + 1}-${ch + 2}`;
+/** "Out 3-4" voor kanaal 2; met de namen van de kaart "3-4 Phones L/R" (docs/channelnames.md). */
+export const outLabel = (ch: number, names?: ChannelNames) => channelText(names, ch, true, `Out ${ch + 1}-${ch + 2}`);
 
 /** De uitgangsparen naast de master die een kaart met `outputs` uitgangen heeft: 2, 4, ... */
 export function outputPairs(outputs: number): number[] {

@@ -38,6 +38,9 @@ export interface RunningInfo {
   lowLatency?: boolean;
   /** Low Latency Mode stond aan, maar de kaart nam geen kleine buffer aan. */
   lowLatencyRefused?: boolean;
+  /** De namen die de kaart aan zijn kanalen geeft, leeg = geen naam (vanaf app 0.239.0, docs/channelnames.md). */
+  inputNames?: string[];
+  outputNames?: string[];
 }
 
 export interface EngineStatus {
@@ -153,6 +156,8 @@ export interface ArrangementSpec {
     sends?: { to: string; db: number; pan: number; pre: boolean; auto?: [number, number][] }[];
     /** Cue-mix (vanaf 0.187.0): het uitgangspaar vanaf dit kanaal in plaats van de master. */
     out?: number;
+    /** Een instrumentlaag (vanaf 0.237.0, docs/layers.md): speelt in de ingang van spoor `of`, vóór diens inserts. */
+    layer?: { of: string; instId?: string; keys: [number, number, number, number] };
   }[];
   masterDb: number;
   /** Automation van het mastervolume: [seconden, dB]. */

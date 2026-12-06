@@ -1400,6 +1400,18 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .selmenu button.on { font-weight: 700; }
 .selmenu button:disabled { color: var(--tx42); cursor: var(--cur-default); }
 .selmenu .mark { color: var(--acc-text); text-align: center; font-size: 11px; }
+/* Kanaalnamen van de kaart (docs/channelnames.md): het nummer klein ervoor; zoeken bij lange lijsten. */
+.chn { display: inline-block; min-width: 1.6em; margin-right: 2px; font-size: .82em; font-variant-numeric: tabular-nums; color: var(--tx54); }
+.osel .sv .chn { min-width: 0; margin-right: 1px; }
+.selmenu .chn { min-width: 3.4em; }
+.selmenu .selsearch { position: sticky; top: -4px; z-index: 1; display: block; box-sizing: border-box; width: 100%; margin: 0 0 4px; padding: 5px 8px; border: 1px solid var(--ln30); border-radius: 4px; background: var(--bg12); color: var(--tx89); font: inherit; outline: none; }
+.chnames { margin-top: 8px; font-size: 12px; }
+.chnames summary { cursor: var(--cur-pointer); color: var(--tx54); }
+.chnames .chcols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 220px; overflow-y: auto; margin-top: 6px; }
+.chnames ul { margin: 0; padding: 0; list-style: none; }
+.chnames li { padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chnames .chhead { font-weight: 700; color: var(--tx54); }
+.selmenu .selsearch:focus { border-color: var(--acc-text); }
 .selmenu .selgrp { padding: 7px 10px 3px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tx54); }
 
 /* Linialen (en de master in hun kop) altijd bovenaan, ook als je door de sporen scrolt. */

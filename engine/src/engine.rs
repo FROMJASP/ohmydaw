@@ -108,6 +108,10 @@ pub struct RunningInfo {
     /// Low Latency Mode stond aan, maar de kaart nam geen kleine buffer aan.
     #[serde(default)]
     pub low_latency_refused: bool,
+    /// De namen die de kaart zelf aan zijn kanalen geeft (vanaf app 0.239.0), even lang als het aantal kanalen;
+    /// leeg = geen naam, dan toont het scherm het nummer (`chnames.rs`).
+    pub input_names: Vec<String>,
+    pub output_names: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -2132,6 +2136,14 @@ fn open_at(
         output_name: out_dev.description().map(|d| d.name().to_string()).unwrap_or_default(),
         low_latency: false,
         low_latency_refused: false,
+        input_names: in_dev
+            .and_then(|d| d.id().ok())
+            .map(|id| crate::chnames::channel_names(&id.to_string(), true, in_channels))
+            .unwrap_or_else(|| vec![String::new(); in_channels as usize]),
+        output_names: out_dev
+            .id()
+            .map(|id| crate::chnames::channel_names(&id.to_string(), false, out_channels))
+            .unwrap_or_else(|_| vec![String::new(); out_channels as usize]),
     };
     Ok((streams, info, shared, rec_rx, cap_rx, FxLink { tx: fx_tx, back: back_rx }, renderer))
 }

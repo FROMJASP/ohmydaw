@@ -134,6 +134,8 @@ import { inkOn } from "@/lib/ink";
 import { dbToFader, faderToDb } from "@/lib/mixer";
 import { fxKey, INST_FX, isActive, paramsOf, parseFx, type Automation, type AutoMode, type AutoPoint } from "@/lib/automation";
 import { cueChannel, cueTo, monitorCues, outLabel, outputPairs, trackCue } from "@/lib/cue";
+import { channelText, SEARCH_FROM } from "@/lib/channelNames";
+import { inputChoices, useSameList } from "./ChannelChoices";
 import { CUE, CUE_COLOR } from "@/i18n/cue";
 import { forgetPluginParams, isPluginParam, pluginParamsOf, pluginParamsVersion, setPluginParams, setPluginParamValue, subscribePluginParams } from "@/lib/pluginParams";
 import { cleanEditMode, closeGaps, shiftAfter, type EditModeSet } from "@/lib/editMode";
@@ -2415,6 +2417,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   }, [tunerCh, follower]);
   /** Uitgangen van de kaart (cue-mixen, docs/cue.md); 0 zolang de motor niets meldde. */
   const [engineOutputs, setEngineOutputs] = useState(0);
+  /** De namen die de kaart aan zijn kanalen geeft (docs/channelnames.md); leeg bij een oude app of zonder namen. */
+  const [inNames, setInNames] = useSameList();
+  const [outNames, setOutNames] = useSameList();
 
   // Automation opnemen (autoWrite.ts): één schrijver per venster; wat hij nodig heeft
   // van het project staat in `autoEnv` (elke render bijgewerkt, zie het blok automation).
@@ -2692,6 +2697,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         if (!live) return;
         setEngineInputs(info.inputChannels);
         setEngineOutputs(info.outputChannels);
+        setInNames(info.inputNames ?? []);
+        setOutNames(info.outputNames ?? []);
         unwatch = watchEngine();
       })
       .catch((e) => live && setNotice(`${s.nativeFailed}: ${e instanceof Error ? e.message : String(e)}`));
@@ -2706,7 +2713,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     void engineEpoch;
     let live = true;
     void ensureEngine(false)
-      .then((info) => live && setEngineOutputs(info.outputChannels))
+      .then((info) => {
+        if (!live) return;
+        setEngineOutputs(info.outputChannels);
+        setOutNames(info.outputNames ?? []);
+      })
       .catch(() => {});
     return () => {
       live = false;
@@ -2845,7 +2856,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const outputName = (tr: TrackSpec) => {
     const g = groupIdOf(tr.id);
     const cue = trackCue(tr, !!g);
-    return g ? (tracks.find((t) => t.id === g)?.name ?? s.master) : cue !== null ? outLabel(cue) : s.master;
+    return g ? (tracks.find((t) => t.id === g)?.name ?? s.master) : cue !== null ? outLabel(cue, outNames) : s.master;
   };
   /** Cue-mixen (docs/cue.md): de uitgangsparen naast de master, alleen met de motor. */
   const cuePairs = native ? outputPairs(engineOutputs) : [];
@@ -2864,7 +2875,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     return [
       { kind: "title", label: CUE.output },
       { label: s.master, checked: cur === null, onClick: () => set(null) },
-      ...pairs.map((ch) => ({ label: outLabel(ch), checked: cur === ch, onClick: () => set(ch) })),
+      ...pairs.map((ch) => ({ label: outLabel(ch, outNames), checked: cur === ch, onClick: () => set(ch) })),
     ];
   };
   /** De sporen zoals het scherm ze toont: een groep met zijn leden eronder (ingeklapt: verborgen). */
@@ -6739,12 +6750,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const inputCount = Math.max(2, native ? engineInputs : rec.channels, ...tracks.map((tr) => tr.channel + (tr.stereo ? 2 : 1)));
   // Eén lijst voor alle spoorkoppen: bij 150 sporen en 200 ingangen kostte
   // een eigen lijst per kop ruim een seconde per keer dat de banen tekenden.
-  const inputOptions = useMemo(() => {
-    const out: React.ReactNode[] = [];
-    for (let c = 0; c < inputCount; c++) out.push(<option key={c} value={`${c}`}>{s.input(c + 1, false)}</option>);
-    for (let c = 0; c + 1 < inputCount; c += 2) out.push(<option key={`${c}s`} value={`${c}s`}>{s.input(c + 1, true)}</option>);
-    return out;
-  }, [inputCount, s]);
+  // Met de namen van de kaart (docs/channelnames.md): het nummer klein ervoor, groepen per stam (Mic/Line, ADAT).
+  const inputOptions = useMemo(() => inputChoices(inputCount, inNames, s.input), [inputCount, inNames, s]);
 
   /** Wat er nu geselecteerd is, voor het vak bovenin: region, drumblok of selectie. */
 
@@ -7986,6 +7993,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     <Select
       className={cls}
       title={s.inputPick}
+      searchable={inputCount > SEARCH_FROM}
       disabled={recording}
       value={`${tr.channel}${tr.stereo ? "s" : ""}`}
       onClick={(e) => e.stopPropagation()}
@@ -8007,13 +8015,13 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       .filter((x) => tracks.some((t) => t.id === x.to) || cueChannel(x.to) !== null)
       .map((x) => {
         const ch = cueChannel(x.to);
-        const name = ch !== null ? outLabel(ch) : tracks.find((t) => t.id === x.to)!.name;
+        const name = ch !== null ? outLabel(ch, outNames) : tracks.find((t) => t.id === x.to)!.name;
         return { id: x.id, to: x.to, name, color: ch !== null ? CUE_COLOR : colorOfTrack(x.to), db: x.db ?? 0, pan: x.pan ?? 0, pre: x.pre, off: x.off };
       });
   /** Waar een spoor naartoe mag sturen: alles behalve zichzelf en wat een kring maakt, en de uitgangsparen (cue). */
   const sendTargets = (id: string) => {
     const ok = sendTargetSet(data, id);
-    return [...tracks.filter((t) => ok.has(t.id)).map((t) => ({ id: t.id, name: t.name })), ...cuePairs.map((ch) => ({ id: cueTo(ch), name: outLabel(ch) }))];
+    return [...tracks.filter((t) => ok.has(t.id)).map((t) => ({ id: t.id, name: t.name })), ...cuePairs.map((ch) => ({ id: cueTo(ch), name: outLabel(ch, outNames) }))];
   };
   const sendOk = (id: string, to: string) => cueChannel(to) !== null || canSend(data, id, to);
   /** Een handeling op de sends van een spoor (ook vanuit het losse Mix-venster). */
@@ -8233,7 +8241,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (key.startsWith("send:")) {
       const x = autoOwner(owner).sends.find((v) => sendKey(v.id) === key);
       const ch = x ? cueChannel(x.to) : null;
-      return SENDS.autoLabel(ch !== null ? outLabel(ch) : (tracks.find((t) => t.id === x?.to)?.name ?? ""));
+      return SENDS.autoLabel(ch !== null ? outLabel(ch, outNames) : (tracks.find((t) => t.id === x?.to)?.name ?? ""));
     }
     const fx = parseFx(key);
     const own = autoOwner(owner);
@@ -8582,7 +8590,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       id: tr.id, name: tr.name, color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length], db: tr.volumeDb ?? 0, pan: tr.pan ?? 0,
       kind: tr.kind === "group" ? "group" : "track", output: outputName(tr),
       ...(outputItems(tr.id).length ? { outputs: true } : {}),
-      input: (tr.kind ?? "audio") === "audio" ? (instrumentOf(tr, data) ? "MIDI" : s.input(tr.channel + 1, !!tr.stereo)) : undefined,
+      input: (tr.kind ?? "audio") === "audio" ? (instrumentOf(tr, data) ? "MIDI" : channelText(inNames, tr.channel, !!tr.stereo, s.input(tr.channel + 1, !!tr.stereo))) : undefined,
       ...(instrumentOf(tr, data) && (tr.kind ?? "audio") === "audio" ? { instrument: { name: instrumentName(instrumentOf(tr, data) ?? undefined), auto: !tr.instrument, opens: instrumentOpens(tr) } } : {}),
       inserts: insertsOf(tr.id),
       armed: !!tr.armed, monitoring: monitoring.has(tr.id), muted: !!mute[tr.id], soloed: !!solo[tr.id], phase: !!tr.phase,
@@ -9275,10 +9283,10 @@ tb("grid") && (
   chosenRef.current = chosen;
   const [chosenLive] = useState(() => liveSet(() => chosenRef.current));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De spoorkop hangt niet af van de zoom (`barW`, `viewW`): zoomen tekent alleen de tijdlijn opnieuw (`LanePart`).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De stroken van de Mix en de inspector hangen ook af van de selectie. Vensters die alleen zichzelf tekenen (EQ,
   // sampler, analyzer, modulatoren, pitch, MIDI-effecten, expression map, undo, session, region-FX, export) staan in
   // geen van beide: openen of sluiten bouwt banen en stroken niet opnieuw.

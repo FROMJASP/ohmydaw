@@ -17,6 +17,15 @@ interface Opt {
   group?: string;
 }
 
+/** De tekst van een label, ook uit elementen erin (voor springen met een letter en zoeken). */
+function textOf(node: React.ReactNode): string {
+  return Children.toArray(node)
+    .map((x) => (typeof x === "string" || typeof x === "number" ? String(x) : isValidElement(x) ? textOf((x.props as { children?: React.ReactNode }).children) : ""))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** De opties uit de kinderen halen, ook in fragmenten en groepen. */
 function optionsOf(children: React.ReactNode, group?: string): Opt[] {
   const out: Opt[] = [];
@@ -29,7 +38,7 @@ function optionsOf(children: React.ReactNode, group?: string): Opt[] {
       out.push(...optionsOf(el.props.children, el.props.label));
     } else if (el.type === "option") {
       const label = el.props.children;
-      const text = Children.toArray(label).map((x) => (typeof x === "string" || typeof x === "number" ? String(x) : "")).join("");
+      const text = textOf(label);
       out.push({ value: String(el.props.value ?? text), label, text, disabled: el.props.disabled, group });
     }
   });
@@ -39,8 +48,10 @@ function optionsOf(children: React.ReactNode, group?: string): Opt[] {
 export type SelectChange = { target: { value: string; name?: string }; currentTarget: { value: string }; stopPropagation(): void };
 
 export function Select({
-  value, defaultValue, onChange, name, disabled, title, className = "", autoFocus, onClick, onDoubleClick, children,
+  value, defaultValue, onChange, name, disabled, title, className = "", autoFocus, onClick, onDoubleClick, searchable, children,
 }: {
+  /** Een zoekveld bovenin de lijst (bij lange lijsten, zoals 64 ingangen); zoekt in de tekst en de groepsnaam. */
+  searchable?: boolean;
   onDoubleClick?: (e: React.MouseEvent) => void;
   value?: string | number;
   defaultValue?: string | number;
@@ -54,10 +65,21 @@ export function Select({
   children?: React.ReactNode;
 }) {
   // Gedeelde kinderen (dezelfde lijst voor 150 spoorkoppen) lezen we één keer.
-  const opts = useMemo(() => optionsOf(children), [children]);
-  const [own, setOwn] = useState(String(defaultValue ?? opts[0]?.value ?? ""));
+  const all = useMemo(() => optionsOf(children), [children]);
+  const [q, setQ] = useState("");
+  const opts = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return all;
+    return all.filter((o) => t.split(/\s+/).every((w) => `${o.group ?? ""} ${o.text}`.toLowerCase().includes(w)));
+  }, [all, q]);
+  // De toetsen lezen de lijst via een ref: die verandert tijdens het zoeken.
+  const optsRef = useRef(opts);
+  useLayoutEffect(() => {
+    optsRef.current = opts;
+  }, [opts]);
+  const [own, setOwn] = useState(String(defaultValue ?? all[0]?.value ?? ""));
   const cur = value !== undefined ? String(value) : own;
-  const chosen = opts.find((o) => o.value === cur);
+  const chosen = all.find((o) => o.value === cur);
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const btn = useRef<HTMLButtonElement>(null);
@@ -75,10 +97,10 @@ export function Select({
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
-    const h = Math.min(320, opts.length * 26 + 12);
+    const h = Math.min(320, all.length * 26 + 12 + (searchable ? 34 : 0));
     const up = r.bottom + h > window.innerHeight - 8 && r.top > h;
     setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 160) - 8)), top: up ? r.top - h - 2 : r.bottom + 2, width: Math.max(r.width, 140), up });
-  }, [open, opts.length]);
+  }, [open, all.length, searchable]);
 
   useEffect(() => {
     if (!open) return;
@@ -86,6 +108,7 @@ export function Select({
       if (!menu.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {
+      const opts = optsRef.current;
       const stop = () => {
         e.preventDefault();
         e.stopPropagation();
@@ -103,13 +126,13 @@ export function Select({
           }
           return n;
         });
-      } else if (e.key === "Enter" || e.key === " ") {
+      } else if (e.key === "Enter" || (e.key === " " && !searchable)) {
         stop();
         setHi((h) => {
           if (opts[h] && !opts[h].disabled) pick(opts[h].value);
           return h;
         });
-      } else if (e.key.length === 1 && /\S/.test(e.key)) {
+      } else if (!searchable && e.key.length === 1 && /\S/.test(e.key)) {
         // Een letter: naar de volgende optie die zo begint.
         stop();
         setHi((h) => {
@@ -151,7 +174,10 @@ export function Select({
           onClick?.(e);
           e.stopPropagation();
           // Openen met de gekozen optie gemarkeerd.
-          if (!open) setHi(Math.max(0, opts.findIndex((o) => o.value === cur)));
+          if (!open) {
+            setQ("");
+            setHi(Math.max(0, all.findIndex((o) => o.value === cur)));
+          }
           setOpen((v) => !v);
         }}
       >
@@ -162,6 +188,19 @@ export function Select({
       {open && pos && typeof document !== "undefined" &&
         createPortal(
           <div ref={menu} className="selmenu" style={{ left: pos.left, top: pos.top, minWidth: pos.width }} role="listbox">
+            {searchable && (
+              <input
+                className="selsearch"
+                autoFocus
+                value={q}
+                placeholder="Search"
+                data-noemoji
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setHi(0);
+                }}
+              />
+            )}
             {opts.map((o, i) => (
               <Fragment key={`${o.group ?? ""}-${o.value}-${i}`}>
                 {o.group && (i === 0 || opts[i - 1].group !== o.group) && <div className="selgrp">{o.group}</div>}
@@ -176,7 +215,7 @@ export function Select({
                   onClick={() => pick(o.value)}
                 >
                   <span className="mark">{o.value === cur ? "✓" : ""}</span>
-                  {o.label}
+                  <span className="sl">{o.label}</span>
                 </button>
               </Fragment>
             ))}
