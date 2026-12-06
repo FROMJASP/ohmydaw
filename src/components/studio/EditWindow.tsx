@@ -12,7 +12,7 @@
 import { Select } from "./Select";
 import { askConfirm, askText } from "./Dialog";
 import { Brand } from "@/components/Brand";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Song, Take } from "@/db/schema";
 import type { Lang } from "@/i18n/dict";
 import { STUDIO, StudioDict } from "@/i18n/studio";
@@ -2434,8 +2434,16 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   );
   /** Play begon: de eerste plek van de playhead begint de pas. */
   const autoBegin = useRef(false);
+  // Tijd naar pixel rekent altijd met de stand van nu (zoom, tempokaart, breedte van het beeld). De callbacks van het
+  // afspelen (onTick van de browser, watchEngine van de motor) worden bij Play gemaakt en houden hun functies vast;
+  // rekenden die met `barW` uit hun closure, dan liep de playhead na inzoomen op de oude schaal door en schoof het
+  // meeschuiven het beeld naar de verkeerde plek (Jasper, 6-12-2026). Dus nooit `barW` of `tmap` in een closure van
+  // het afspelen: lees `viewNow`.
+  const viewNow = useRef({ barW, tmap, viewW });
+  viewNow.current = { barW, tmap, viewW };
   const showPos = useCallback(
     (pos: number) => {
+      const { barW, tmap } = viewNow.current;
       // Knoppen volgen hun lijn op deze plek; de schrijver schrijft hier.
       if (autoBegin.current) {
         autoBegin.current = false;
@@ -2449,12 +2457,19 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       if (headRef.current) headRef.current.style.transform = `translateX(${pos * barW}px)`;
       if (vheadRef.current) vheadRef.current.style.transform = `translateY(${pos * barW}px)`;
     },
-    [barW, tmap, autoWriter],
+    [autoWriter],
   );
   useEffect(() => showPos(cursor), [cursor, showPos]);
+  // Zoom of tempokaart veranderd: de playhead meteen op de nieuwe schaal, op de plek die nu klinkt (tijdens het
+  // spelen niet terug naar de cursor), in hetzelfde beeld als de nieuwe maatstrepen.
+  useLayoutEffect(() => {
+    showPos(playingRef.current ? (lastPos.current ?? cursorRef.current) : cursorRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [barW, tmap]);
   /** Loopt de playhead uit beeld, dan een pagina verder, zoals in Pro Tools. */
   function keepInView(at: number) {
     const el = editRef.current;
+    const { barW, viewW } = viewNow.current;
     if (!el || !viewW) return;
     const x = at * barW;
     if (layoutRef.current.vertical) {
@@ -3347,7 +3362,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           showPos(at);
           drumFollow.current?.(at);
           midiFollow.current?.(at);
-          if (follow) keepInView(at);
+          if (followRef.current) keepInView(at);
           if (recordingRef.current) drawLive(at, from);
         },
         onLap(lap) {
@@ -8880,6 +8895,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     },
     onTx: applyTx,
     onPos: (at) => {
+      lastPos.current = at;
       showPos(at);
       if (followRef.current) keepInView(at);
     },
@@ -8899,10 +8915,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       if (!t?.playing || !t.sr || !st.playing) return;
       const heard = tmap.bar(Math.max(0, st.frame / t.sr - (st.outputLatencyMs ?? 0) / 1000));
       const at = t.looping ? Math.max(t.from ?? 0, heard) : heard;
+      lastPos.current = at;
       showPos(at);
       if (followRef.current) keepInView(at);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [follower, ftx, anyArmed, tmap, showPos]);
   /** Rechtsklik op de kop van een paneel: in een eigen venster, of (in dat venster) terug. */
   function panelHeadMenu(e: React.MouseEvent) {

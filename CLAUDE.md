@@ -1768,7 +1768,12 @@ nooit een tweede.
 - **Comp per spoor** (`compByTrack`): elk spoor zijn eigen keuze per maat. Oude
   stukken met één `comp` worden per spoor gelezen via `compForTrack` in
   `src/lib/timeline.ts`.
-- De tellers en de playhead gaan buiten React om, net als de meters.
+- De tellers en de playhead gaan buiten React om, net als de meters. **Tijd naar pixel via `viewNow`** (EditWindow,
+  6-12-2026, app 0.238.0, Jasper: playhead liep na inzoomen tijdens afspelen verkeerd): de callbacks van het afspelen
+  (onTick, watchEngine) worden bij Play gemaakt, dus `showPos` en `keepInView` lezen zoom, tempokaart en beeldbreedte uit
+  `viewNow.current`, nooit `barW`/`tmap` uit een closure; een layout-effect op `barW`/`tmap` zet de playhead meteen op de
+  plek die klinkt. Test: `tests/e2e/playhead.mjs` (bevroren app met stilstaande tijd: hooguit 1 px, ook tijdens het glijden,
+  scrollen, paneel open, koppen links, staand; plus de browserweg).
 - **Opnemen in de studio**: ● per spoor stelt scherp (de ingang gaat open, de
   meter loopt), I is meeluisteren, de opnameknop of F12 neemt op over de
   selectie (met Loop aan per ronde een take). Wat je opneemt komt in
