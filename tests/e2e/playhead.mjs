@@ -2,7 +2,8 @@
 // smaller maakt (Jasper, 6-12-2026: "als ik afspeel en inzoom blijft playhead niet op juiste plek lopen"). De
 // callbacks van het afspelen werden bij Play gemaakt en rekenden met de zoom van toen. Twee wegen:
 // - de app (nagebootste, bevroren Tauri-motor; de tijd staat stil op een vaste frame, dus de playhead moet op
-//   de pixel gelijk blijven aan de maat van 9 s in het tempo van het project, hooguit 1 px ernaast);
+//   de pixel gelijk blijven aan de maat van 9 s in het tempo van het project, hooguit 1 px ernaast), ook via
+//   Session en met tempowisselingen (sprong en ramp);
 // - de browserweg (alleen Chromium; de tijd loopt): na het zoomen loopt de playhead door op dezelfde lijn.
 import { ENGINE, done, newProject, ok, open } from "./lib.mjs";
 
@@ -62,7 +63,7 @@ if (APP) {
   const { ctx, p, errors } = await open({ width: 1500, height: 900, init: engineInit });
   if (process.env.WHY) p.on("pageerror", (e) => console.log("STACK", e.stack?.slice(0, 900)));
   await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
-  await newProject(p);
+  const { url, id } = await newProject(p);
   // Spelen vanaf het begin, de tijd vast op 9 s.
   await p.evaluate(() => (window.__hold = 9));
   await p.mouse.click(700, 140);
@@ -72,7 +73,7 @@ if (APP) {
   // Het tempo van een nieuw project (seconden naar maten in 4/4).
   const bpm = parseFloat((await p.locator(".tempowrap").first().innerText()).replace(",", "."));
   ok(bpm > 20 && bpm < 400, "app: tempo gelezen", bpm);
-  const want = (9 * bpm) / 240;
+  let want = (9 * bpm) / 240;
   const check = async (label) => {
     const m = await measure(p);
     const off = m ? Math.abs(m.px - want * m.barW) : Infinity;
@@ -141,6 +142,66 @@ if (APP) {
     await p.keyboard.press("Space");
     await settle(p);
   };
+  // Session-weergave tijdens het spelen: zoomen daar en terug naar Edit, de playhead staat op de plek die klinkt.
+  await replay();
+  await cmd(p, "sessionView");
+  await settle(p);
+  ok((await p.locator(".sessview").count()) > 0, "app: Session open tijdens het spelen");
+  for (let i = 0; i < 2; i++) await cmd(p, "zoomOut");
+  await settle(p);
+  await cmd(p, "sessionView");
+  await settle(p);
+  await check("terug uit Session (gezoomd in Session)");
+  for (let i = 0; i < 2; i++) await cmd(p, "zoomIn");
+  await settle(p);
+  await check("na Session, inzoomen");
+  await stop();
+
+  // Tempowisselingen: 92 tot maat 2, daar een sprong naar 140, vanaf maat 6 een ramp naar 60 op maat 10.
+  // Met de hand: 2 maten op 92 = 480/92 s; 9 s valt op maat 2 + (9 - 480/92) * 140 / 240 = 4,2068.
+  await p.goto(`${new URL(url).origin}/studio/`, { waitUntil: "networkidle" });
+  await p.evaluate(async (id) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("makemusic"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const store = () => db.transaction("projects", "readwrite").objectStore("projects");
+    const song = await new Promise((res) => { const r = store().get(id); r.onsuccess = () => res(r.result); });
+    song.data.bpm = 92;
+    song.data.tempos = [{ bar: 2, bpm: 140 }, { bar: 6, bpm: 140 }, { bar: 10, bpm: 60, ramp: true }];
+    await new Promise((res) => { const r = store().put(song, id); r.onsuccess = res; });
+    db.close();
+  }, id);
+  await p.goto(url, { waitUntil: "networkidle" });
+  await p.waitForTimeout(2000);
+  const jump = 2 + (9 - 480 / 92) * (140 / 240);
+  const tcheck = async (label, bar) => {
+    const m = await measure(p);
+    const off = m ? Math.abs(m.px - bar * m.barW) : Infinity;
+    ok(off <= 1, `app, tempo, ${label}: playhead op maat ${bar.toFixed(3)}`, m ? `(${m.bar.toFixed(3)}, ${off.toFixed(1)} px ernaast)` : "(niet gevonden)");
+  };
+  await replay();
+  await tcheck("na de sprong", jump);
+  for (let i = 0; i < 3; i++) await cmd(p, "zoomIn");
+  await settle(p);
+  await tcheck("na de sprong, inzoomen", jump);
+  for (let i = 0; i < 5; i++) await cmd(p, "zoomOut");
+  await settle(p);
+  await tcheck("na de sprong, uitzoomen", jump);
+  await stop();
+  // In de ramp (16 s, na maat 6 op 12,07 s): de plek vóór en na zoomen gelijk en binnen de ramp.
+  await p.evaluate(() => (window.__hold = 16));
+  await p.mouse.click(700, 140);
+  await p.keyboard.press("Enter");
+  await p.keyboard.press("Space");
+  await p.waitForTimeout(1200);
+  const r0 = await measure(p);
+  for (let i = 0; i < 3; i++) await cmd(p, "zoomIn");
+  await settle(p);
+  const r1 = await measure(p);
+  const rOff = r0 && r1 ? Math.abs(r1.px - r0.bar * r1.barW) : Infinity;
+  ok(r0 && r0.bar > 6 && r0.bar < 10 && rOff <= 1, "app, tempo: in de ramp gelijk na inzoomen", r0 && r1 ? `(maat ${r0.bar.toFixed(3)} en ${r1.bar.toFixed(3)}, ${rOff.toFixed(1)} px)` : "");
+  await stop();
+  // Verder met deze tempokaart: 9 s is nu maat `jump`.
+  want = jump;
+
   await p.evaluate(() => localStorage.setItem("ohmydaw-layout", JSON.stringify({ ...JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}"), headers: "left" })));
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForTimeout(2000);
