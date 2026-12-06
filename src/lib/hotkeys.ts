@@ -408,8 +408,7 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
     bindings: {
       ...COMMON,
       play: "Space", toStart: "Home", record: "F9", loopSelection: "Mod+L", duplicate: "Mod+D",
-      // Tab wisselt Arrangement en Session, zoals in Live (de mixer zit daar in de Session View; Mix zonder toets).
-      sessionView: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
+      toggleEditMix: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
       taller: "Alt+=", shorter: "Alt+-", zoomIn: "=", zoomOut: "-", split: "Mod+E", bounce: "Mod+Shift+R",
       toggleBrowser: "Mod+Alt+B", inspector: "Mod+Alt+I", toggleTracks: "Mod+Alt+T",
       // M zet de Computer MIDI Keyboard aan, zoals in Live.
