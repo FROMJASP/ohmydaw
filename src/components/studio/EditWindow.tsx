@@ -192,7 +192,7 @@ import { PitchEditor } from "./PitchEditor";
 import { SttProgress } from "./SttProgress";
 import { ModulatorWindow } from "./ModulatorWindow";
 import { AnalyzerWindow } from "./AnalyzerWindow";
-import { SessionWindow } from "./SessionWindow";
+import { SessionView, type SessionApi } from "./SessionView";
 import { LanePart, TrackLane } from "./TrackLane";
 import { forwarders, liveSet } from "@/lib/latest";
 import { TOMIDI } from "@/i18n/toMidi";
@@ -206,7 +206,7 @@ import { ScriptHost } from "./ScriptHost";
 import { SCR } from "@/i18n/scripting";
 import { requestedPerms, runScript, setUserScripts, userScripts, type ScriptContext, type UserScript } from "@/lib/scripting";
 import { SV } from "@/i18n/sessionView";
-import { ARRANGEMENT, bakeLaunches, clipFromMidi, clipFromRegion, emptySession, firstFree, nextBar, type Launch, type Session } from "@/lib/sessionView";
+import { ARRANGEMENT, bakeLaunches, clipFromMidi, clipFromRegion, emptySession, firstFree, nextBar, nextQuant, nowPlaying, quantOf, type Launch, type Session } from "@/lib/sessionView";
 import { withModulators } from "@/lib/modulators";
 import { STT } from "@/i18n/stt";
 import { TRANSCRIPT_ID, transcriptBlocks, transcriptInto, type SttProgress as SttProgressT } from "@/lib/stt";
@@ -803,7 +803,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const [solo, setSolo] = useState<Record<string, boolean>>(saved0.solo ?? {});
   const [playing, setPlaying] = useState(false);
   /** Edit of Mix, zoals de twee hoofdvensters van Pro Tools. Cmd/Ctrl + = wisselt. */
-  const [view, setView] = useState<"edit" | "mix">(saved0.view ?? "edit");
+  const [view, setView] = useState<"edit" | "mix" | "session">(saved0.view === "session" && follower ? "edit" : (saved0.view ?? "edit"));
+  /** Waar Session (Tab in de Ableton-set) naar teruggaat. */
+  const viewBack = useRef<"edit" | "mix">("edit");
+  if (view !== "session") viewBack.current = view;
   /** Wat een workspace aan het open project doet: linialen, raster, Click. */
   const applyWsStudio = (w: WorkspaceStudio) => {
     setRulers((r) => ({ ...r, ...w.rulers }));
@@ -3269,7 +3272,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    * staat). Bij opnemen loopt hetzelfde: je hoort de klik, de akkoorden en de
    * andere sporen, alleen niet de sporen waarop je nu speelt.
    */
-  async function run(forRecording: boolean, at?: number, over?: { from: number; to: number; loop: boolean }) {
+  async function run(forRecording: boolean, at?: number, over?: { from: number; to: number; loop: boolean; free?: boolean }) {
     // Zonder selectie begin je precies op de cursor, ook midden in een maat. Met
     // `at` (een klik tijdens het spelen) vanaf daar, zonder selectie.
     // Met Loop aan en een lus in de liniaal speelt (en neemt) hij die lus.
@@ -3281,7 +3284,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const begin = at !== undefined ? Math.max(0, Math.min(total - 0.001, at)) : sel ? selFrom : Math.max(0, Math.min(total - 0.001, cursor));
     const from = Math.floor(begin);
     const offset = begin - from;
-    const exactTo = sel ? Math.min(total, exact ? sel.to : Math.ceil(sel.to - 1e-9)) : total;
+    // `free` (opnemen in een vak van de Session View): ook voorbij het eind van het stuk.
+    const exactTo = sel ? (over?.free ? sel.to : Math.min(total, exact ? sel.to : Math.ceil(sel.to - 1e-9))) : total;
     const to = Math.ceil(exactTo - 1e-9);
     const length = to - from;
     if (length <= 0) return false;
@@ -3291,7 +3295,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       // Pre-roll: het stuk speelt al eerder mee; wat je daar speelt staat verborgen in de take.
       // Punch (docs/punch.md): auto-punch over het vaste bereik, of een selectie met post-roll. De motor speelt pre- en
       // post-roll mee en neemt alles op; de take wordt daarna monster-exact op het bereik geknipt.
-      const pr = forRecording && at === undefined ? (autoPunch && punch ? punch : !looping && sel && postRollSec > 0 ? sel : null) : null;
+      const pr = forRecording && at === undefined && !over?.free ? (autoPunch && punch ? punch : !looping && sel && postRollSec > 0 ? sel : null) : null;
       if (pr) {
         const p = punchRun(pr, beeps ? Math.max(preRollSec, BEEPS) : preRollSec, postRollSec, tmap, total);
         monitorGate(p.from, p.to);
@@ -3678,7 +3682,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     await uploadTakes(previous, finishing + 1);
   }
 
-  async function startRecording() {
+  async function startRecording(over?: { from: number; to: number; loop: boolean; free?: boolean }) {
     if (quickRec.current && nativeRun.current) return toggleQuickPunch();
     if (recordingRef.current) return;
     setNotice(null);
@@ -3697,7 +3701,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     }
     // De browser vragen deze opnames niet weg te gooien bij een volle schijf.
     void keepStorage();
-    if (native) return startNativeRecording(going);
+    if (native) return startNativeRecording(going, over);
     going = going.filter((tr) => !instrumentOf(tr, data));
     if (!going.length) {
       setNotice(s.nothingArmed);
@@ -3724,7 +3728,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    * Opnemen via de motor: alle ingangen van de scherpe audiosporen in één bestand, en de noten van
    * het keyboard voor de scherpe sporen met een instrument (stap 4 van docs/midi.md).
    */
-  async function startNativeRecording(all: TrackSpec[]) {
+  async function startNativeRecording(all: TrackSpec[], over?: { from: number; to: number; loop: boolean; free?: boolean }) {
     let inputs = 0;
     try {
       inputs = (await ensureEngine(true)).inputChannels;
@@ -3756,7 +3760,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     recordingRef.current = true;
     setRecording(true);
     requestAnimationFrame(clearLive);
-    if (!(await run(true))) await stopRecording();
+    if (!(await run(true, undefined, over))) await stopRecording();
   }
 
   /**
@@ -5608,13 +5612,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (v) update((d) => void (d.sections[i] && (d.sections[i].name = v.slice(0, 40))), "Rename section");
   }
 
-  // Session View (docs/sessionview.md, sessionView.ts): starts op de maat, als tijdlijn naar de motor; ● legt ze vast bij Stop.
-  const [sessOpen, setSessOpen] = useState(false);
+  // Session View (docs/sessionview.md, sessionView.ts): een weergave naast Edit en Mix. Starts op de kwantisatie, als
+  // tijdlijn naar de motor; ● legt ze vast bij Stop.
   const [launches, setLaunches] = useState<Launch[]>([]);
   const launchesRef = useRef<Launch[]>([]);
   const [sessRec, setSessRec] = useState(false);
   const sessRecRef = useRef(false);
   sessRecRef.current = sessRec;
+  const sessApi = useRef<SessionApi | null>(null);
   /** Hoe ver de sessie vooruit als tijdlijn klaarstaat (maten na het eind van het stuk). */
   const SESSION_AHEAD = 256;
   function withSession(d: SongData): SongData {
@@ -5628,19 +5633,47 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     launchesRef.current = next;
     setLaunches(next);
   }
-  async function launch(items: { track: string; scene: string | null }[]) {
+  /** Waar de playhead is als de motor speelt (null: stil). */
+  const sessPos = () => (nativeRun.current ? (lastPos.current ?? null) : null);
+  async function launch(items: { track: string; scene: string | null; every?: number }[], q = quantOf(dataRef.current.session), minAt = 0) {
     if (!native) return setNotice(SV.appOnly);
     if (recordingRef.current) return;
     const run = nativeRun.current;
-    const at = nextBar(run ? (lastPos.current ?? cursor) : cursor, !!run);
+    const at = Math.max(minAt, nextQuant(run ? (lastPos.current ?? cursor) : cursor, !!run, q));
     setLaunchList([...launchesRef.current, ...items.map((x) => ({ ...x, at }))]);
     if (run) {
       const sr = run.sr;
       void nativeSpecRef.current(sr).then((spec) => (nativeRun.current === run ? setEngineArrangement(spec) : undefined)).catch(() => {});
     } else {
-      // Stil: vanaf de maat van de cursor spelen, en door tot ver na het eind van het stuk (de sessie loopt door).
+      // Stil: vanaf de stap van de cursor spelen, en door tot ver na het eind van het stuk (de sessie loopt door).
       void runNative(at, at, Math.max(total, at + SESSION_AHEAD), false);
     }
+  }
+  /** Een vak aangeklikt: start volgens zijn launch mode (Toggle stopt wat speelt, Repeat start elke stap opnieuw). */
+  function launchSlot(track: string, scene: string | null) {
+    const sess = dataRef.current.session;
+    const c = scene ? sess?.slots[track]?.[scene] : undefined;
+    if (!c || !scene) return void launch([{ track, scene: null }]);
+    const q = quantOf(sess, c);
+    const mode = c.mode ?? "trigger";
+    if (mode === "toggle") {
+      const pos = sessPos();
+      const now = pos === null ? undefined : nowPlaying(sess, launchesRef.current, pos)[track];
+      const waiting = [...launchesRef.current].reverse().find((l) => l.track === track && pos !== null && l.at > pos + 1e-6);
+      const sounding = waiting ? waiting.scene === scene : now?.scene === scene;
+      if (sounding) return void launch([{ track, scene: null }], q);
+    }
+    void launch([{ track, scene, ...(mode === "repeat" ? { every: q } : {}) }], q);
+  }
+  /** Loslaten bij Gate en Repeat: stoppen op de volgende stap, maar nooit voor de clip begon. */
+  function releaseSlot(track: string, scene: string) {
+    const sess = dataRef.current.session;
+    const c = sess?.slots[track]?.[scene];
+    if (!c) return;
+    const q = quantOf(sess, c);
+    const started = [...launchesRef.current].reverse().find((l) => l.track === track);
+    if (started?.scene !== scene) return;
+    void launch([{ track, scene: null }], q, started.at + q);
   }
   function sessionStop(at: number | null) {
     const l = launchesRef.current;
@@ -5672,9 +5705,83 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const c = piece.region ? clipFromRegion(crypto.randomUUID(), name, piece.region, rtime) : clipFromMidi(crypto.randomUUID(), name, piece.clip!);
       s.slots[trackId] = { ...(s.slots[trackId] ?? {}), [sc]: c };
     }, "Send to session");
-    setSessOpen(true);
     setNotice(SV.sent(tracks.find((t) => t.id === trackId)?.name ?? ""));
   }
+  /** Een clip uit de sessie op de tijdlijn, op de maat van de cursor. */
+  function sessionToArrangement(track: string, scene: string) {
+    const c = dataRef.current.session?.slots[track]?.[scene];
+    if (!c) return;
+    const at = Math.max(0, Math.floor(cursorRef.current + 1e-9));
+    if (c.kind === "audio") editRegions(track, (list, d) => place(list, { ...c.region, id: crypto.randomUUID(), start: at }, regionTime(d, takesRef.current)), [], "Clip to arrangement");
+    else update((d) => void (d.midiClips = { ...(d.midiClips ?? {}), [track]: placeClip(d.midiClips?.[track] ?? [], { ...structuredClone(c.clip), id: crypto.randomUUID(), start: at }, timeMap(d)) }), "Clip to arrangement");
+  }
+  /** Een take uit de Clips-lijst (of de browser) in een vak. */
+  function dropOnSlot(track: string, scene: string, dt: DataTransfer) {
+    const take = takesRef.current.find((t) => t.id === dt.getData(TAKE_DRAG));
+    if (!take) return;
+    const part = clipPart(take.id, takesRef.current, dataRef.current.captured);
+    const offset = part ? part.offset : Math.max(0, take.offsetMs / 1000);
+    const length = part ? part.length : Math.max(0.05, takeSeconds(take) - offset);
+    const r: Region = { id: crypto.randomUUID(), takeId: part ? part.take.id : take.id, start: 0, offset, length, fadeIn: 0, fadeOut: 0 };
+    sessionEdit((s) => {
+      if (!s.scenes.some((x) => x.id === scene)) return;
+      s.slots[track] = { ...(s.slots[track] ?? {}), [scene]: clipFromRegion(crypto.randomUUID(), take.name ?? "Audio", r, rtime) };
+    }, "Clip into slot");
+  }
+  // Opnemen in een vak (zoals de opnameknop in een leeg vak van een scherp spoor): de scherpe sporen nemen op vanaf de
+  // volgende maat, hun tijdlijn zwijgt; bij Stop gaat wat er nieuw op hun tijdlijn kwam als clip in dat vak (met ● ook op
+  // de tijdlijn). Wat op andere sporen speelde begint op die maat opnieuw.
+  const slotRec = useRef<{ scene: string; from: number; tracks: string[]; before: Set<string> } | null>(null);
+  function recordIntoSlot(track: string, scene: string) {
+    if (!native) return setNotice(SV.appOnly);
+    if (recordingRef.current) return;
+    const d = dataRef.current;
+    const armed = tracks.filter((t) => t.armed && !isBox(t)).map((t) => t.id);
+    if (!armed.includes(track)) armed.push(track);
+    const pos = sessPos();
+    const at = nextBar(pos ?? cursorRef.current, pos !== null);
+    const keep = pos === null ? {} : nowPlaying(d.session, launchesRef.current, at);
+    stop();
+    const before = new Set<string>();
+    for (const t of armed) {
+      for (const r of d.regions?.[t] ?? []) before.add(r.id);
+      for (const c of d.midiClips?.[t] ?? []) before.add(c.id);
+    }
+    slotRec.current = { scene, from: at, tracks: armed, before };
+    setLaunchList([
+      ...Object.entries(keep).filter(([t, v]) => v.scene !== null && !armed.includes(t)).map(([t, v]) => ({ track: t, scene: v.scene, at })),
+      ...armed.map((t) => ({ track: t, scene: null, at })),
+    ]);
+    setNotice(SV.recording);
+    void startRecording({ from: at, to: at + SESSION_AHEAD, loop: false, free: true });
+  }
+  useEffect(() => {
+    const r = slotRec.current;
+    if (!r || recording) return;
+    const fresh = r.tracks.flatMap((t) => [
+      ...(data.regions?.[t] ?? []).filter((x) => !r.before.has(x.id) && x.start >= r.from - 1e-6).map((x) => ({ t, region: x })),
+      ...(data.midiClips?.[t] ?? []).filter((x) => !r.before.has(x.id) && x.start >= r.from - 1e-6).map((x) => ({ t, clip: x as MidiClip })),
+    ]);
+    if (!fresh.length) return;
+    slotRec.current = null;
+    update((d) => {
+      const s = structuredClone(d.session ?? emptySession());
+      if (!s.scenes.some((x) => x.id === r.scene)) s.scenes.push({ id: r.scene, name: String(s.scenes.length + 1) });
+      const rt = regionTime(d, takesRef.current);
+      for (const f of fresh) {
+        if (s.slots[f.t]?.[r.scene]) continue;
+        const c = "region" in f && f.region
+          ? clipFromRegion(crypto.randomUUID(), takesRef.current.find((x) => x.id === f.region.takeId)?.name ?? "Audio", { ...f.region, start: f.region.start }, rt)
+          : clipFromMidi(crypto.randomUUID(), "MIDI", (f as { clip: MidiClip }).clip);
+        s.slots[f.t] = { ...(s.slots[f.t] ?? {}), [r.scene]: c };
+        if (!sessRecRef.current) {
+          if ("region" in f && f.region) d.regions = { ...(d.regions ?? {}), [f.t]: (d.regions?.[f.t] ?? []).filter((x) => x.id !== f.region.id) };
+          else d.midiClips = { ...(d.midiClips ?? {}), [f.t]: (d.midiClips?.[f.t] ?? []).filter((x) => x.id !== (f as { clip: MidiClip }).clip.id) };
+        }
+      }
+      d.session = s;
+    }, "Record clip");
+  }, [data, recording]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sampler (docs/sampler.md, sampler.ts): een sample op een spoorkop maakt het spoor een sampler.
   const [samplerOpen, setSamplerOpen] = useState<string | null>(null);
@@ -6337,6 +6444,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   useEffect(() => {
     const selTrack = () => tracks.find((t) => t.id === selected);
     const toStart = () => {
+      // Session View: Enter start het gekozen vak of de gekozen scène.
+      if (view === "session" && sessApi.current?.pick) return sessApi.current.launchPick();
       if (recordingRef.current) void stopRecording();
       else stop();
       setSel(null);
@@ -6398,7 +6507,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           for (const id of ids) await bounceTrackInPlace(id);
         })();
       },
-      duplicate: () => void (razorAct("dup") || duplicateSelection()),
+      duplicate: () => void (view === "session" ? sessApi.current?.duplicate() : razorAct("dup") || duplicateSelection()),
       click: () => setClick((v) => !v),
       countIn: () => toggleCountIn(),
       preRoll: () => { if (native) togglePreRoll(); },
@@ -6480,12 +6589,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       radialMenu: () => openRadial(),
       joinRegions: () => void joinSelected(),
       trimToSelection: () => trimToSelection(),
-      insertTime: () => void timeEdit("insert"),
+      insertTime: () => void (view === "session" ? sessApi.current?.insert() : timeEdit("insert")),
       newScratchPad: () => view === "edit" && padNew(),
       modulators: () => setModOpen((v) => !v),
       analyzer: () => setAnOpen((v) => !v),
       rack: () => (rackSt.open ? setRackSt((r) => ({ ...r, open: false })) : openRack(selected)),
-      sessionView: () => setSessOpen((v) => !v),
+      sessionView: () => (follower ? undefined : setView((v) => (v === "session" ? viewBack.current : "session"))),
       transposeUp: () => transposeBy(1),
       transposeDown: () => transposeBy(-1),
       transposeOctUp: () => transposeBy(12),
@@ -6510,6 +6619,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       videoWindow: () => video && setVideoWin((w) => (w === "off" ? "float" : "off")),
       missingAudio: () => setShowMissing(true),
       clear: () => {
+        if (view === "session") return void sessApi.current?.remove();
         if (recordingRef.current || razorAct("clear")) return;
         // In de mixer: een geselecteerde strook (spoor) weg, terug te zetten met Ctrl+Z.
         if (view === "mix") {
@@ -8832,7 +8942,8 @@ tb("views") && (
             ctx.open(e, [
               { label: s.edit, checked: view === "edit" && !mixAway, onClick: () => setView("edit") },
               { label: s.mix, checked: view === "mix" || mixAway, onClick: () => (mixAway ? showMixWin() : setView("mix")) },
-              { kind: "sep" },
+              ...(!follower ? [{ label: s.toolItems.session, checked: view === "session", onClick: () => setView("session") }] : []),
+              { kind: "sep" as const },
               { label: WIN.newEdit, hint: hot.label("newEditWindow") || undefined, onClick: () => newWindow("edit") },
               { label: WIN.newMix, hint: hot.label("newMixWindow") || undefined, onClick: () => newWindow("mix") },
             ]);
@@ -8851,22 +8962,13 @@ tb("views") && (
               <svg className="away-ico" viewBox="0 0 12 12" width="10" height="10" aria-hidden><rect x="1" y="3.5" width="7.5" height="7.5" rx="1" fill="none" stroke="currentColor" /><path d="M5 1h6v6M11 1 6 6" fill="none" stroke="currentColor" /></svg>
             )}
           </button>
+          {/* Session (Ableton): de derde weergave. Starten loopt via de motor van het hoofdvenster, dus niet in een extra venster. */}
+          {tb("session") && !follower && (
+            <button className={`b dark sessbtn ${view === "session" ? "on" : ""}`} {...hot.hk("sessionView")} aria-pressed={view === "session"} onClick={() => setView((v) => (v === "session" ? viewBack.current : "session"))}>
+              {s.toolItems.session}
+            </button>
+          )}
         </span>
-)
-    ),
-    // Session View (Ableton): een eigen knop naast Edit | Mix, licht op zolang hij open is. Starten loopt via de motor van
-    // het hoofdvenster, dus niet in een extra venster.
-    session: (
-tb("session") && !follower && (
-        <button
-          className={`b dark sessbtn ${sessOpen ? "on" : ""}`}
-          {...hot.hk("sessionView")}
-          title={s.cmds.sessionView}
-          aria-pressed={sessOpen}
-          onClick={() => setSessOpen((v) => !v)}
-        >
-          {s.toolItems.session}
-        </button>
 )
     ),
     grid: (
@@ -10090,7 +10192,43 @@ tb("grid") && (
       </div>
 
       <div className="workmain">
-      {view === "mix" ? (
+      {view === "session" ? (
+        <div className="main mixmain sessmain">
+          {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+          {browserPanel}
+          {notesPanel}
+          <SessionView
+            s={s}
+            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed }))}
+            strips={stripsNow()}
+            session={data.session ?? emptySession()}
+            launches={launches}
+            pos={sessPos}
+            rec={sessRec}
+            recording={recording}
+            colors={TRACK_COLORS}
+            apiRef={sessApi}
+            onLaunch={launchSlot}
+            onRelease={releaseSlot}
+            onScene={(scene) => {
+              const sess = data.session ?? emptySession();
+              const cols = tracks.filter((t) => !isBox(t) && !t.hidden);
+              void launch(cols.map((c) => ({ track: c.id, scene: sess.slots[c.id]?.[scene] ? scene : null })));
+            }}
+            onStopAll={() => void launch(tracks.filter((t) => !isBox(t)).map((c) => ({ track: c.id, scene: null })))}
+            onBack={() => void launch(tracks.filter((t) => !isBox(t)).map((c) => ({ track: c.id, scene: ARRANGEMENT })))}
+            onRec={() => setSessRec((v) => !v)}
+            onSlotRec={recordIntoSlot}
+            edit={sessionEdit}
+            openMenu={(e, items) => ctx.open(e, items)}
+            onToArrangement={sessionToArrangement}
+            canDrop={(dt) => !recording && dt.types.includes(TAKE_DRAG)}
+            onDrop={(t, sc, dt) => dropOnSlot(t, sc, dt)}
+            onSelectTrack={(id, e) => laneFwd.selectTrack(id, e)}
+          />
+          {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+        </div>
+      ) : view === "mix" ? (
         <div className="main mixmain">
           {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
           {browserPanel}
@@ -10853,34 +10991,6 @@ tb("grid") && (
             onDetect={() => void detectSlices(tr.id)}
             onAddZones={(dt) => void addSamplerZones(tr.id, dt)}
             onClose={() => setSamplerOpen(null)}
-          />
-        );
-      })()}
-      {sessOpen && (() => {
-        const sess = data.session ?? emptySession();
-        const active: Record<string, string | null> = {};
-        const last = new Map<string, Launch>();
-        for (const l of launches) last.set(l.track, l);
-        for (const [t, l] of last) if (l.scene !== ARRANGEMENT) active[t] = l.scene;
-        const now = lastPos.current ?? cursor;
-        const queued = new Set([...last.values()].filter((l) => l.at > now + 1e-6).map((l) => l.track));
-        const cols = tracks.filter((t) => !isBox(t)).map((t, i) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[i % TRACK_COLORS.length] }));
-        return (
-          <SessionWindow
-            tracks={cols}
-            session={sess}
-            active={active}
-            queued={queued}
-            rec={sessRec}
-            onLaunch={(track, scene) => void launch([{ track, scene }])}
-            onScene={(scene) => void launch(cols.map((c) => ({ track: c.id, scene: sess.slots[c.id]?.[scene] ? scene : null })))}
-            onStopAll={() => void launch(cols.map((c) => ({ track: c.id, scene: null })))}
-            onBack={() => void launch(cols.map((c) => ({ track: c.id, scene: ARRANGEMENT })))}
-            onAddScene={() => sessionEdit((s) => void s.scenes.push({ id: crypto.randomUUID(), name: String(s.scenes.length + 1) }), "Add scene")}
-            onRec={() => setSessRec((v) => !v)}
-            openMenu={(e, items) => ctx.open(e, items)}
-            onRemove={(track, scene) => sessionEdit((s) => { if (s.slots[track]) delete s.slots[track][scene]; }, "Remove clip")}
-            onClose={() => setSessOpen(false)}
           />
         );
       })()}

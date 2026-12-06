@@ -46,7 +46,7 @@ export const EXPLAIN_CMDS: Record<CommandId, string> = {
   toggleNotes: "Shows notes for lyrics, scripts or ideas, tied to places in the song if you like.",
   modulators: "Adds an LFO or envelope that moves any knob over time, for movement without drawing automation.",
   rack: "Shows every insert of the selected track side by side, so you see and tweak the whole chain at once.",
-  sessionView: "Clips and scenes you can launch on the bar, to jam and try arrangements.",
+  sessionView: "Session: clips in slots and scenes you launch on the beat, to jam and try arrangements.",
   analyzer: "Shows the spectrum, stereo image and phase of the master or a track, to see what you hear.",
   commandPalette: "Search every action by name and run it, without hunting through menus.",
   markerList: "Lists all markers, to rename, recolor and jump to them.",
@@ -133,8 +133,7 @@ export const EXPLAIN_CMDS: Record<CommandId, string> = {
 
 /** De blokken van de gereedschapsbalk (wat geen commando heeft, of het blok als geheel). */
 export const EXPLAIN_BLOCKS: Record<ToolBlock, string> = {
-  views: "Edit is where you record and arrange, Mix is where you balance. Right-click for a new window.",
-  session: EXPLAIN_CMDS.sessionView,
+  views: "Edit is where you record and arrange, Mix is where you balance, Session is where you launch clips and scenes. Right-click for a new window.",
   grid: "The grid size: selections, moves and recording snap to it. Right-click turns it off.",
   tempo: "The tempo at the cursor. Drag up or down, or type. TAP: tap along to set it.",
   transport: "Play, record and loop. Right-click Play or Record for more options.",
@@ -156,7 +155,6 @@ export const EXPLAIN_HEAD: Record<Extract<ToolItem, "addTrack" | "showHidden" | 
 /** Waar een blok van de balk staat, om het onder de muis te vinden. */
 export const BLOCK_SELECTOR: Record<ToolBlock, string> = {
   views: ".views.intools",
-  session: ".sessbtn",
   grid: ".gridbtn, .editmode",
   tempo: ".tempobox",
   transport: ".transport",

@@ -14,6 +14,19 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-06",
+    version: "0.237.0",
+    title: "Session: launch clips the way Live does",
+    items: [
+      "Session is now a view of its own, next to Edit and Mix in the same switch: Edit | Mix | Session. In the Ableton Live key set, Tab flips between your timeline and the session.",
+      "Tracks are columns with their name on the track color, scenes are rows, and the Main column on the right launches a whole scene. A playing clip has a green triangle and a bar that runs through its loop; a waiting one blinks. Under each column a stop button with a small progress pie, and Stop all clips under Main.",
+      "The mixer sits under the same columns: input, sends, pan, fader with meter, record, monitor, solo and mute.",
+      "Click a clip to see it at the bottom: name, color, length, launch mode (Trigger, Gate, Toggle, Repeat), launch quantization, Legato and follow actions with two choices and a chance. Global quantization is in the session bar.",
+      "Arm a track and its empty slots get a record button: record straight into a slot. Drag clips between slots (hold Alt or Cmd to copy), drag a take from Clips into a slot, and copy a clip to the timeline at the cursor. Insert, duplicate, rename, color and capture scenes.",
+    ],
+    media: [{ src: "/devlog/session.jpg", alt: "The Session view: six tracks as colored columns, five scenes, the Main column, stop buttons with progress and the mixer below" }],
+  },
+  {
+    date: "2026-12-06",
     version: "0.236.0",
     title: "Comping the way your DAW does it",
     items: [

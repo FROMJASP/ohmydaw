@@ -408,7 +408,8 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
     bindings: {
       ...COMMON,
       play: "Space", toStart: "Home", record: "F9", loopSelection: "Mod+L", duplicate: "Mod+D",
-      toggleEditMix: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
+      // Tab wisselt Arrangement en Session, zoals in Live (de mixer zit daar in de Session View; Mix zonder toets).
+      sessionView: "Tab", newMono: "Mod+T", renameTrack: "Mod+R",
       taller: "Alt+=", shorter: "Alt+-", zoomIn: "=", zoomOut: "-", split: "Mod+E", bounce: "Mod+Shift+R",
       toggleBrowser: "Mod+Alt+B", inspector: "Mod+Alt+I", toggleTracks: "Mod+Alt+T",
       // M zet de Computer MIDI Keyboard aan, zoals in Live.
@@ -476,7 +477,7 @@ export const TEMPLATES: Record<TemplateId, { name: string; bindings: Bindings }>
  * Hoe vaak de templates toetsen hebben gekregen. Een set die van voor zo'n
  * ronde is, krijgt eenmalig de nieuwe toetsen van zijn template erbij.
  */
-export const TEMPLATE_REV = 32;
+export const TEMPLATE_REV = 33;
 
 /**
  * Toetsen die er in een template bij kwamen, in een bestaande set zetten: alleen

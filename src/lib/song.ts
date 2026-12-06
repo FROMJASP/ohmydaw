@@ -271,7 +271,7 @@ export interface StudioState {
   pinned?: string[];
   mute?: Record<string, boolean>;
   solo?: Record<string, boolean>;
-  view?: "edit" | "mix";
+  view?: "edit" | "mix" | "session";
   tab?: "theory" | "key" | "song" | "challenge" | "files" | "clips";
   openTakes?: Record<string, boolean>;
   /** Per spoor (of `__master`) welke automationlijn open staat. */

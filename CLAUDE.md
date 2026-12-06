@@ -1205,20 +1205,25 @@ nooit een tweede.
   `setModLanes` (autoLive.ts, alleen tonen; `consumes` negeert ze), gevoed met `modDisplay` (useMemo op data) in `feedAutoLive`.
   Het losse Mix-venster sinds 0.203.0: `RemoteStrip.shown` (lijnen met modulatoren en VCA's) en `vca` (offset), RemoteMix
   zet ze met `setModLanes`/`setVcaOffsets`. Test `.qa-out/site/modremote.mjs`.
-- **Session View** (4-12-2026, app 0.149.0, alles in `docs/sessionview.md`; zoals Ableton): venster `SessionWindow.tsx`
-  (Mod+Alt+J, View, commando `sessionView`, TEMPLATE_REV 22), `SongData.session` (scènes, vakken per spoor met een region of
-  MIDI-blok, `bars` hele maten). "Send to session" in het region- en MIDI-blokmenu (`sendToSession`, `firstFree`). Starts
-  (`Launch`: spoor, scène of null of `ARRANGEMENT`, maat) staan niet in het project; `bakeLaunches` (`src/lib/sessionView.ts`)
-  maakt er tijdlijn van en `withSession` in `nativeSpec` geeft die aan de motor, dus de motor kent niets nieuws. Starten op
-  `nextBar` (spelend de volgende maat, stil de maat van de cursor en dan afspelen tot `SESSION_AHEAD` maten verder); spelend
-  gaat het nieuwe arrangement meteen naar de motor. ● (`sessRec`): bij Stop of eind legt `sessionStop` dezelfde rekensom
-  vast tot de maat van de stop, één undo "Session record". Alleen met de motor. `verify:parity` variant `session`,
-  `scripts/verify-sessionview.ts`, `.qa-out/site/sessionview.mjs` (`DEVLOG=1`).
-  **Knop in de balk** (0.231.0, Jasper: "moet die niet als knop in je toolbar net als bijv mix window?"): blok `session`
-  (`TOOL_ITEMS`, `TOOL_BLOCKS`, `DEFAULT_ZONES` links direct na `views`; `cleanZones` zet hem in een oudere indeling achter
-  `views`), knop `.sessbtn` in hetzelfde vak als Grid, aan (`sessOpen`) is `--tb-on` zoals Mix, `hot.hk("sessionView")`.
-  Edit en Mix, niet in een extra venster (starten loopt via de motor van het hoofdvenster). Voice-over verbergt hem.
-  Test: `tests/e2e/sessionbar.mjs`.
+- **Session View** (4-12-2026, app 0.149.0; sinds 0.237.0 een weergave, alles in `docs/sessionview.md` met de tabel Ableton /
+  wij / gebouwd; Jasper 6-12-2026: "lijkt en werkt echt totaal niet zoals in ableton", "naast editmix samen in 1 ding"):
+  `view` is `"edit" | "mix" | "session"` (ook `StudioState.view`); de knop `.sessbtn` staat in het vak `.views.intools`
+  (Edit | Mix | Session; item `session` in `TOOL_ITEMS` zet hem aan of uit, Voice-over verbergt hem; het losse blok van
+  0.231.0 tot 0.234.0 valt in `cleanZones` weg), niet in een extra venster. Commando `sessionView` wisselt naar Session en
+  terug (`viewBack`), Ableton-set Tab (TEMPLATE_REV 33). `SessionView.tsx` (`sessionview.css`, teksten
+  `src/i18n/sessionView.ts`): kolommen in de spoorkleur, Main rechts (sticky), stoprij met taartje, de mixer uit
+  `stripsNow()` onder de kolommen (`MiniStrip`, `SendSlot` uit MixWindow), onderin het paneel van de gekozen clip of
+  scène. Wat speelt/wacht tekent een beeldlus buiten React (`nowPlaying`, klassen `on`/`queued`, `--p`). Enter (toStart),
+  Mod+D (duplicate), Delete (clear) en Mod+I (insertTime) gaan in Session naar `sessApi`. `SongData.session` (scènes met
+  kleur, vakken: region of MIDI-blok met `bars`, `color`, `mode` trigger/gate/toggle/repeat, `quant`, `legato`, `follow`;
+  `Session.quant` en `follow`). Starts (`Launch`: spoor, scène of null of `ARRANGEMENT`, maat, `every` voor Repeat)
+  staan niet in het project; `expandLaunches` rolt follow actions uit (vast toeval uit spoor en plek), `bakeLaunches`
+  maakt er tijdlijn van (legato-fase, repeat) en `withSession` in `nativeSpec` geeft die aan de motor. Starten op
+  `nextQuant` (spelend de volgende stap, stil de stap van de cursor). Opnemen in een vak: `recordIntoSlot` (gewone opname
+  met `free` bereik, `slotRec` zet het nieuwe stuk daarna in het vak). ● Rec legt bij Stop vast (één undo "Session
+  record"). Alleen met de motor. Testen: `verify-sessionview.ts`, parity `session` (follow, legato, repeat),
+  `.qa-out/site/sessionview.mjs`, `tests/e2e/sessionbar.mjs`, `themesweep.mjs`; beeld `.qa-out/site/sessiondemo.mjs`
+  (`THEME="Session Light"`), bord ba `?set=session-6`.
 - **Scripts** (4-12-2026, app 0.150.0, alles in `docs/scripting.md`; zoals ReaScript, in JavaScript): sectie Scripts in het
   sneltoetsenvenster (`ScriptsSection.tsx`): ▶, een toets per script (een toets van een commando wordt geweigerd), code
   bewerken, + New script; per computer in `ohmydaw-scripts`, vier voorbeelden (`EXAMPLES`). `src/lib/scripting.ts`:

@@ -399,7 +399,7 @@ const Strip = memo(function Strip({ st, s, rows, inst = false, dx = 0, dropOver 
  * in het puntje de pan; dubbelklik of Alt-klik zet terug (0 dB, midden). Een klik zonder
  * slepen of de rechtermuisknop opent het menu. Tijdens slepen staat de waarde in het vak.
  */
-function SendSlot({ x, st }: { x: SendView; st: StripSpec }) {
+export function SendSlot({ x, st }: { x: SendView; st: StripSpec }) {
   const [live, setLive] = useState<string | null>(null);
   const drag = useRef<{ x0: number; v: number; w: number; pan: boolean; moved: boolean } | null>(null);
   const pos = dbToFader(x.db);

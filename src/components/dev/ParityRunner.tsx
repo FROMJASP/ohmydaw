@@ -373,15 +373,16 @@ export function ParityRunner() {
       }
       // ?session=1: Session View (sessionView.ts): clips in vakken en starts op de maat, door bakeLaunches tot tijdlijn
       // gemaakt, precies zoals de studio ze tijdens het spelen aan de motor geeft: een region in een lus op de gitaar,
-      // wisselen naar een tweede clip, de zang gestopt, de drums gestopt en weer terug naar hun tijdlijn.
+      // wisselen naar een tweede clip (follow action, legato, repeat), de zang gestopt, de drums gestopt en weer terug naar hun tijdlijn.
       if (params.get("session") === "1") {
         const rt = regionTime(song, takes);
         song.session = {
           scenes: [{ id: "s1", name: "1" }, { id: "s2", name: "2" }],
           slots: {
             gtr: {
-              s1: clipFromRegion("k1", "Loop", { id: "x1", takeId: "parity-t1", start: 0, offset: 0.5, length: 1.6, fadeIn: 0.02, fadeOut: 0.05 }, rt),
-              s2: clipFromRegion("k2", "Two", { id: "x2", takeId: "parity-t1", start: 0, offset: 2, length: 0.7, fadeIn: 0, fadeOut: 0.1, gainDb: -4 }, rt),
+              // Na 1 maat gaat Loop vanzelf naar Two (follow action); Two neemt de plek over (legato).
+              s1: { ...clipFromRegion("k1", "Loop", { id: "x1", takeId: "parity-t1", start: 0, offset: 0.5, length: 1.6, fadeIn: 0.02, fadeOut: 0.05 }, rt), follow: { a: "next", b: "none", chance: 100, bars: 1 } },
+              s2: { ...clipFromRegion("k2", "Two", { id: "x2", takeId: "parity-t1", start: 0, offset: 2, length: 0.7, fadeIn: 0, fadeOut: 0.1, gainDb: -4 }, rt), legato: true },
             },
           },
         };
@@ -390,7 +391,8 @@ export function ParityRunner() {
           { track: "gtr", scene: "s1", at: 1 },
           { track: "drm", scene: null, at: 2 },
           { track: "voc", scene: null, at: 3 },
-          { track: "gtr", scene: "s2", at: 4 },
+          // Repeat: elke halve maat opnieuw.
+          { track: "gtr", scene: "s2", at: 4, every: 0.5 },
           { track: "drm", scene: "arrangement", at: 4 },
         ];
         Object.assign(song, bakeLaunches(song, launches, 6, rt, timeMap(song), () => `sv${n++}`));

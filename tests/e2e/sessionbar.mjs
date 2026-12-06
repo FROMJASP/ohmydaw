@@ -1,58 +1,72 @@
-// Session in de gereedschapsbalk (5-12-2026, Jasper: "moet die niet als knop in je toolbar net als bijv mix window?"):
-// een knop direct naast Edit | Mix, licht op zolang de Session View open is, klik en de sneltoets wisselen, in Edit en
-// Mix. Customize > Toolbar zet hem aan en uit, Voice-over verbergt hem. In de bevroren app (WKWebView-achtig).
+// Edit | Mix | Session (6-12-2026, Jasper: "Moet session niet precies naast editmix staan samen in 1 ding?"): Session is
+// de derde knop in hetzelfde vak als Edit en Mix en een volwaardige weergave op hun plek, geen zwevend venster. Klik, het
+// commando sessionView (wisselt terug naar de vorige weergave) en het rechtsklikmenu. Customize > Toolbar zet Session aan
+// en uit, Voice-over verbergt hem, een oude indeling met het losse blok `session` wordt netjes omgezet. Bevroren app.
 import { appInit, done, newProject, ok, open } from "./lib.mjs";
 
 const { ctx, p, errors } = await open({ width: 1440, height: 900 });
 await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
+// Een indeling van 0.231.0 tot 0.234.0: Session als eigen blok achter Edit | Mix.
+await ctx.addInitScript(() => {
+  if (sessionStorage.getItem("old-layout")) return;
+  sessionStorage.setItem("old-layout", "1");
+  const raw = localStorage.getItem("ohmydaw-layout");
+  const l = raw ? JSON.parse(raw) : { v: 1 };
+  l.toolbar = { ...(l.toolbar ?? {}), place: "top", hide: [], zones: { left: ["views", "session", "grid", "tempo", "link"], mid: ["transport", "lowLatency"], right: ["countIn", "preRoll", "tuner", "remote"] } };
+  localStorage.setItem("ohmydaw-layout", JSON.stringify(l));
+});
 const { url } = await newProject(p);
 await ctx.addInitScript(appInit);
 await p.goto(url, { waitUntil: "networkidle" });
 await p.waitForTimeout(1500);
 const cmd = (id) => p.evaluate((x) => window.__ohmydawTest.cmd(x), id);
-const btn = p.locator(".tools:not(.tbc-demo) .sessbtn");
-const win = p.locator(".sesswin");
+const seg = p.locator(".tools:not(.tbc-demo) .views.intools");
+const btn = seg.locator(".sessbtn");
+const view = p.locator(".sessview");
 
-ok((await btn.count()) === 1, "Session staat in de balk");
-ok((await btn.innerText()) === "Session", "met de naam Session", await btn.innerText());
-const next = await p.evaluate(() => document.querySelector(".tools:not(.tbc-demo) .views.intools")?.nextElementSibling?.classList.contains("sessbtn"));
-ok(next === true, "direct naast Edit | Mix");
-const h = await btn.evaluate((e) => e.getBoundingClientRect().height);
-const hv = await p.locator(".tools:not(.tbc-demo) .views.intools").evaluate((e) => e.getBoundingClientRect().height);
-ok(Math.abs(h - hv) < 1, "even hoog als Edit en Mix", `${h} / ${hv}`);
-ok(!(await btn.evaluate((e) => e.classList.contains("on"))), "uit zolang de Session View dicht is");
+ok((await p.locator(".tools:not(.tbc-demo) .sessbtn").count()) === 1, "Session staat één keer in de balk (oude indeling omgezet)");
+ok((await btn.count()) === 1, "in hetzelfde vak als Edit en Mix");
+ok(JSON.stringify(await seg.locator("button").allInnerTexts()) === JSON.stringify(["Edit", "Mix", "Session"]), "Edit | Mix | Session", JSON.stringify(await seg.locator("button").allInnerTexts()));
+ok(!(await btn.evaluate((e) => e.classList.contains("on"))), "uit in Edit");
 
-const bgOff = await btn.evaluate((e) => getComputedStyle(e).backgroundImage);
 await btn.click();
-await p.waitForTimeout(300);
-ok((await win.count()) === 1, "klik opent de Session View");
-ok(await btn.evaluate((e) => e.classList.contains("on")), "de knop licht op");
-const bgOn = await btn.evaluate((e) => getComputedStyle(e).backgroundImage);
-ok(bgOn !== bgOff, "aan heeft een ander vlak", `${bgOff} -> ${bgOn}`);
-await btn.click();
-await p.waitForTimeout(300);
-ok((await win.count()) === 0 && !(await btn.evaluate((e) => e.classList.contains("on"))), "nog een klik sluit hem");
+await p.waitForTimeout(400);
+ok((await view.count()) === 1, "klik toont de Session View");
+ok((await p.locator(".sesswin").count()) === 0, "geen zwevend venster meer");
+ok((await p.locator(".lane.trk").count()) === 0, "op de plek van Edit");
+ok(await btn.evaluate((e) => e.classList.contains("on")), "Session licht op");
+ok(!(await seg.locator("button", { hasText: "Edit" }).evaluate((e) => e.classList.contains("on"))), "Edit niet meer");
+const vb = await view.boundingBox();
+ok(vb && vb.width > 1000 && vb.height > 500, "vult het werkgebied", JSON.stringify(vb));
 
-// Het commando (sneltoets, menu) en de sluitknop van het venster: de knop volgt.
+// Het commando wisselt terug naar de vorige weergave (zoals Tab in Live), ook vanuit de Mix.
 await cmd("sessionView");
 await p.waitForTimeout(300);
-ok((await win.count()) === 1 && (await btn.evaluate((e) => e.classList.contains("on"))), "het commando opent en de knop volgt");
-await win.locator(".wt button").click();
-await p.waitForTimeout(300);
-ok((await win.count()) === 0 && !(await btn.evaluate((e) => e.classList.contains("on"))), "× sluit en de knop gaat uit");
-
-// In de Mix ook.
+ok((await view.count()) === 0 && (await p.locator(".lane.trk").count()) > 0, "sessionView gaat terug naar Edit");
 await cmd("showMix");
-await p.waitForTimeout(400);
-ok((await btn.count()) === 1, "Session staat ook in de balk van de Mix");
-await btn.click();
 await p.waitForTimeout(300);
-ok((await win.count()) === 1, "en opent daar de Session View");
-await btn.click();
-await cmd("showEdit");
+await cmd("sessionView");
+await p.waitForTimeout(300);
+ok((await view.count()) === 1, "vanuit de Mix naar Session");
+await cmd("sessionView");
+await p.waitForTimeout(300);
+ok((await p.locator(".main.mixmain:not(.sessmain)").count()) === 1, "en terug naar de Mix");
+
+// Rechtsklik op het vak: Session staat in het menu.
+await seg.click({ button: "right" });
+await p.waitForTimeout(200);
+await p.locator(".ctxmenu").getByText("Session", { exact: true }).click();
+await p.waitForTimeout(300);
+ok((await view.count()) === 1, "rechtsklikmenu kiest Session");
+// Herladen houdt de weergave.
+await p.waitForTimeout(900);
+await p.reload({ waitUntil: "networkidle" });
+await p.waitForTimeout(1500);
+ok((await view.count()) === 1, "na herladen nog Session");
+await seg.locator("button", { hasText: "Edit" }).click();
 await p.waitForTimeout(300);
 
-// Customize > Toolbar: uit en weer aan.
+// Customize > Toolbar: Session uit en weer aan.
 await cmd("customizeLayout");
 const cz = p.locator(".czwin");
 await cz.locator('[data-cz="toolbar"]').click();
@@ -61,7 +75,7 @@ const demo = cz.locator(".tbc-demo .sessbtn");
 ok((await demo.count()) === 1, "Customize toont Session in het voorbeeld");
 await demo.click();
 await p.waitForTimeout(200);
-ok((await btn.count()) === 0, "uitzetten haalt hem uit de balk");
+ok((await btn.count()) === 0, "uitzetten haalt hem uit het vak");
 await cz.locator(".tbc-demo .sessbtn").click();
 await p.waitForTimeout(200);
 ok((await btn.count()) === 1, "en weer aan");

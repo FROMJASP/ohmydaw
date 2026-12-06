@@ -1,4 +1,4 @@
-// Session View (docs/sessionview.md). Met een nagebootste motor: een MIDI-blok naar de sessie sturen, het vak starten
+// Session View (docs/sessionview.md), als weergave naast Edit en Mix. Met een nagebootste motor: een MIDI-blok naar de sessie sturen, het vak starten
 // (stil: afspelen vanaf de maat van de cursor, de clip herhaald in wat de motor krijgt), tijdens het spelen het spoor
 // stoppen (nieuw arrangement, de noten houden op na de volgende maat) en met ● bij Stop alles op de tijdlijn (één undo).
 // node .qa-out/site/sessionview.mjs [basis-url]   DEVLOG=1 maakt het devlog-beeld.
@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 const base = process.argv[2] ?? "http://localhost:4027";
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"] });
 const ctx = await b.newContext({ viewport: { width: 1440, height: 860 } });
+await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
 await ctx.addInitScript(() => {
   const SR = 48000;
   window.__specs = [];
@@ -61,42 +62,120 @@ const cb = await clip.boundingBox();
 await p.mouse.click(cb.x + cb.width / 2, cb.y + 4, { button: "right" });
 await p.getByText("Send to session", { exact: true }).click();
 await p.waitForTimeout(500);
-ok("sessievenster open", (await p.locator(".sesswin").count()) === 1);
-ok("clip in het eerste vak", (await p.locator(".sessslot.full").count()) === 1);
+// De Session staat in Edit | Mix | Session; het MIDI-blok staat in het eerste vak.
+await p.locator(".tools .sessbtn").click();
+await p.waitForTimeout(500);
+ok("Session is de weergave", (await p.locator(".sessview").count()) === 1 && (await p.locator(".lane.trk").count()) === 0);
+ok("clip in het eerste vak", (await p.locator(".svslot.full").count()) === 1);
+ok("Main-kolom met scène", (await p.locator(".svscene[data-scene]").count()) >= 1 && (await p.locator(".svtitle.main").count()) === 1);
+ok("mixer onder de kolommen", (await p.locator(".svmix .svstrip .mfader").count()) >= 2);
+// + onder de scènes voegt er een toe; een leeg vak heeft een stopknop, een scherp spoor een opnameknop.
+await p.locator(".svscene.add").click({ force: true });
+await p.waitForTimeout(300);
+ok("scène erbij", (await p.locator(".svscene[data-scene]").count()) === 2);
+ok("leeg vak met stopknop", (await p.locator(".svslot.empty .svslotstop").count()) >= 1);
+await p.locator(".svmix .svstrip").first().locator("button.rec, .rec").first().click().catch(() => {});
+await p.waitForTimeout(300);
+ok("scherp: opnameknop in het lege vak", (await p.locator(".svslot.empty .svslotrec").count()) >= 1);
+await p.locator(".svmix .svstrip").first().locator("button.rec, .rec").first().click().catch(() => {});
+await p.waitForTimeout(300);
 
-// Stil: een klik start het afspelen en de motor krijgt de clip herhaald.
+// Stil: een klik op het driehoekje start het afspelen en de motor krijgt de clip herhaald.
 await p.evaluate(() => { window.__calls.length = 0; window.__specs.length = 0; });
-await p.locator(".sessslot.full").click();
+await p.locator(".svslot.full .svlaunch").dispatchEvent("pointerdown", { button: 0 });
 await p.waitForTimeout(1200);
 const calls = await p.evaluate(() => window.__calls);
 ok("afspelen gestart", calls.some(([c]) => c === "engine_play_range"), JSON.stringify(calls.map(([c]) => c)));
 const notesIn = (spec) => (spec?.tracks ?? []).reduce((n, t) => n + (t.notes?.length ?? 0), 0);
 const first = await p.evaluate(() => window.__specs.at(-1));
 ok("clip herhaald in de motor", notesIn(first) > 10, String(notesIn(first)));
-ok("vak speelt", (await p.locator(".sessslot.on").count()) === 1);
+await p.waitForTimeout(300);
+ok("vak speelt (groen, voortgang)", (await p.locator(".svslot.on").count()) === 1 && (await p.locator(".svpie.playing").count()) === 1);
 
 // Spelend (5 s in): ■ stopt het spoor op de volgende maat, de motor krijgt meteen een nieuw arrangement.
 await p.evaluate(() => (window.__specs.length = 0));
-await p.locator(".sessstop").first().click();
+await p.locator(".svstop").first().click();
 await p.waitForTimeout(800);
 const second = await p.evaluate(() => window.__specs.at(-1));
 ok("nieuw arrangement na stoppen", !!second);
 ok("noten houden op na de volgende maat", notesIn(second) > 0 && notesIn(second) <= 3, String(notesIn(second)));
-ok("tijdlijn nog onaangeroerd", (await p.locator(".clip.mc").count()) === 1);
+ok("wacht en knippert", (await p.locator(".svstop.queued").count()) === 1);
 
 // ● aan en Stop: wat klonk (tot de maat van de stop) komt op de tijdlijn, één undo-stap.
-await p.locator(".sessbar .b", { hasText: "●" }).click();
-if (process.env.DEVLOG) {
-  await p.waitForTimeout(300);
-  await p.locator(".sesswin").screenshot({ path: "public/devlog/session.jpg", quality: 85 });
-}
+await p.locator(".svbar .svrec").click();
 await p.keyboard.press("Space");
 await p.waitForTimeout(900);
+await p.locator(".tools .views button", { hasText: "Edit" }).click();
+await p.waitForTimeout(600);
 const after = await p.locator(".clip.mc").count();
 ok("opgenomen op de tijdlijn (een blok per herhaling)", after === notesIn(second), `${after} blokken, ${notesIn(second)} noten`);
 await p.keyboard.press(`${mod}+z`);
 await p.waitForTimeout(600);
 ok("één undo terug", (await p.locator(".clip.mc").count()) === 1);
+
+// Terug naar Session: clip kiezen, launch mode Toggle: een tweede klik stopt.
+await p.locator(".tools .sessbtn").click();
+await p.waitForTimeout(400);
+await p.locator(".svbar .svrec").click();
+await p.locator(".svslot.full .svname").click();
+await p.waitForTimeout(200);
+ok("Clip-paneel onderin", (await p.locator(".svclip").count()) === 1);
+const sel = async (label, value) => {
+  await p.locator(".svclip .svfield", { hasText: label }).locator(".osel").first().click();
+  await p.waitForTimeout(150);
+  await p.locator(".ctxmenu, .oselmenu, [role=listbox]").last().getByText(value, { exact: true }).click();
+  await p.waitForTimeout(250);
+};
+await sel("Mode", "Toggle");
+await p.evaluate(() => { window.__calls.length = 0; window.__specs.length = 0; });
+await p.locator(".svslot.full .svlaunch").dispatchEvent("pointerdown", { button: 0 });
+await p.waitForTimeout(900);
+ok("Toggle: eerste klik start", notesIn(await p.evaluate(() => window.__specs.at(-1))) > 10);
+await p.evaluate(() => (window.__specs.length = 0));
+await p.locator(".svslot.full .svlaunch").dispatchEvent("pointerdown", { button: 0 });
+await p.waitForTimeout(900);
+ok("Toggle: tweede klik stopt", notesIn(await p.evaluate(() => window.__specs.at(-1))) <= 3);
+await p.keyboard.press("Space");
+await p.waitForTimeout(500);
+
+// Scènes: Cmd+D op het vak kopieert de clip naar het vak eronder, een tweede scène erbij.
+await p.locator(".svslot.full .svname").first().click();
+await p.keyboard.press(`${mod}+d`);
+await p.waitForTimeout(500);
+ok("Mod+D dupliceert de clip naar het vak eronder", (await p.locator(".svslot.full").count()) === 2 && (await p.locator(".svscene[data-scene]").count()) === 2);
+await p.locator(".svscene.add").click({ force: true });
+await p.waitForTimeout(300);
+// Follow action op de eerste: Next na 1 maat; de motor speelt dan na 1 maat de tweede clip.
+await p.locator(".svslot.full .svname").first().click();
+await p.locator(".svclip .svbox", { hasText: "Follow actions" }).locator(".osel").first().click();
+await p.waitForTimeout(150);
+await p.locator(".ctxmenu, .oselmenu, [role=listbox]").last().getByText("Next", { exact: true }).click();
+await p.waitForTimeout(300);
+ok("gestreept driehoekje bij een follow action", (await p.locator(".svslot.follows").count()) === 1);
+ok("knop Follow actions in de balk", (await p.locator(".svbar .svfollow.on").count()) === 1);
+// Slepen van een clip naar een ander vak (verplaatsen).
+const src = p.locator(".svslot.full").nth(1);
+const dst = p.locator(".svslot.empty").last();
+const [srcKey, dstKey] = [await src.getAttribute("data-slot"), await dst.getAttribute("data-slot")];
+await src.dragTo(dst);
+await p.waitForTimeout(500);
+const cls = (k) => p.locator(`[data-slot="${k}"]`).getAttribute("class");
+ok("slepen verplaatst de clip", (await p.locator(".svslot.full").count()) === 2 && (await cls(srcKey)).includes("empty") && (await cls(dstKey)).includes("full"));
+// Scène starten met het driehoekje in Main.
+await p.evaluate(() => { window.__calls.length = 0; window.__specs.length = 0; });
+await p.locator(".svscene[data-scene] .svlaunch").first().click();
+await p.waitForTimeout(900);
+ok("scène starten speelt", (await p.evaluate(() => window.__calls)).some(([c]) => c === "engine_play_range"));
+if (process.env.DEVLOG || process.env.SHOT) {
+  await p.waitForTimeout(400);
+  await p.locator(".sessview").screenshot({ path: process.env.SHOT ?? "public/devlog/session.jpg", quality: 85 });
+}
+await p.keyboard.press("Space");
+await p.waitForTimeout(300);
+// Tab-commando (sessionView) wisselt terug naar de vorige weergave.
+await p.evaluate(() => window.__ohmydawTest?.cmd("sessionView"));
+await p.waitForTimeout(400);
+ok("sessionView wisselt terug", (await p.locator(".sessview").count()) === 0);
 ok("geen fouten", errors.length === 0, errors.join(" | "));
 await b.close();
 console.log(fails ? `\n${fails} FOUT` : "\nalles OK");

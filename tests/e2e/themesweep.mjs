@@ -96,6 +96,10 @@ for (let i = 0; i < names.length; i++) {
   await p.locator(".views.seg button", { hasText: /^Mix$/ }).first().click();
   await p.waitForTimeout(500);
   all.push(...(await weak()));
+  // Session (6-12-2026): rooster, Main, stoprij en mixer in elk thema leesbaar.
+  await p.locator(".views.seg button", { hasText: /^Session$/ }).first().click();
+  await p.waitForTimeout(500);
+  all.push(...(await weak()));
   await p.locator(".views.seg button", { hasText: /^Edit$/ }).first().click();
   await p.waitForTimeout(400);
   const uniq = [...new Map(all.map((x) => [`${x[0]}|${x[1]}`, x])).values()];

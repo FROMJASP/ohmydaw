@@ -107,13 +107,17 @@ export function ToolbarCustomizerBody({ s }: { s: StudioDict }) {
   const chev = <svg className="schev" viewBox="0 0 10 10" width="8" height="8" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
 
   const blocks: Record<ToolBlock, React.ReactNode> = {
-    views: item("views", (
+    views: (
       <span className="views seg intools">
-        <button className="b dark on">{s.edit}</button>
-        <button className="b dark">{s.mix}</button>
+        {item("views", (
+          <>
+            <button className="b dark on">{s.edit}</button>
+            <button className="b dark">{s.mix}</button>
+          </>
+        ))}
+        {item("session", <button className="b dark sessbtn">{s.toolItems.session}</button>)}
       </span>
-    )),
-    session: item("session", <button className="b dark sessbtn">{s.toolItems.session}</button>),
+    ),
     grid: item("grid", (
       <button className="b dark gridbtn">
         <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M1 1h10v10H1zM5 1v10M8 1v10M1 5h10M1 8h10" fill="none" stroke="currentColor" strokeWidth="1" opacity=".8" /></svg>

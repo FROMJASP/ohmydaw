@@ -25,11 +25,11 @@ export const HEAD_ITEMS = ["addTrack", "showHidden", "automation"] as const sati
 export type ToolItem = (typeof TOOL_ITEMS)[number];
 export const TOOLBAR_PLACES = ["top", "bottom", "left", "right"] as const;
 /** De blokken van de balk, te verslepen tussen drie zones (liggend links/midden/rechts, staand boven/midden/onder). */
-export const TOOL_BLOCKS = ["views", "session", "grid", "tempo", "transport", "lowLatency", "countIn", "preRoll", "tuner", "remote", "link"] as const;
+export const TOOL_BLOCKS = ["views", "grid", "tempo", "transport", "lowLatency", "countIn", "preRoll", "tuner", "remote", "link"] as const;
 export type ToolBlock = (typeof TOOL_BLOCKS)[number];
 export type ToolZone = "left" | "mid" | "right";
 export type ToolZones = Record<ToolZone, ToolBlock[]>;
-export const DEFAULT_ZONES: ToolZones = { left: ["views", "session", "grid", "tempo", "link"], mid: ["transport", "lowLatency"], right: ["countIn", "preRoll", "tuner", "remote"] };
+export const DEFAULT_ZONES: ToolZones = { left: ["views", "grid", "tempo", "link"], mid: ["transport", "lowLatency"], right: ["countIn", "preRoll", "tuner", "remote"] };
 /** Wat standaard uit de balk is. De luidheidsmeter zat hier tot 3-12-2026 (Jasper: "Laat hem weg"); oude indelingen met dat blok openen gewoon (cleanZones en cleanLayout laten onbekende delen vallen). */
 export const TOOL_HIDDEN: ToolItem[] = [];
 /**
@@ -45,11 +45,8 @@ export function cleanZones(x: unknown): ToolZones {
     const i = z[zone].indexOf("countIn");
     if (i >= 0) { z[zone].splice(i + 1, 0, "preRoll"); seen.add("preRoll"); }
   }
-  // Session (5-12-2026) staat in een indeling van daarvoor direct achter Edit | Mix.
-  if (!seen.has("session")) for (const zone of ["left", "mid", "right"] as const) {
-    const i = z[zone].indexOf("views");
-    if (i >= 0) { z[zone].splice(i + 1, 0, "session"); seen.add("session"); }
-  }
+  // Session was van 0.231.0 tot 0.234.0 een eigen blok; nu zit hij in Edit | Mix | Session (het item `session` zet hem
+  // daar aan of uit). Een oude indeling met dat blok verliest het hier vanzelf (`list` kent het niet meer).
   for (const zone of ["left", "mid", "right"] as const) for (const b of DEFAULT_ZONES[zone]) if (!seen.has(b)) { z[zone].push(b); seen.add(b); }
   return z;
 }
