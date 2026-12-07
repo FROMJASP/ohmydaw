@@ -1187,6 +1187,13 @@ nooit een tweede.
   1), 48 monsters vertraging en het droge signaal even ver vertraagd. `src/lib/satFx.ts` (`SAT_CORE`, `satCore()`,
   `SAT_MODES` voor unit `satmode` in FxWindow) en regel voor regel `engine/src/fx/satfx.rs` (`Voice::Sat`). Controles
   `verify-satfx.ts`, `verify:parity` variant `sat` (-136,7 dB), `.qa-out/site/saturate.mjs` (`DEVLOG=1`).
+- **Multiband-compressor** (7-12-2026, app 0.244.0, alles in `docs/multiband.md`; gaten.md "Meer eigen effecten"): effectsoort
+  `multiband` (3 of 4 banden, LR4-wissels `x1..x3`, per band `b<n>thr/ratio/att/rel/gain/solo/byp`, `output`, `mix`), in de inserts,
+  de browser en REGION FX. Rekensom `MB_CORE` in `src/lib/mbFx.ts` (worklet via `VOICE_SOURCE`, `mbCore()` voor controles,
+  `mbParamSpecs` is `EFFECTS.multiband`) en regel voor regel `engine/src/fx/mbfx.rs` (`Voice::Mb`, `PARAM_LIST` op dezelfde
+  volgorde). Som van de banden vlak (allpasses op de lagere banden). Venster `MultibandEditor.tsx` (grafiek met wissels slepen,
+  `NumField` uit EqEditor). Een wijziging in de rekensom: in beide bestanden, `verify-multiband.ts` en `verify:parity` (variant
+  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. Nog niet: gain reduction live uit de motor.
 - **Tremolo en auto filter** (4-12-2026, app 0.180.0, in `docs/modfx.md`; effectenlijst stap 5): `tremolo` (rate, depth, shape
   Sine/Triangle/Square, spread; spread 180 is autopan) en `autofilter` (type Low-pass/High-pass/Band-pass, freq, depth in
   octaven, rate, q, spread, mix; TPT state-variable filter). In `modFx.ts` (`ModTrem`, `ModFilter`, `lfoWave`) en regel
@@ -2386,6 +2393,7 @@ de verwachte waarde eerst zelf uit, nooit overtypen van wat de code produceert.
 | `docs/architectuur.md` | de ombouw naar desktop-DAW met notatie en tab |
 | `docs/zware-sessies.md` | plan (3-12-2026): 100+ mics en plug-ins soepel (per kanaal opnemen, streamen, alle kernen, plug-ins per keten) en de studio in de app; stappen 0 tot 9 |
 | `docs/voice.md` | luidheid (EBU R128), export met doel, de-esser, gate, ruisonderdrukking en de stemketen |
+| `docs/multiband.md` | multiband-compressor: LR4-wissels met vlakke som, compressor per band, solo en bypass, het venster, testen |
 | `docs/saturate.md` | saturatie en distortie: soorten, oversampling (Kaiser-FIR, polyfase), vertraging, testen |
 | `docs/presets.md` | presets voor effecten: wat erin zit, KEEP, herkennen, opslag en samenvoegen, testen |
 | `docs/automation-modes.md` | automation Trim (verschil bovenop de lijn), Off (lijn bewaard, niet gelezen) en parameters van plug-ins van anderen |

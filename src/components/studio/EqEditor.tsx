@@ -436,7 +436,7 @@ function handleAt(p: Record<string, number>, n: number, W: number): [number, num
 }
 
 /** Een getal: omhoog of omlaag slepen verzet het (Shift fijn), dubbelklik om te typen. */
-function NumField({ label, value, fmt, disabled, drag, parse, onSet, textRef, grab, release }: {
+export function NumField({ label, value, fmt, disabled, drag, parse, onSet, textRef, grab, release }: {
   label: string;
   value: number;
   fmt(v: number): string;

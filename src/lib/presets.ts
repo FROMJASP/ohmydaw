@@ -104,6 +104,11 @@ const BUILT: Partial<Record<EffectType, [string, Record<string, number>][]>> = {
     ["Crunch", { mode: 2, drive: 18, tone: 8000, output: -8, mix: 100 }],
     ["Parallel", { mode: 0, drive: 24, tone: 20000, output: -10, mix: 40 }],
   ],
+  multiband: [
+    ["Gentle glue", { bands: 3, x1: 150, x2: 3000, b1thr: -24, b1ratio: 1.8, b2thr: -22, b2ratio: 1.6, b3thr: -26, b3ratio: 1.8, output: 1 }],
+    ["Vocal de-mud", { bands: 3, x1: 300, x2: 5000, b1thr: -30, b1ratio: 3, b1att: 15, b1rel: 180, b2thr: -18, b2ratio: 1.5, b3thr: -28, b3ratio: 4, b3att: 1, b3rel: 60 }],
+    ["Mastering 4-band", { bands: 4, x1: 100, x2: 1000, x3: 8000, b1thr: -18, b1ratio: 2, b2thr: -16, b2ratio: 1.5, b3thr: -16, b3ratio: 1.5, b4thr: -20, b4ratio: 2, output: 1.5 }],
+  ],
 };
 
 export const BUILT_IN_PRESETS: FxPreset[] = Object.entries(BUILT).flatMap(([type, list]) =>

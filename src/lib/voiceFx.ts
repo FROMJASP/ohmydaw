@@ -7,8 +7,9 @@
 import { TUNE_NODE, TUNE_SOURCE } from "./tuneFx";
 import { MOD_NODES, MOD_SOURCE } from "./modFx";
 import { SAT_NODES, SAT_SOURCE } from "./satFx";
+import { MB_NODES, MB_SOURCE } from "./mbFx";
 /** Effecten met een eigen worklet (stem, toonhoogte en modulatie): dezelfde weg in effects.ts. */
-export const VOICE_NODES = { deesser: "omd-deesser", gate: "omd-gate", denoise: "omd-denoise", tune: TUNE_NODE, ...MOD_NODES, ...SAT_NODES } as const;
+export const VOICE_NODES = { deesser: "omd-deesser", gate: "omd-gate", denoise: "omd-denoise", tune: TUNE_NODE, ...MOD_NODES, ...SAT_NODES, ...MB_NODES } as const;
 export type VoiceType = keyof typeof VOICE_NODES;
 export const isVoice = (t: string): t is VoiceType => t in VOICE_NODES;
 
@@ -258,7 +259,7 @@ registerProcessor("${VOICE_NODES.denoise}", Denoise);
 `;
 
 /** De worklet-tekst (keyComp.ts laadt hem samen met de compressor in elke geluidscontext). */
-export const VOICE_SOURCE = SOURCE + TUNE_SOURCE + MOD_SOURCE + SAT_SOURCE;
+export const VOICE_SOURCE = SOURCE + TUNE_SOURCE + MOD_SOURCE + SAT_SOURCE + MB_SOURCE;
 
 type FftT = { run(re: Float64Array, im: Float64Array, inverse: boolean): void };
 let tools: { Fft: new () => FftT; windowOf: () => Float64Array } | null = null;

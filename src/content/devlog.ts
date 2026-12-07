@@ -13,6 +13,18 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-07",
+    version: "0.244.0",
+    title: "Multiband compressor",
+    items: [
+      "A new Multiband effect splits the sound into three or four bands and compresses each one on its own: tame a boomy low end without touching the vocal, or calm harsh highs only when they jump out.",
+      "Drag a crossover sideways in the graph, or drag a band up or down for its gain. The spectrum of the track plays behind it.",
+      "Each band has its own threshold, ratio, attack, release and gain, plus Solo to hear just that band and Bypass to leave it alone. Mix blends in the dry sound.",
+      "With everything flat the bands add up to exactly the original, so putting it on changes nothing until you dial something in. Every knob can be automated, and there are presets to start from.",
+    ],
+    media: [{ src: "/devlog/multiband.jpg", alt: "The Multiband window with four colored bands in a graph, crossovers at 177 Hz, 2.5 kHz and 8 kHz, and threshold, ratio, attack, release and gain per band" }],
+  },
+  {
     date: "2026-12-06",
     version: "0.240.0",
     title: "Drag instruments and effects anywhere, and layer synths",

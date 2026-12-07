@@ -41,6 +41,7 @@ const KINDS: [RegExp, EffectType][] = [
   [/\bgate\b|expander/i, "gate"],
   [/denois|noise ?reduc|de-?noise|\brx\b/i, "denoise"],
   [/limit|maximi[sz]er|\bl[123]\b/i, "limiter"],
+  [/multi-?band|\bott\b|pro-?mb|\bc[46]\b/i, "multiband"],
   [/comp|1176|la-?2a|\bssl\b.*bus|glue|vca/i, "comp"],
   [/\beq\b|equali[sz]|pro-?q|\bq\d|pultec|channel ?eq/i, "eq"],
   [/verb|room|hall|plate|chamber|spring|space/i, "reverb"],

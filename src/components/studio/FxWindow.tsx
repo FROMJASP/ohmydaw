@@ -17,6 +17,7 @@ import { fxKey } from "@/lib/automation";
 import { abCopy, abSelect, abSide } from "@/lib/abCompare";
 import { AB } from "@/i18n/ab";
 import { EqEditor } from "./EqEditor";
+import { MultibandEditor } from "./MultibandEditor";
 import { ContextMenu, useContextMenu, type MenuItem } from "./ContextMenu";
 import { askConfirm, askText } from "./Dialog";
 import { applyPreset, deletePreset, presetsFor, pullPresets, renamePreset, savePreset, useOwnPresets } from "@/lib/presets";
@@ -45,9 +46,9 @@ export function FxWindow({ effect, strip, s, onChange, onAb, onRemove, onClose, 
   learnFromSel?: boolean;
 }) {
   useEscClose(onClose);
-  const win = useDragWindow("fx", effect.type === "eq" ? 640 : 330);
+  const win = useDragWindow("fx", effect.type === "eq" ? 640 : effect.type === "multiband" ? 560 : 330);
   return (
-    <div className={`fxwin${effect.type === "eq" ? " eqwin" : ""}`} role="dialog" aria-label={effectName(effect, s.fxNames)} style={win.style}>
+    <div className={`fxwin${effect.type === "eq" ? " eqwin" : effect.type === "multiband" ? " mbwin" : ""}`} role="dialog" aria-label={effectName(effect, s.fxNames)} style={win.style}>
       <div className="wt" {...win.handle}>
         <span>{strip}: {effectName(effect, s.fxNames)}</span>
         {hasPresets(effect.type) && <PresetButton effect={effect} onChange={onChange} />}
@@ -138,6 +139,8 @@ export function FxBody({ effect, s, onChange, onRemove, plugin, auto, keys, onLe
         {effect.type === "hwinsert" && <HwPanel effect={effect} disabled={!!effect.bypass} onChange={onChange} />}
         {effect.type === "eq" ? (
           <EqEditor effect={effect} disabled={!!effect.bypass} auto={auto} onChange={onChange} />
+        ) : effect.type === "multiband" ? (
+          <MultibandEditor effect={effect} disabled={!!effect.bypass} auto={auto} onChange={onChange} />
         ) : EFFECTS[effect.type].filter((p) => effect.type !== "hwinsert" || p.unit === "dB").map((p) => (
           <FxParam
             key={p.key}

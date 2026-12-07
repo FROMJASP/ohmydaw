@@ -195,7 +195,7 @@ const ICON_HTML = {
 const rowIcon = (r: Row) =>
   r.kind === "dir" ? Ico.dir : r.kind === "device" ? (r.device && isInstrumentDevice(r.device) ? Ico.inst : r.device?.kind === "plugin" ? Ico.plug : Ico.fx) : /\.midi?$/i.test(r.name) ? Ico.midi : Ico.wave;
 
-const BUILT_IN_FX = ["eq", "comp", "reverb", "delay", "limiter", "chorus", "flanger", "phaser", "tremolo", "autofilter", "saturate"] as const;
+const BUILT_IN_FX = ["eq", "comp", "multiband", "reverb", "delay", "limiter", "chorus", "flanger", "phaser", "tremolo", "autofilter", "saturate"] as const;
 const VOICE_FX = ["deesser", "gate", "denoise", "tune"] as const;
 
 // ---------------------------------------------------------------- de browser

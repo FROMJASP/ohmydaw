@@ -235,6 +235,24 @@ export function ParityRunner() {
         voc.inserts = [fx("saturate", { mode: 1, drive: 20, tone: 6000, output: -8, mix: 60 })];
         song.mix!.masterInserts = [fx("saturate", { mode: 2, drive: 6, output: -3 })];
       }
+      // ?mb=1: multiband (mbfx.rs en mbFx.ts): drie banden met een lijn op wissel 1 en op de drempel van band 2 op het eerste
+      // spoor, vier banden met solo, bypass en half droog op het tweede (mono, wordt stereo), vier banden op de master.
+      if (params.get("mb") === "1") {
+        const [gtr, voc] = song.tracks!;
+        const fx = (type: Parameters<typeof newEffect>[0], p: Record<string, number>) => {
+          const e = newEffect(type);
+          e.params = { ...e.params, ...p };
+          return e;
+        };
+        const mb = fx("multiband", { bands: 3, x1: 200, x2: 3000, b1thr: -30, b1ratio: 4, b2thr: -28, b2ratio: 3, b2gain: 3, b3thr: -35, b3ratio: 6, b3att: 0.5, output: 2 });
+        gtr.inserts = [mb];
+        gtr.automation = {
+          [fxKey(mb.id, "x1")]: [{ at: 1, v: 100 }, { at: 3, v: 900 }],
+          [fxKey(mb.id, "b2thr")]: [{ at: 1, v: -10 }, { at: 3, v: -40 }],
+        };
+        voc.inserts = [fx("multiband", { bands: 4, x1: 150, x2: 1200, x3: 6000, b2solo: 1, b3solo: 1, b3byp: 1, b2thr: -40, b2ratio: 8, mix: 50 })];
+        song.mix!.masterInserts = [fx("multiband", { bands: 4, x1: 90, x2: 900, x3: 7000, b1thr: -24, b4thr: -30, b4ratio: 3, b4gain: -2, output: 1 })];
+      }
       // ?trem=1: tremolo en auto filter (modfx.rs en modFx.ts): tremolo met driehoek en autopan op het eerste spoor met een
       // lijn op de snelheid, hoogdoorlaat met spreiding op het tweede (mono, wordt stereo), banddoorlaat op de master met
       // een lijn op de frequentie.
