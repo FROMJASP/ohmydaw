@@ -2334,6 +2334,10 @@ nooit een tweede.
   **Esc sluit een zwevend venster** (0.205.0): `useEscClose(onClose)` (`studio/useEscClose.ts`, één stapel, het bovenste gaat
   dicht; niet in een tekstveld, niet als er een menu of vraag open is). FxWindow (ook de EQ), Analyzer en Sampler
   gebruiken het; een nieuw zwevend venster ook. Meldingen rechtsboven sluiten met hun ×: `tests/e2e/toasts.mjs`.
+  **Menu's boven zwevende vensters** (7-12-2026): `.studio` is `position: fixed` en dus een eigen stapel; zwevende
+  vensters (Customize, plug-in-kiezer, Undo History) hebben daar z 1400, menu's (`.appbar .drop`, `.side .ph .drop`,
+  `.ctxmenu`, `.colorpick`) 1460. Een nieuw menu of venster in `.studio`: menu boven 1400, venster eronder. Vragen
+  (`.askover`) en keuzelijsten (`.selmenu`) hangen aan body en liggen daar al boven. Test: `tests/e2e/customize.mjs`.
   **Kwaliteitsronde 5-12-2026** (0.225.0): `appInit` in `tests/e2e/lib.mjs` kent ook Remote (`window.__remote`) en samplemappen
   op schijf (`window.__samples`, `samples_*`). `browser.mjs` draait in WebKit als bevroren app (mappen via +, Show in Finder,
   weghalen met Undo), `toolbar-app.mjs` doet stemapparaat en Remote-knop. `themesweep.mjs` (nog niet in run.mjs) wisselt elk

@@ -208,6 +208,26 @@ ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", 
 await win.locator(".cz-head h2").hover();
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "lines", "weggaan zet terug");
 
+// Menu's liggen boven Customize (7-12-2026: het View-menu en het titelmenu openden erachter, want .studio is een
+// eigen stapel en de menu's hadden z 50 en 300 tegen 1400 van zwevende vensters).
+const onTop = (sel) => p.locator(sel).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => {
+  const r = e.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+  return e.contains(hit) ? "" : `${e.textContent?.trim().slice(0, 24)} onder ${hit?.className}`;
+}).filter(Boolean));
+await p.locator("button.m", { hasText: /^View$/ }).click();
+await p.waitForTimeout(150);
+const viewHidden = await onTop(".viewdrop button");
+ok((await p.locator(".viewdrop button").count()) > 5 && viewHidden.length === 0, "View-menu boven Customize", viewHidden.join("; "));
+await p.locator("button.m", { hasText: /^View$/ }).click();
+await p.locator(".appbar .ttl").first().click();
+await p.waitForTimeout(150);
+const ctxHidden = await onTop(".ctxmenu button");
+ok((await p.locator(".ctxmenu button").count()) > 0 && ctxHidden.length === 0, "titelmenu boven Customize", ctxHidden.join("; "));
+await p.keyboard.press("Escape");
+await p.waitForTimeout(100);
+ok((await win.count()) === 1, "Esc sluit eerst het menu, Customize blijft open");
+
 // Geen oude losse vensters.
 ok((await p.locator(".thc.tbc:not(.czwin), .thc.thw:not(.czwin)").count()) === 0, "geen losse Customize-vensters meer");
 await p.keyboard.press("Escape");

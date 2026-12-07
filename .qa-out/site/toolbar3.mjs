@@ -126,7 +126,7 @@ await p.waitForTimeout(300);
 ok((await p.locator(".lane.auto, .autolane, [class*=autolane]").count()) === 0, "tweede klik sluit ze");
 await hd.click({ button: "right", position: { x: 4, y: 4 } });
 await p.waitForTimeout(200);
-await p.locator(".ctxmenu button", { hasText: /Customize toolbar/ }).click();
+await p.locator(".ctxmenu button", { hasText: /^Customize…/ }).click();
 await p.waitForTimeout(400);
 ok((await p.locator(".tbc-hd .thc-p").count()) === 3, "customizer toont het balkje boven de spoorkoppen");
 await p.screenshot({ path: `${out}/toolbar3-custom.png` });
@@ -134,7 +134,7 @@ await p.locator(".tbc-hd .thc-p").nth(2).click();
 await p.waitForTimeout(300);
 ok((await p.locator(".hdtools").first().locator(".autotog").count()) === 0, "Automation uitgezet in de customizer");
 await p.locator(".tbc-hd .thc-p").nth(2).click();
-await p.locator(".thc.tbc .x").click();
+await p.locator(".czwin .x").click();
 
 // ---- 3. Save current setup as workspace
 await p.locator("button.m:has-text('View')").click();
