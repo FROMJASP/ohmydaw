@@ -8,6 +8,7 @@
 // Zoeken: `docker logs <container> 2>&1 | grep -E "SlowCommand|Freeze"`.
 
 import { api } from "@/lib/api";
+import { engineWasOff, isEngineOff, watchUserActions } from "@/lib/engineOff";
 
 const HANG_MS = 4000;
 const FREEZE_MS = 3000;
@@ -80,10 +81,19 @@ export function installErrorWatch(): () => void {
     if (!ev.message && !ev.error) return; // laadfout van een plaatje of script: dat doet assetGuard
     send("Uncaught", ev.error ?? ev.message);
   };
-  const onReject = (ev: PromiseRejectionEvent) => send("Unhandled", ev.reason);
+  const onReject = (ev: PromiseRejectionEvent) => {
+    // Motor uit is een toestand, geen fout: niet in de log, wel een melding als de gebruiker net iets deed.
+    if (isEngineOff(ev.reason)) {
+      ev.preventDefault();
+      return engineWasOff();
+    }
+    send("Unhandled", ev.reason);
+  };
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onReject);
+  const stopActions = watchUserActions();
   return () => {
+    stopActions();
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onReject);
     watchingErrors = false;

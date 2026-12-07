@@ -461,7 +461,7 @@ export function ExportWindow({
                   {crumbs.map((c, i) => (
                     <span key={i} className={`c ${c.kind}`} title={c.title}>{c.text}<b>▸</b></span>
                   ))}
-                  <FileName name={files.names[0]} />
+                  {files.names[0] !== undefined && <FileName name={files.names[0]} />}
                 </span>
                 {folder !== "download" && (
                   <button type="button" className="xsmall" title={T.openFolderTip} onClick={onOpenFolder}>{T.openFolder}</button>

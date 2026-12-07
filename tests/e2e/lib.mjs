@@ -107,6 +107,8 @@ export function appInit() {
       case "samples_list": return args.dir === "/Samples" ? [{ name: "Kick.wav", dir: false }] : [];
       case "samples_read": return kick();
       case "samples_reveal": sm.revealed = args.path; return null;
+      // Exportvenster: "Other folder…" kiest /Exports.
+      case "export_pick_folder": return "/Exports";
       case "remote_get": return remote();
       case "remote_set": rm.enabled = rm.running = !!args.enabled; if (!rm.running) rm.open = false; return remote();
       case "remote_pair": rm.open = !!args.open; return remote();

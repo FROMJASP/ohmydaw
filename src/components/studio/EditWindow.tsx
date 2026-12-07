@@ -86,6 +86,7 @@ import { keepStorage } from "@/lib/takeStore";
 import { localBackend, serverBackend, type ProjectBackend } from "@/lib/projectStore";
 import { diff as songDiff, apply as songApply } from "@/lib/songPatch";
 import { clearUnsaved, stashUnsaved, unsavedFor } from "@/lib/saveRescue";
+import { engineCatch } from "@/lib/engineOff";
 import { engineBounce, engineOffline, enginePlugins, engineFx, engineStatus, engineMasterSources, enginePeakSource, engineTrackSources, ensureEngine, setEngineArrangement, setProjectRate, stemsFor, syncTakes, useEngineEpoch, useLowLatency, useNativePlayback, runningSampleRate, watchEngine, setTrackOrder, trackOrderNow } from "@/lib/nativePlayback";
 import { LowLatencyTag, lowLatencyNow } from "./LowLatency";
 import { buildSpec, canFreeze, frozenOf, specTakes, takeSegments } from "@/lib/nativeSpec";
@@ -2600,6 +2601,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const rec = useRecorder();
   const [recording, setRecording] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Een handeling die de motor nodig had terwijl hij uit stond (engineOff.ts).
+  useEffect(() => {
+    const on = () => setNotice(s.engineOff);
+    window.addEventListener("studio:engine-off", on);
+    return () => window.removeEventListener("studio:engine-off", on);
+  }, [s.engineOff]);
   // Plug-ins van anderen: hun toestand gaat het project in (elke keer dat ze melden
   // dat hij veranderde, en bij het sluiten van hun venster), undo zet hem terug in
   // de plug-in, en een crash van de host krijgt een melding.
@@ -3670,7 +3677,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // Click aan of uit terwijl het speelt: meteen horen, niet pas bij de volgende start.
   useEffect(() => {
     transport.current?.setMetronome(click && (!clickRecOnly || recording));
-    if (nativeRun.current) void engine.setClick(click && !clickRecOnly);
+    if (nativeRun.current) engine.setClick(click && !clickRecOnly).catch(engineCatch);
   }, [click, clickRecOnly, recording]);
   const armedRef = useRef<Armed[]>([]);
   /** De ronde die nu loopt. Min één: we tellen nog af, of de eerste knip moet nog komen. */
@@ -6904,7 +6911,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           const f = (bar: number) => Math.round(r.map.sec(bar) * r.sr);
           r.from = Math.floor(at);
           r.looping = false;
-          void engine.playRange(f(at), f(total), null, 0);
+          engine.playRange(f(at), f(total), null, 0).catch(engineCatch);
         } else {
           stop();
           void run(false, at);
@@ -7609,7 +7616,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (!run) return;
     const skip = new Set(recordingRef.current ? armedRef.current.map((a) => a.id) : []);
     void nativeSpecRef.current(run.sr, skip).then((spec) => {
-      if (nativeRun.current === run) void setEngineArrangement(spec);
+      if (nativeRun.current === run) setEngineArrangement(spec).catch(engineCatch);
     });
   }, [mixPlan, regionPlan, drumPlan]);
   useEffect(() => {
@@ -8902,7 +8909,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const f = (b: number) => Math.round(r.map.sec(b) * r.sr);
       r.from = Math.floor(at);
       r.looping = false;
-      void engine.playRange(f(at), f(total), null, 0);
+      engine.playRange(f(at), f(total), null, 0).catch(engineCatch);
     } else {
       stop();
       void run(false, at);

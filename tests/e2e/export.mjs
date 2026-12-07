@@ -12,6 +12,20 @@ if (APP) {
   await p.goto(url, { waitUntil: "networkidle" });
   await p.waitForTimeout(2000);
 }
+// Stems op een project zonder geluid (geen stems, Mix en Click niet mee): geen bestand om te tonen. Tot 0.241
+// las de naamregel dan `undefined.length` en viel de studio om (client_errors 29, 0.233.0 op Windows).
+await p.evaluate(() => window.__ohmydawTest.cmd("bounce"));
+await p.locator(".xwin").waitFor({ timeout: 5000 });
+await p.locator(".xgoal", { hasText: "Stems" }).click();
+await p.waitForTimeout(300);
+// Alleen in een map wordt er niet gezipt (Downloads zipt altijd): in de app een gekozen map.
+if (APP) await p.locator(".xseg button", { hasText: "Other folder" }).click();
+await p.waitForTimeout(400);
+ok((await p.locator(".xwin [data-testid=export-path]").count()) === 1, "Stems zonder sporen: het venster blijft staan");
+ok((await p.locator(".xgo:disabled").count()) === 1, "Stems zonder sporen: exporteren kan niet");
+await p.locator(".xgoal", { hasText: "Mix" }).first().click();
+await p.keyboard.press("Escape");
+await p.locator(".xwin").waitFor({ state: "detached", timeout: 3000 });
 await importWav(p);
 await p.evaluate(() => window.__ohmydawTest.cmd("bounce"));
 await p.locator(".xwin").waitFor({ timeout: 5000 });
