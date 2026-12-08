@@ -24,6 +24,8 @@ pub enum EditOp {
     FadeOut { sec: f64 },
     /// Toonhoogte per noot (pitchedit.rs): verhouding `ratios[i]` vanaf `i * hop` seconden.
     PitchCurve { hop: f64, ratios: Vec<f32> },
+    /// Spectraal bewerken (spectral.rs): vlakken [t0, t1, f0, f1] in seconden vanaf het begin en Hz.
+    Spectral { areas: Vec<[f64; 4]>, mode: crate::spectral::SpecMode, db: f64 },
 }
 
 /// Monster `from` tot `to` van een take (voor het begin of na het eind: stil), hoogstens twee kanalen.
@@ -88,6 +90,7 @@ pub fn apply(data: &mut [Vec<f32>], ops: &[EditOp], sample_rate: u32) {
                 }
             }
             EditOp::PitchCurve { hop, ref ratios } => crate::pitchedit::shift_curve(data, sample_rate, hop, ratios),
+            EditOp::Spectral { ref areas, mode, db } => crate::spectral::apply_spectral(data, sample_rate, areas, mode, db),
         }
     }
 }

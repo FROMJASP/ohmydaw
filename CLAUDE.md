@@ -1106,6 +1106,14 @@ nooit een tweede.
   (`engine/src/pitchedit.rs` `pitch_track`, op ~16 kHz, stap 8 ms; commando `engine_take_pitch`), `PitchEditor.tsx`
   toont noten (`src/lib/pitchEdit.ts` `notesOf`, `ratiosFor`; `verify-pitchedit.ts`), slepen, Snap, Straighten; Apply is
   `EditOp::PitchCurve` via `editRegionAudio` (nieuwe take zoals PROCESS, één undo). Test: `.qa-out/site/pitchedit.mjs`.
+- **Spectraal bewerken** (8-12-2026, app 0.248.0, alles in `docs/spectral.md`; gaten.md, zoals SpectraLayers en RX):
+  regionmenu > Edit spectrum… (`openSpectrum` in EditWindow, alleen de app), venster `SpectralEditor.tsx` (`spectral.css`,
+  teksten `src/i18n/spectral.ts`; tekenen buiten React, kleurschaal uit `SPEC_TOKENS` via `themeColor`). Motor
+  `engine/src/spectral.rs`: spectrogram (STFT Hann 2048/512, 256 log-rijen, u8 dB) per take bewaard als `<wav>.spec` of in
+  `<app cache>/spectra`, commando `engine_take_spectrum(take, from, to, cols)`; `EditOp::Spectral { areas, mode, db }`
+  (vlakken [t0, t1, f0, f1] in seconden vanaf de region en Hz; attenuate, remove, heal) rekent alleen het verschil terug
+  via overlap-add, dus wat niet gekozen is blijft bit voor bit gelijk. Apply via `editRegionAudio`, undo "Edit spectrum".
+  Testen: `cargo test -p ohmydaw-engine spectral`, `verify-spectral.ts`, `tests/e2e/spectral.mjs` (`DEVLOG=1`).
 - **Sidechain** (3-12-2026, app 0.49.0, alles in `docs/sidechain.md`): `Effect.sidechain` (`from`, `pre`) op een
   compressor of plug-in van anderen (`takesKey`). De sleutel is spoor `from` post fader (of pre), zonder pan, zoals
   een send van 0 dB (gedempt geeft niets; stil sleutelen via een aux met de fader dicht en pre). Een rand in de graaf
@@ -1193,7 +1201,7 @@ nooit een tweede.
   `mbParamSpecs` is `EFFECTS.multiband`) en regel voor regel `engine/src/fx/mbfx.rs` (`Voice::Mb`, `PARAM_LIST` op dezelfde
   volgorde). Som van de banden vlak (allpasses op de lagere banden). Venster `MultibandEditor.tsx` (grafiek met wissels slepen,
   `NumField` uit EqEditor). Een wijziging in de rekensom: in beide bestanden, `verify-multiband.ts` en `verify:parity` (variant
-  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. **Gain reduction live** (app 0.249.0): `engine/src/fxmeter.rs` (acht vakken atomics, hash van de insert-id, alleen live), commando `engine_fx_meter`, `watchFxMeter` in `src/lib/fxMeter.ts`, balkje `.mbgr` en vlak in de grafiek; een ander effect met een meter: `FxPlan.meter` en `fxmeter::feed`. Test `tests/e2e/mbmeter.mjs`.
+  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. Nog niet: gain reduction live uit de motor.
 - **Gitaarversterker** (8-12-2026, alles in `docs/amp.md`; gaten.md "Meer eigen effecten"): effectsoort `amp` (`model` Clean/
   Crunch/High Gain, `gain`, `bass`, `mid`, `treble`, `presence` als knoppen 0 tot 10 met 5 vlak, `master` dB, `cab` Off/1x12
   Open/2x12/4x12 Closed, `mix`), in de inserts, de browser en REGION FX. 4x oversampling met de Kaiser-FIR van de saturatie
@@ -2404,6 +2412,7 @@ de verwachte waarde eerst zelf uit, nooit overtypen van wat de code produceert.
 | `docs/voice.md` | luidheid (EBU R128), export met doel, de-esser, gate, ruisonderdrukking en de stemketen |
 | `docs/amp.md` | gitaarversterker: karakters, toonstack, uitgerekende kasten, oversampling, het venster, testen |
 | `docs/multiband.md` | multiband-compressor: LR4-wissels met vlakke som, compressor per band, solo en bypass, het venster, testen |
+| `docs/spectral.md` | spectraal bewerken: spectrogram uit de motor, kiezen met rechthoek en penseel, dempen, weghalen en heal via het verschil |
 | `docs/saturate.md` | saturatie en distortie: soorten, oversampling (Kaiser-FIR, polyfase), vertraging, testen |
 | `docs/presets.md` | presets voor effecten: wat erin zit, KEEP, herkennen, opslag en samenvoegen, testen |
 | `docs/automation-modes.md` | automation Trim (verschil bovenop de lijn), Off (lijn bewaard, niet gelezen) en parameters van plug-ins van anderen |

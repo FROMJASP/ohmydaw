@@ -14,13 +14,16 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
-    version: "0.249.0",
-    title: "See the Multiband compressor work",
+    version: "0.248.0",
+    title: "Edit the spectrum",
     items: [
-      "The Multiband window now shows how much each band is turning down while you play: a bar with the number under each band, and the band dipping in the graph.",
-      "So you can see right away whether the low end is really being held back, or whether a band is not doing anything yet.",
+      "Right-click a region and choose Edit spectrum… to see it as a spectrogram: time from left to right, low notes at the bottom, loud parts bright.",
+      "Draw a box around a click, a cough or a phone beep, or paint over it with the brush. Hold Shift to add more.",
+      "Then Attenuate it by as many dB as you like, Remove it, or Heal it: the gap is filled from what sounds just before and after, so the guitar or voice underneath keeps playing.",
+      "Everything you did not select stays exactly as it was. Apply makes a new take, and Undo puts the old one back.",
+      "Scroll to move through time, Cmd/Ctrl + scroll to zoom in on a moment, Option (Alt) + scroll to zoom in on a range of notes.",
     ],
-    media: [{ src: "/devlog/multiband-gr.jpg", alt: "The Multiband window with gain reduction bars of -6.0 dB on band 1 and -2.3 dB on band 2" }],
+    media: [{ src: "/devlog/spectral.jpg", alt: "The Edit spectrum window with notes as bright horizontal lines, a click as a vertical line, and two selected areas" }],
   },
   {
     date: "2026-12-08",

@@ -280,6 +280,8 @@ export const engine = {
   scrub: (frame: number, active: boolean) => call<void>("engine_scrub", { frame, active }),
   /** Toonhoogte van een stuk take per stap (vanaf 0.144.0): eerst de stap in seconden, dan Hz per stap (0 is geen toon). */
   takePitch: (take: string, from: number, to: number) => call<ArrayBuffer>("engine_take_pitch", { take, from, to }),
+  /** Spectrogram van een stuk take in `cols` kolommen (spectraal bewerken, readSpectrum in spectral.ts). */
+  takeSpectrum: (take: string, from: number, to: number, cols: number) => call<ArrayBuffer>("engine_take_spectrum", { take, from, to, cols }),
   playRange: (start: number, end: number | null, loop: [number, number] | null, countIn = 0) =>
     call<void>("engine_play_range", { start, end, loopStart: loop?.[0] ?? null, loopEnd: loop?.[1] ?? null, countIn }),
   setInputGain: (channel: number, db: number) => call<void>("engine_set_input_gain", { channel, db }),
@@ -307,8 +309,6 @@ export const engine = {
   hwPing: (out: number, input: number) => call<void>("engine_hw_ping", { out, input }),
   hwPingResult: () => call<{ frames: number; level: number; sampleRate: number } | null>("engine_hw_ping_result"),
   scope: (targets: number[], frames: number) => call<ArrayBuffer>("engine_scope", { targets, frames }),
-  /** Meters van effecten (fxmeter.rs, app 0.246.0): per insert-id een teller (u64) en vier f32 (gain reduction per band). */
-  fxMeter: (ids: string[]) => call<ArrayBuffer>("engine_fx_meter", { ids }),
   /** Luidheid: de master en de gegeven sporen (index in het arrangement), vanaf 0.57.0. */
   loudness: (tracks: number[], reset: boolean) => call<LoudnessReading[]>("engine_loudness", { tracks, reset }),
   /** Een stuk van wat er meeliep als opname in de map van de app; daarna als elke opname naar een take. */
@@ -357,7 +357,9 @@ export type EditOp =
   | { type: "fadeIn"; sec: number }
   | { type: "fadeOut"; sec: number }
   /** Toonhoogte per noot (engine/src/pitchedit.rs): verhouding per stap van `hop` seconden. */
-  | { type: "pitchCurve"; hop: number; ratios: number[] };
+  | { type: "pitchCurve"; hop: number; ratios: number[] }
+  /** Spectraal bewerken (engine/src/spectral.rs): vlakken [t0, t1, f0, f1] in seconden vanaf het begin en Hz. */
+  | { type: "spectral"; areas: [number, number, number, number][]; mode: "attenuate" | "remove" | "heal"; db: number };
 
 export interface MidiPort {
   name: string;

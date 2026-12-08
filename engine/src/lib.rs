@@ -14,7 +14,6 @@ pub mod disk;
 pub mod edit;
 pub mod engine;
 pub mod fx;
-pub mod fxmeter;
 pub mod instrument;
 pub mod link;
 pub mod loudness;
@@ -30,6 +29,7 @@ pub mod sampler;
 pub mod hwinsert;
 pub mod scope;
 pub mod scrub;
+pub mod spectral;
 pub use ohmydaw_plugins::rt;
 /// Een parameter van een plug-in van anderen voor automation (docs/automation-modes.md).
 pub use ohmydaw_plugins::proto::ParamInfo as PluginParam;

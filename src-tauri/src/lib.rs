@@ -556,6 +556,23 @@ async fn engine_take_pitch(audio: State<'_, Audio>, take: String, from: i64, to:
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Spectraal bewerken (engine/src/spectral.rs): het spectrogram van monster `from` tot `to` van een take in `cols`
+/// kolommen. Eén keer per take uitgerekend en bewaard (`.spec`); antwoord zie `spectral::pack`.
+#[tauri::command]
+async fn engine_take_spectrum(audio: State<'_, Audio>, take: String, from: i64, to: i64, cols: u32) -> Result<tauri::ipc::Response, String> {
+    let (sample, rate) = with(&audio, |e| Ok((e.sample(&take).ok_or_else(|| "the engine does not have that take".to_string())?, e.info().sample_rate)))?;
+    if to <= from {
+        return Err("that range is not valid".into());
+    }
+    let bytes = tauri::async_runtime::spawn_blocking(move || {
+        let s = ohmydaw_engine::spectral::get(&take, &sample, rate);
+        ohmydaw_engine::spectral::pack(&s, from, to, cols as usize)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// Een opname weggooien als alle takes eruit zijn.
 #[tauri::command(async)]
 fn engine_discard_recording(app: tauri::AppHandle, path: String) -> Result<(), String> {
@@ -721,27 +738,6 @@ fn engine_scope(audio: State<Audio>, targets: Vec<u32>, frames: u32) -> Result<t
         out.extend_from_slice(&w.to_le_bytes());
         for v in l.iter().chain(r.iter()) {
             out.extend_from_slice(&v.to_le_bytes());
-        }
-    }
-    Ok(tauri::ipc::Response::new(out))
-}
-
-/// Meters van effecten (engine/src/fxmeter.rs, app 0.246.0): de multiband-compressor meldt per band zijn gain reduction.
-/// Zet de vakken op de insert-id's `ids` (hooguit acht, de rest uit) en geef per id een teller (u64, hoe vaak de motor
-/// schreef) en vier waarden (f32, dB indrukking per band).
-#[tauri::command(async)]
-fn engine_fx_meter(ids: Vec<String>) -> Result<tauri::ipc::Response, String> {
-    use ohmydaw_engine::fxmeter;
-    let n = ids.len().min(fxmeter::SLOTS);
-    for k in 0..fxmeter::SLOTS {
-        fxmeter::set(k, ids.get(k).filter(|_| k < n).map_or(fxmeter::OFF, |id| fxmeter::id_hash(id)));
-    }
-    let mut out = Vec::with_capacity(n * (8 + fxmeter::VALUES * 4));
-    for k in 0..n {
-        let (g, v) = fxmeter::read(k);
-        out.extend_from_slice(&g.to_le_bytes());
-        for x in v {
-            out.extend_from_slice(&x.to_le_bytes());
         }
     }
     Ok(tauri::ipc::Response::new(out))
@@ -930,6 +926,7 @@ pub fn run() {
             if let Ok(d) = app.path().app_cache_dir() {
                 ohmydaw_engine::stretch::set_cache_dir(d.join("stretch"));
                 ohmydaw_engine::transients::set_cache_dir(d.join("onsets"));
+                ohmydaw_engine::spectral::set_cache_dir(d.join("spectra"));
             }
             // Lukt dat niet (rare schijf, geen rechten), dan start de app toch; alleen
             // de project-commando's geven dan een fout.
@@ -1012,6 +1009,7 @@ pub fn run() {
             engine_capture_audition_stop,
             engine_scrub_prepare,
             engine_take_pitch,
+            engine_take_spectrum,
             print::print_window,
             stt::stt_status,
             stt::stt_progress,
@@ -1033,7 +1031,6 @@ pub fn run() {
             engine_hw_ping,
             engine_hw_ping_result,
             engine_scope,
-            engine_fx_meter,
             engine_play,
             engine_stop,
             engine_seek,

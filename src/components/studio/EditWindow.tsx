@@ -196,6 +196,9 @@ import { cleanPunch, punchRun, punchSegment, quickPieces, QUICK_HANDLE_SEC, unwr
 import { PUNCH } from "@/i18n/punch";
 import { PadTabs } from "./PadTabs";
 import { PitchEditor } from "./PitchEditor";
+import { SpectralEditor } from "./SpectralEditor";
+import { SPEC } from "@/i18n/spectral";
+import type { SpecArea, SpecMode } from "@/lib/spectral";
 import { SttProgress } from "./SttProgress";
 import { ModulatorWindow } from "./ModulatorWindow";
 import { AnalyzerWindow } from "./AnalyzerWindow";
@@ -1708,6 +1711,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       },
       ...(pitch ? [{ label: STRETCH.resetPitch, onClick: () => apply((x) => setPitch(x, 0)) }] : []),
       { label: PE.menu, onClick: () => void openPitch(trackId, r) },
+      { label: SPEC.menu, onClick: () => openSpectrum(trackId, r) },
       { label: STT.menu, onClick: () => void transcribe([{ trackId, r }]) },
       // Audio kwantiseren (docs/quantize.md).
       { kind: "sep" },
@@ -6262,6 +6266,36 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id ? { ...x, takeId: take.id, offset: 0, gainLine: lineFrom(x.gainLine, x.offset, x.length) } : x)), [take], "Edit pitch");
     await refreshTakes();
     setPitchWin(null);
+  }
+
+  // Spectraal bewerken (docs/spectral.md, spectral.ts): het spectrogram uit de motor, kiezen in SpectralEditor, Apply
+  // rekent de region opnieuw uit als nieuwe take (zoals PROCESS), één undo-stap.
+  const [specWin, setSpecWin] = useState<{ trackId: string; region: Region; busy?: boolean } | null>(null);
+  function openSpectrum(trackId: string, r: Region) {
+    if (!native) return setNotice(SPEC.appOnly);
+    setSpecWin({ trackId, region: r });
+  }
+  const specRegion = specWin?.region;
+  const fetchSpectrum = useCallback(async (t0: number, t1: number, cols: number) => {
+    const r = specRegion;
+    if (!r) throw new Error("region");
+    const sr = (await ensureEngine(false)).sampleRate;
+    await syncTakes([r.takeId], sr);
+    const from = Math.round((r.offset + t0) * sr);
+    const to = Math.max(from + 1, Math.round((r.offset + t1) * sr));
+    return engine.takeSpectrum(r.takeId, from, to, cols);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specRegion]);
+  async function applySpectrum(areas: SpecArea[], mode: SpecMode, db: number) {
+    const w = specWin;
+    if (!w) return;
+    setSpecWin({ ...w, busy: true });
+    const name = OFFLINE.editedName(takesRef.current.find((t) => t.id === w.region.takeId)?.name ?? "", SPEC.name);
+    const take = await offlineRun(OFFLINE.processing(SPEC.title), () => editRegionAudio(offlineCtx(), w.region, [{ type: "spectral", areas, mode, db }], name));
+    if (!take) return setSpecWin((x) => (x ? { ...x, busy: false } : x));
+    editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id ? { ...x, takeId: take.id, offset: 0, gainLine: lineFrom(x.gainLine, x.offset, x.length) } : x)), [take], "Edit spectrum");
+    await refreshTakes();
+    setSpecWin(null);
   }
 
   // Scratch Pads (docs/scratchpads.md, scratchPads.ts): wisselen ruilt wat de tijdlijn toont, een undo-stap.
@@ -11374,6 +11408,18 @@ tb("grid") && (
           busy={pitchWin.busy}
           onApply={(hop, ratios) => void applyPitch(hop, ratios)}
           onClose={() => setPitchWin(null)}
+        />
+      )}
+      {specWin && (
+        <SpectralEditor
+          key={specWin.region.id}
+          title={`${tracks.find((t) => t.id === specWin.trackId)?.name ?? ""}`}
+          duration={specWin.region.length}
+          busy={specWin.busy}
+          onFetch={fetchSpectrum}
+          onApply={(areas, mode, db) => void applySpectrum(areas, mode, db)}
+          onPreview={(t0, t1, done) => playTake(specWin.region.takeId, done, { offset: specWin.region.offset + t0, length: Math.max(0.01, t1 - t0) })}
+          onClose={() => setSpecWin(null)}
         />
       )}
       {openRegionFx && (() => {

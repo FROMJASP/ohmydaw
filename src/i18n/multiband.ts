@@ -11,7 +11,6 @@ export const MB = {
   gain: "Gain",
   output: "Output",
   mix: "Mix",
-  gr: "Gain reduction",
   crossover: (n: number) => `Crossover ${n}`,
   graphTip: "Drag a crossover sideways. Drag a band up or down for its gain.",
 };

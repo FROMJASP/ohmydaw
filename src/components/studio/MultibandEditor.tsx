@@ -3,9 +3,7 @@
 // De multiband-compressor (src/lib/mbFx.ts, docs/multiband.md): bovenaan de banden als grafiek (elke band zijn eigen
 // kromme in zijn kleur, de som erover, het spectrum van het spoor uit de motor erachter), wissels zijwaarts te slepen en
 // een band omhoog of omlaag voor zijn gain. Daaronder per band drempel, ratio, attack, release, gain, solo en bypass.
-// Tekenen gaat buiten React om (canvas per beeld); automation op de wissels en gains beweegt de grafiek mee. In de app
-// komt de gain reduction per band live uit de motor (`watchFxMeter`): een vlak onder de gain van de band in de grafiek
-// en een balkje met het getal per band, beide in dezelfde beeldlus.
+// Tekenen gaat buiten React om (canvas per beeld); automation op de wissels en gains beweegt de grafiek mee.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EFFECTS, type Effect } from "@/lib/effects";
@@ -13,7 +11,6 @@ import { MB_X, mbBandDb } from "@/lib/mbFx";
 import { autoId, subscribe, touchEnd, touchMove, touchStart } from "@/lib/autoLive";
 import { fxKey } from "@/lib/automation";
 import { watchScope } from "@/lib/scope";
-import { meterFall, watchFxMeter } from "@/lib/fxMeter";
 import { logCurve, stereoPower } from "@/lib/spectrum";
 import { BAND_COLORS, NumField, fmtHz } from "./EqEditor";
 import { MB } from "@/i18n/multiband";
@@ -30,9 +27,6 @@ const fmtMs = (v: number) => (v < 10 ? v.toFixed(1) : `${Math.round(v)}`);
 const spec = (key: string) => EFFECTS.multiband.find((p) => p.key === key)!;
 /** Hoe ver een wissel van zijn buren blijft (een sixte, zodat een band nooit leeg is). */
 const GAP = 1.6;
-/** Gain reduction: zoveel dB is het hele balkje, zoveel zakt het per meting (~30 per seconde). */
-const GR_FULL = 24;
-const GR_FALL = 0.8;
 
 export function MultibandEditor({ effect, disabled, auto, onChange }: {
   effect: Effect;
@@ -48,8 +42,6 @@ export function MultibandEditor({ effect, disabled, auto, onChange }: {
   const live = useRef<Record<string, number>>({});
   const texts = useRef<Record<string, HTMLElement | null>>({});
   const spectrum = useRef<Float64Array | null>(null);
-  const gr = useRef(new Float64Array(4));
-  const grEls = useRef<(HTMLElement | null)[]>([]);
   const dirty = useRef(false);
   const raf = useRef(0);
 
@@ -150,28 +142,6 @@ export function MultibandEditor({ effect, disabled, auto, onChange }: {
     g.strokeStyle = col("--eq-curve", "transparent");
     g.lineWidth = 2;
     g.stroke();
-    // Gain reduction uit de motor: per band een vlak van zijn gain omlaag, over de breedte van de band.
-    for (let b = 0; b < n; b++) {
-      const d = gr.current[b];
-      if (d < 0.05) continue;
-      const lo = b === 0 ? 0 : x(p[`x${b}`]);
-      const hi = b === n - 1 ? W : x(p[`x${b + 1}`]);
-      const top = clamp(y(p[`b${b + 1}gain`]), 0, H);
-      const bot = clamp(y(p[`b${b + 1}gain`] - d), 0, H);
-      g.fillStyle = `${BAND_COLORS[b * 2]}66`;
-      g.fillRect(lo, top, hi - lo, bot - top);
-      g.fillStyle = BAND_COLORS[b * 2];
-      g.fillRect(lo, bot - 1, hi - lo, 2);
-    }
-    for (let b = 0; b < 4; b++) {
-      const el = grEls.current[b];
-      if (!el) continue;
-      const d = gr.current[b];
-      el.style.setProperty("--g", `${clamp(d / GR_FULL, 0, 1)}`);
-      const t = el.lastElementChild;
-      const txt = d >= 0.05 ? `-${d.toFixed(1)}` : "0.0";
-      if (t && t.textContent !== txt) t.textContent = txt;
-    }
     // Wissels: een lijn met een greep bovenaan en de frequentie erbij.
     for (let i = 1; i < n; i++) {
       const xx = Math.round(x(p[`x${i}`])) + 0.5;
@@ -229,11 +199,7 @@ export function MultibandEditor({ effect, disabled, auto, onChange }: {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, effect.id]);
-  // Een afgebroken beeld mag `dirty` niet laten staan (anders tekent `later` nooit meer, bv. na het dubbel mounten in dev).
-  useEffect(() => () => {
-    cancelAnimationFrame(raf.current);
-    dirty.current = false;
-  }, []);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
   useEffect(() => {
     const c = cv.current;
     if (!c) return;
@@ -266,22 +232,6 @@ export function MultibandEditor({ effect, disabled, auto, onChange }: {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto]);
-
-  // De gain reduction per band uit de motor (alleen in de app, alleen tijdens live afspelen).
-  useEffect(() => {
-    gr.current.fill(0);
-    return watchFxMeter(effect.id, (vals) => {
-      let moved = false;
-      for (let b = 0; b < 4; b++) {
-        const old = gr.current[b];
-        const now = meterFall(old, vals ? Math.max(0, vals[b]) : null, GR_FALL);
-        gr.current[b] = now;
-        moved ||= now !== old;
-      }
-      if (moved) later();
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effect.id]);
 
   const autoOf = (key: string) => (auto && spec(key).auto !== false ? autoId(auto, fxKey(eff.current.id, key)) : null);
   const grab = (keys: string[]) => {
@@ -413,7 +363,6 @@ export function MultibandEditor({ effect, disabled, auto, onChange }: {
                   <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M6 1.5v4M3.4 3.2a4 4 0 1 0 5.2 0" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
                 </button>
               </div>
-              <span className="mbgr" data-gr={b} title={MB.gr} ref={(el) => void (grEls.current[i] = el)}><i /><span className="num">0.0</span></span>
               <span className="mbrange num">{b === 1 ? `< ${fmtHz(v("x1"))}` : b === n ? `> ${fmtHz(v(`x${b - 1}`))}` : `${fmtHz(v(`x${b - 1}`))}-${fmtHz(v(`x${b}`))}`}</span>
               <label><span>{MB.thr}</span>{field(k("thr"), MB.thr, (x) => `${x.toFixed(1)} dB`, (v0, d) => v0 - d * 0.2, r1)}</label>
               <label><span>{MB.ratio}</span>{field(k("ratio"), MB.ratio, (x) => `${x.toFixed(1)}:1`, (v0, d) => v0 * 2 ** (-d / 80), r1)}</label>

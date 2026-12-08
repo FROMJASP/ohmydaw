@@ -1,0 +1,15 @@
+/* Spectraal bewerken (SpectralEditor.tsx): een zwevend venster zoals Edit pitch. */
+.studio .specwin { position: fixed; z-index: 60; background: var(--bg13); border: 1px solid var(--ln5); border-radius: 8px; box-shadow: 0 12px 40px color-mix(in srgb, var(--shd) 55%, transparent); padding: 0 12px 12px; outline: none; }
+.studio .specwin .wt { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; cursor: var(--cur-grab); font-weight: 600; user-select: none; }
+.studio .specwin .spbar { display: flex; align-items: center; gap: 10px; padding: 4px 0 8px; font-size: 11px; color: var(--tx67); user-select: none; }
+.studio .specwin .spbar label { display: flex; align-items: center; gap: 6px; }
+.studio .specwin .spbar .seg { display: inline-flex; }
+.studio .specwin .spbar .seg .b { border-radius: 0; }
+.studio .specwin .spbar .seg .b:first-child { border-radius: 3px 0 0 3px; }
+.studio .specwin .spbar .seg .b:last-child { border-radius: 0 3px 3px 0; }
+.studio .specwin .spbar .b.on { background: var(--bg26); color: var(--hl-text); }
+.studio .specwin .spdb input { width: 52px; }
+.studio .specwin .spgrow { flex: 1; text-align: right; }
+.studio .specwin .sperr { color: var(--rec-text); font-size: 11px; margin: 0 0 6px; }
+.studio .specwin canvas { display: block; border-radius: 4px; cursor: crosshair; touch-action: none; }
+.studio .specwin input[type="range"] { accent-color: var(--hl); width: 100px; }
