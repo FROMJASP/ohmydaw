@@ -1,6 +1,6 @@
 /* Session View (SessionView.tsx), zoals Ableton: kolommen per spoor, scènes als rijen, Main rechts (sticky), stopknoppen
    met voortgang, de mixer in dezelfde kolommen en onderin de gekozen clip. Alleen tokens (docs/themes.md). */
-.studio .sessview { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg8); outline: none; --svw: 112px; --svmain: 132px; --svh: 22px; }
+.studio .sessview { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg12); outline: none; --svw: 112px; --svmain: 132px; --svh: 22px; }
 .studio .sessview .svbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--ln5); background: var(--bg11); flex: none; }
 .studio .sessview .svbar .b { display: inline-flex; align-items: center; gap: 5px; }
 .studio .sessview .svbar .svrec.on { color: var(--rec-text, var(--red)); background: color-mix(in srgb, var(--red) 22%, var(--bg14)); }
@@ -15,13 +15,13 @@
 .studio .sessview .svgrid .svrow > :last-child { width: var(--svmain); position: sticky; right: 0; z-index: 2; margin-left: auto; }
 
 /* Koppen: de naam op de kleur van het spoor. */
-.studio .sessview .svhead { position: sticky; top: 0; z-index: 4; background: var(--bg8); }
+.studio .sessview .svhead { position: sticky; top: 0; z-index: 4; background: var(--bg12); }
 .studio .sessview .svtitle { all: unset; box-sizing: border-box; height: 22px; padding: 0 7px; margin: 1px 1px 2px 0; display: flex; align-items: center; font-size: 11px; font-weight: 600; color: var(--tci); background: var(--tc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: var(--cur-pointer); }
 .studio .sessview .svtitle.main { color: var(--ink); background: var(--bg19); cursor: default; }
 
 /* Vakken. */
-.studio .sessview .svscenes { flex: 1; }
-.studio .sessview .svslot { position: relative; height: var(--svh); margin: 0 1px 1px 0; display: flex; align-items: center; gap: 5px; padding-right: 4px; background: var(--bg13); font-size: 11px; color: var(--ink); overflow: hidden; cursor: var(--cur-pointer); }
+.studio .sessview .svscenes { flex: 1; display: flex; flex-direction: column; }
+.studio .sessview .svslot { position: relative; height: var(--svh); margin: 0 1px 1px 0; display: flex; align-items: center; gap: 5px; padding-right: 4px; background: var(--bg16); font-size: 11px; color: var(--ink); overflow: hidden; cursor: var(--cur-pointer); }
 .studio .sessview .svslot.full { background: var(--cc); color: var(--cci); }
 .studio .sessview .svslot.blank { background: transparent; cursor: default; }
 .studio .sessview .svslot.picked { box-shadow: inset 0 0 0 1px var(--ink); }
@@ -48,14 +48,18 @@
 .studio .sessview .svscene .svname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .studio .sessview .svscene .svnum { color: var(--ink3); font-size: 10px; }
 .studio .sessview .svscene.picked { box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
-.studio .sessview .svscene.add { justify-content: center; color: var(--ink3); background: transparent; opacity: 0; }
-.studio .sessview .svadd:hover .svscene.add, .studio .sessview .svscene.add:focus-visible { opacity: 1; }
+.studio .sessview .svscene.add { justify-content: center; align-items: flex-start; line-height: var(--svh); color: transparent; }
+.studio .sessview .svadd:hover .svscene.add, .studio .sessview .svscene.add:focus-visible { color: var(--ink3); }
+/* Zoals Ableton: de kolommen lopen tot onderaan door met lege vakken, ook onder Main. */
+.studio .sessview .svadd { flex: 1; min-height: calc(var(--svh) + 1px); }
+.studio .sessview .svadd > .svslot.blank, .studio .sessview .svadd > .svscene.add { height: auto; margin-bottom: 0; background: repeating-linear-gradient(to bottom, var(--bg16) 0 var(--svh), transparent var(--svh) calc(var(--svh) + 1px)); }
+.studio .sessview .svadd > .svscene.add { background: repeating-linear-gradient(to bottom, var(--bg17) 0 var(--svh), transparent var(--svh) calc(var(--svh) + 1px)); }
 .studio .sessview .svrename { all: unset; flex: 1; min-width: 0; background: var(--bg6); color: var(--ink); padding: 0 3px; }
 .studio .sessview .svscenes .svrow > :last-child { background-clip: padding-box; }
 
 /* Stoprij met voortgang; rechts Stop all clips. */
 .studio .sessview .svfoot { position: sticky; bottom: 0; z-index: 3; }
-.studio .sessview .svstops { background: var(--bg8); border-top: 1px solid var(--ln5); padding: 3px 0; }
+.studio .sessview .svstops { background: var(--bg12); border-top: 1px solid var(--ln5); padding: 3px 0; }
 .studio .sessview .svstopcell { display: flex; align-items: center; gap: 6px; padding-left: 4px; }
 .studio .sessview .svstop, .studio .sessview .svstopall { all: unset; box-sizing: border-box; height: 18px; min-width: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 3px; background: var(--bg15); box-shadow: inset 0 0 0 1px var(--edge, var(--ln10)); color: var(--ink3); font-size: 11px; cursor: var(--cur-pointer); }
 .studio .sessview .svstop:hover, .studio .sessview .svstopall:hover { color: var(--ink); }
