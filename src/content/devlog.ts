@@ -14,7 +14,7 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
-    version: "0.247.0",
+    version: "0.248.0",
     title: "Guitar Amp",
     items: [
       "A new Guitar Amp effect: plug your guitar or bass straight into your interface and play through a full amp, no plug-ins needed.",
