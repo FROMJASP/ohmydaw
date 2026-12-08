@@ -1194,6 +1194,13 @@ nooit een tweede.
   volgorde). Som van de banden vlak (allpasses op de lagere banden). Venster `MultibandEditor.tsx` (grafiek met wissels slepen,
   `NumField` uit EqEditor). Een wijziging in de rekensom: in beide bestanden, `verify-multiband.ts` en `verify:parity` (variant
   `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. Nog niet: gain reduction live uit de motor.
+- **Gitaarversterker** (8-12-2026, alles in `docs/amp.md`; gaten.md "Meer eigen effecten"): effectsoort `amp` (`model` Clean/
+  Crunch/High Gain, `gain`, `bass`, `mid`, `treble`, `presence` als knoppen 0 tot 10 met 5 vlak, `master` dB, `cab` Off/1x12
+  Open/2x12/4x12 Closed, `mix`), in de inserts, de browser en REGION FX. 4x oversampling met de Kaiser-FIR van de saturatie
+  (`kernel()` in satfx.rs), kasten als zes uitgerekende biquads (geen samples). Rekensom `AMP_CORE` in `src/lib/ampFx.ts`
+  (worklet via `VOICE_SOURCE`, `ampCore()`) en regel voor regel `engine/src/fx/ampfx.rs` (`Voice::Amp`, `PARAM_LIST`). Venster
+  `AmpEditor.tsx` (draaiknoppen, `amp.css`). Een wijziging in de rekensom: in beide bestanden, `verify-amp.ts` en
+  `verify:parity` (variant `amp`). Test `tests/e2e/amp.mjs`.
 - **Tremolo en auto filter** (4-12-2026, app 0.180.0, in `docs/modfx.md`; effectenlijst stap 5): `tremolo` (rate, depth, shape
   Sine/Triangle/Square, spread; spread 180 is autopan) en `autofilter` (type Low-pass/High-pass/Band-pass, freq, depth in
   octaven, rate, q, spread, mix; TPT state-variable filter). In `modFx.ts` (`ModTrem`, `ModFilter`, `lfoWave`) en regel
@@ -2395,6 +2402,7 @@ de verwachte waarde eerst zelf uit, nooit overtypen van wat de code produceert.
 | `docs/architectuur.md` | de ombouw naar desktop-DAW met notatie en tab |
 | `docs/zware-sessies.md` | plan (3-12-2026): 100+ mics en plug-ins soepel (per kanaal opnemen, streamen, alle kernen, plug-ins per keten) en de studio in de app; stappen 0 tot 9 |
 | `docs/voice.md` | luidheid (EBU R128), export met doel, de-esser, gate, ruisonderdrukking en de stemketen |
+| `docs/amp.md` | gitaarversterker: karakters, toonstack, uitgerekende kasten, oversampling, het venster, testen |
 | `docs/multiband.md` | multiband-compressor: LR4-wissels met vlakke som, compressor per band, solo en bypass, het venster, testen |
 | `docs/saturate.md` | saturatie en distortie: soorten, oversampling (Kaiser-FIR, polyfase), vertraging, testen |
 | `docs/presets.md` | presets voor effecten: wat erin zit, KEEP, herkennen, opslag en samenvoegen, testen |

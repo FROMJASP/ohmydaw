@@ -763,7 +763,7 @@ const en = {
   usePattern: (n: string) => `Use ${n}`,
   duplicateBlock: "Duplicate after",
   deleteBlock: "Delete block",
-  fxNames: { eq: "EQ", comp: "Compressor", reverb: "Reverb", delay: "Delay", limiter: "Limiter", deesser: "De-esser", gate: "Gate", denoise: "Noise reduction", tune: "Tune", chorus: "Chorus", flanger: "Flanger", phaser: "Phaser", tremolo: "Tremolo", autofilter: "Auto Filter", saturate: "Saturation", multiband: "Multiband", hwinsert: "Hardware insert" } as Record<string, string>,
+  fxNames: { eq: "EQ", comp: "Compressor", reverb: "Reverb", delay: "Delay", limiter: "Limiter", deesser: "De-esser", gate: "Gate", denoise: "Noise reduction", tune: "Tune", chorus: "Chorus", flanger: "Flanger", phaser: "Phaser", tremolo: "Tremolo", autofilter: "Auto Filter", saturate: "Saturation", multiband: "Multiband", amp: "Guitar Amp", hwinsert: "Hardware insert" } as Record<string, string>,
   fxParams: {
     out: "Output",
     threshold: "Threshold", ratio: "Ratio", attack: "Attack", release: "Release", makeup: "Makeup",
@@ -774,6 +774,8 @@ const en = {
     mode: "Type", drive: "Drive", output: "Output",
     shape: "Shape", spread: "Spread", type: "Type", q: "Q",
     send: "Send", ret: "Return",
+    // Gitaarversterker (ampFx.ts).
+    model: "Model", bass: "Bass", mid: "Mid", treble: "Treble", presence: "Presence", master: "Master", cab: "Cabinet",
     // Multiband (mbFx.ts): wissels en per band.
     bands: "Bands", x1: "Crossover 1", x2: "Crossover 2", x3: "Crossover 3",
     ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [

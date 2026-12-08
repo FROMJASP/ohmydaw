@@ -154,6 +154,9 @@ function fxInEngine(type: EffectType): boolean {
     // Multiband-compressor (engine/src/fx/mbfx.rs); een oudere motor slaat hem over.
     case "multiband":
       return true;
+    // Gitaarversterker (engine/src/fx/ampfx.rs); een oudere motor slaat hem over.
+    case "amp":
+      return true;
     // Tremolo en auto filter (engine/src/fx/modfx.rs); een oudere motor slaat ze over.
     case "tremolo":
     case "autofilter":

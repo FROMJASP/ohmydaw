@@ -1,0 +1,32 @@
+/* Het versterkervenster (AmpEditor.tsx, docs/amp.md): een paneel zoals een versterker, alleen tokens uit de thema's. */
+.studio .fxwin.ampwin { width: 520px; }
+.studio .amped { display: grid; gap: 10px; }
+.studio .amped.off .ampface, .studio .amped.off .ampseg { opacity: 0.5; }
+.studio .amprow { display: flex; align-items: center; gap: 8px; }
+.studio .amplabel { width: 58px; font-size: 10.5px; color: var(--tx54); text-transform: uppercase; letter-spacing: 0.06em; }
+.studio .ampseg { display: inline-flex; flex: 1; }
+.studio .ampseg button {
+  flex: 1; height: 22px; font-size: 11px; border: 1px solid color-mix(in srgb, var(--shd) 50%, transparent); border-left-width: 0;
+  background: var(--bg17); color: var(--ink2); cursor: var(--cur-pointer);
+}
+.studio .ampseg button:first-child { border-left-width: 1px; border-radius: 3px 0 0 3px; }
+.studio .ampseg button:last-child { border-radius: 0 3px 3px 0; }
+.studio .ampseg button.on { background: var(--bg23); color: var(--tx100); box-shadow: inset 0 -2px 0 var(--hl); }
+.studio .ampseg button:disabled { cursor: var(--cur-default); }
+/* Het front: een donkere plaat met een rand, zoals het bedieningspaneel van een versterker. */
+.studio .ampface {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 12px 8px 10px; border-radius: 6px;
+  background: linear-gradient(180deg, var(--bg12), var(--bg8)); border: 1px solid var(--ln0);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ovl) 8%, transparent), inset 0 -10px 20px color-mix(in srgb, var(--shd) 30%, transparent);
+}
+.studio .ampknob { display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.studio .ampknob svg { cursor: var(--cur-grab); touch-action: none; outline: none; }
+.studio .ampknob svg:focus-visible .cap { stroke: var(--hl); }
+.studio .ampknob .track { fill: none; stroke: var(--bg5); stroke-width: 3; stroke-linecap: round; }
+.studio .ampknob .lit { fill: none; stroke: var(--hl); stroke-width: 3; stroke-linecap: round; }
+.studio .ampknob .cap { fill: var(--bg24); stroke: var(--ln0); stroke-width: 1; }
+.studio .ampknob .ptr { stroke: var(--tx100); stroke-width: 2.4; stroke-linecap: round; }
+.studio .ampname { font-size: 10px; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.04em; }
+.studio .ampval { font-size: 10px; color: var(--tx54); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* De mix staat apart, met een streep ervoor. */
+.studio .ampknob[data-knob="mix"] { border-left: 1px solid var(--ln7); }

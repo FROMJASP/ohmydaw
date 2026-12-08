@@ -9,8 +9,9 @@ import { isVoice, VOICE_NODES } from "./voiceFx";
 import type { AbStore } from "./abCompare";
 import { eqParamSpecs, eqShape, eqStages } from "./eq";
 import { mbParamSpecs } from "./mbFx";
+import { ampParamSpecs } from "./ampFx";
 
-export type EffectType = "eq" | "comp" | "reverb" | "delay" | "limiter" | "deesser" | "gate" | "denoise" | "tune" | "chorus" | "flanger" | "phaser" | "tremolo" | "autofilter" | "saturate" | "multiband" | "hwinsert" | "plugin";
+export type EffectType = "eq" | "comp" | "reverb" | "delay" | "limiter" | "deesser" | "gate" | "denoise" | "tune" | "chorus" | "flanger" | "phaser" | "tremolo" | "autofilter" | "saturate" | "multiband" | "amp" | "hwinsert" | "plugin";
 
 /** Een plug-in van anderen (CLAP; later VST3 en AU): draait in de app, in een eigen proces. */
 export interface PluginRef {
@@ -64,7 +65,7 @@ export interface ParamSpec {
   max: number;
   step: number;
   def: number;
-  unit: "dB" | "Hz" | "ms" | "%" | ":1" | "s" | "key" | "scale" | "stages" | "satmode" | "lfoshape" | "filtertype" | "°" | "oct" | "Q" | "ch" | "onoff" | "bands";
+  unit: "dB" | "Hz" | "ms" | "%" | ":1" | "s" | "key" | "scale" | "stages" | "satmode" | "lfoshape" | "filtertype" | "°" | "oct" | "Q" | "ch" | "onoff" | "bands" | "ampmodel" | "cab" | "knob";
   /** Niet te automatiseren (de galm wordt dan opnieuw uitgerekend). */
   auto?: false;
 }
@@ -168,6 +169,8 @@ export const EFFECTS: Record<EffectType, ParamSpec[]> = {
   // Multiband-compressor met drie of vier banden (mbFx.ts en engine/src/fx/mbfx.rs, docs/multiband.md); het venster
   // tekent de banden (MultibandEditor.tsx).
   multiband: mbParamSpecs(),
+  // Gitaarversterker met kast (ampFx.ts en engine/src/fx/ampfx.rs, docs/amp.md); het venster is AmpEditor.tsx.
+  amp: ampParamSpecs(),
   // Hardware-insert (docs/hwinsert.md, engine/src/hwinsert.rs): uitgang en ingang van de kaart (index vanaf 0, bij
   // stereo het eerste kanaal van het paar), sturen en terug in dB, en de gemeten rondgang in ms (Ping).
   hwinsert: [

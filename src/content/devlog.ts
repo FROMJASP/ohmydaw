@@ -14,6 +14,19 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
+    version: "0.247.0",
+    title: "Guitar Amp",
+    items: [
+      "A new Guitar Amp effect: plug your guitar or bass straight into your interface and play through a full amp, no plug-ins needed.",
+      "Three amps with their own character: Clean for sparkle, Crunch that breaks up when you dig in, and High Gain for thick leads and riffs.",
+      "Gain, Bass, Mid, Treble, Presence and Master work like the knobs on a real amp. Drag them, use the scroll wheel, or double-click to reset.",
+      "Pick a cabinet (1x12 Open, 2x12 or 4x12 Closed) or turn it off to use the amp as a distortion. Mix blends in the clean signal.",
+      "Every knob can be automated, and there are presets to start from: Sparkle clean, Blues crunch and Modern lead.",
+    ],
+    media: [{ src: "/devlog/amp.jpg", alt: "The Guitar Amp window with Clean, Crunch and High Gain, seven knobs on a dark panel and a choice of cabinet" }],
+  },
+  {
+    date: "2026-12-08",
     version: "0.246.0",
     title: "Session View closer to what you know",
     items: [

@@ -9,9 +9,9 @@
 
 use std::f64::consts::PI;
 
-const OS: usize = 4;
-const TAPS: usize = 193;
-const PHASE: usize = 49;
+pub(crate) const OS: usize = 4;
+pub(crate) const TAPS: usize = 193;
+pub(crate) const PHASE: usize = 49;
 /// Vertraging in gewone monsters (twee keer 96 hoge monsters).
 pub const LATENCY: usize = 48;
 const BETA: f64 = 8.0;
@@ -29,7 +29,7 @@ fn i0(x: f64) -> f64 {
     sum
 }
 
-fn kernel() -> [f64; TAPS] {
+pub(crate) fn kernel() -> [f64; TAPS] {
     let mut h = [0.0; TAPS];
     let mid = (TAPS - 1) as f64 / 2.0;
     let i0b = i0(BETA);

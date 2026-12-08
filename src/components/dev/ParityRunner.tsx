@@ -235,6 +235,24 @@ export function ParityRunner() {
         voc.inserts = [fx("saturate", { mode: 1, drive: 20, tone: 6000, output: -8, mix: 60 })];
         song.mix!.masterInserts = [fx("saturate", { mode: 2, drive: 6, output: -3 })];
       }
+      // ?amp=1: gitaarversterker (ampfx.rs en ampFx.ts): high gain met de 4x12 en lijnen op gain en treble op het eerste
+      // spoor, crunch met de 2x12 en half droog op het tweede (mono, wordt stereo), clean zonder kast op de master.
+      if (params.get("amp") === "1") {
+        const [gtr, voc] = song.tracks!;
+        const fx = (type: Parameters<typeof newEffect>[0], p: Record<string, number>) => {
+          const e = newEffect(type);
+          e.params = { ...e.params, ...p };
+          return e;
+        };
+        const lead = fx("amp", { model: 2, gain: 7, bass: 6, mid: 3.5, treble: 6, presence: 7, master: -10, cab: 3 });
+        gtr.inserts = [lead];
+        gtr.automation = {
+          [fxKey(lead.id, "gain")]: [{ at: 1, v: 2 }, { at: 3, v: 9 }],
+          [fxKey(lead.id, "treble")]: [{ at: 1, v: 8 }, { at: 3, v: 1 }],
+        };
+        voc.inserts = [fx("amp", { model: 1, gain: 5, mid: 7, cab: 2, master: -4, mix: 50 })];
+        song.mix!.masterInserts = [fx("amp", { model: 0, gain: 3, bass: 4, treble: 6.5, cab: 0, master: -2 })];
+      }
       // ?mb=1: multiband (mbfx.rs en mbFx.ts): drie banden met een lijn op wissel 1 en op de drempel van band 2 op het eerste
       // spoor, vier banden met solo, bypass en half droog op het tweede (mono, wordt stereo), vier banden op de master.
       if (params.get("mb") === "1") {
