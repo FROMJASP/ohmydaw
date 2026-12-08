@@ -47,7 +47,7 @@ Legenda kolommen: **Wie** = welke van de vijf het hebben (PT Pro Tools, L Logic,
 | **Versies van het project terugzetten** | Automatische versies met een lijst om terug te gaan (REAPER backup, Logic alternatives). | L R (PT en C via bestanden) | S | Projectmappen kennen versies in de crate; een lijst in het scherm zou kunnen ontbreken (nalopen). |
 | **Video-export** | Beeld plus de mix als één bestand. | PT L C R | M | Export is nu alleen geluid. |
 | **Notatie printen** | Een partituur als PDF met paginering. | L C (Dorico) | M | Notatie, tab, MusicXML en Guitar Pro zijn er; afdrukken niet. |
-| **Polyfone aftertouch, velocity-lagen in de sampler** | Meer samples per noot en per aanslag. | L C A | M | Gebouwd: aanslaglagen in 0.197.0, polyfone aftertouch in 0.251.0 (opnemen, piano roll, .mid, plug-ins, extern, sampler op filter of volume; docs/sampler.md). |
+| **Polyfone aftertouch, velocity-lagen in de sampler** | Meer samples per noot en per aanslag. | L C A | M | Gebouwd: aanslaglagen in 0.197.0, polyfone aftertouch in 0.252.0 (opnemen, piano roll, .mid, plug-ins, extern, sampler op filter of volume; docs/sampler.md). |
 
 ## Wat we hebben wat sommigen niet hebben
 

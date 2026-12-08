@@ -54,7 +54,7 @@ aan zijn lijn of greep (blijft een factor 1,6 van zijn buren), een band omhoog o
 Daaronder per band solo (S) en bypass, drempel, ratio, attack, release en gain (slepen of dubbelklik om te typen), onderin
 3|4 banden, uitgang en mix. Getallen en `NumField` delen de stijl van de EQ.
 
-**Gain reduction live** (app 0.251.0): de motor meldt per band hoeveel hij indrukt. `engine/src/fxmeter.rs` heeft acht vaste
+**Gain reduction live** (app 0.252.0): de motor meldt per band hoeveel hij indrukt. `engine/src/fxmeter.rs` heeft acht vaste
 vakken met atomics (geen slot, geen allocatie): het scherm zet met `engine_fx_meter(ids)` welke inserts het volgt (FNV-hash
 van de `Effect.id`, `id_hash`), de multiband schrijft na elk blok zijn `gr` (dB per band) in het vak van zijn id
 (`FxPlan.meter`, alleen bij live afspelen: een export of freeze rekent dezelfde insert offline en schrijft niets). Het

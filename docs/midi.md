@@ -115,7 +115,7 @@ een offset; de scanner neemt AU `aumu` mee. De plug-in is het eerste vak van de 
 
 Een MIDI-blok heeft controllerbanen (`MidiClip.cc`) en noten een release velocity (`Note.rel`). De motor krijgt ze per
 spoor als `ccs`: (seconde, soort, nummer, waarde), soort 0 CC, 1 pitch bend (0 tot 16383), 2 aftertouch, 3 program change,
-4 aftertouch per toets (nummer de toets; 0.251.0, shm VERSION 10, docs/sampler.md onder "Polyfone aftertouch").
+4 aftertouch per toets (nummer de toets; 0.252.0, shm VERSION 10, docs/sampler.md onder "Polyfone aftertouch").
 `shm.rs` is VERSION 6: naast aan, uit (nu met release velocity in de bits 22 tot 28) en alles uit is er `NoteEvent::Ctl`
 (bits 13 en 14 allebei aan, soort in de bits 29 tot 31, twee getallen van 7 bits; bend als laag en hoog deel).
 `InstPlan` legt controllers op het monster, vóór de noten van datzelfde monster, en geeft na "alles uit" (start, sprong,
@@ -135,7 +135,7 @@ Code in `engine/src/midiin.rs`; scherm in `EditWindow.tsx` (zoek `midiTargetKey`
 
 - **Invoer**: `midir` (MIT). `MidiInputs` opent elke ingang (elke 2 s kijkt de thread `ohmydaw-midi` of er
   een bij kwam). De callback van midir leest noten, sustain (CC 64), alles uit (CC 120/123) en (vanaf 0.122.0) elke
-  andere CC, pitch bend, aftertouch per kanaal en programmawissel (`MsgKind::Ctl`, live naar plug-ins; sinds 0.251.0 ook
+  andere CC, pitch bend, aftertouch per kanaal en programmawissel (`MsgKind::Ctl`, live naar plug-ins; sinds 0.252.0 ook
   aftertouch per toets, die ook naar de sampler gaat) en zet ze met
   een `Instant` in één ring; het slot daarvoor delen alleen de MIDI-threads. Een poort heeft een nummer zolang
   de motor draait. `engine_midi_inject` doet alsof een bericht van een ingang kwam (proeven).

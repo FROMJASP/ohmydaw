@@ -46,7 +46,7 @@ async function poll() {
       });
       backoff = 0;
     } catch {
-      // Geen motor, of een app van voor 0.251.0: even wachten.
+      // Geen motor, of een app van voor 0.252.0: even wachten.
       backoff = Math.min(2000, backoff + 250);
     } finally {
       busy = false;

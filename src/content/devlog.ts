@@ -14,7 +14,7 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
-    version: "0.251.0",
+    version: "0.252.0",
     title: "Polyphonic aftertouch",
     items: [
       "Press harder on a single key of your keyboard and that note alone changes: OhMyDAW now records aftertouch per key as the pressure line of that note.",
@@ -26,7 +26,7 @@ export const DEVLOG: DevlogEntry[] = [
   },
   {
     date: "2026-12-08",
-    version: "0.251.0",
+    version: "0.252.0",
     title: "See the Multiband compressor work",
     items: [
       "The Multiband window now shows how much each band is turning down while you play: a bar with the number under each band, and the band dipping in the graph.",

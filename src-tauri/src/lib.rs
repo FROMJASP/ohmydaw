@@ -743,7 +743,7 @@ fn engine_scope(audio: State<Audio>, targets: Vec<u32>, frames: u32) -> Result<t
     Ok(tauri::ipc::Response::new(out))
 }
 
-/// Meters van effecten (engine/src/fxmeter.rs, app 0.251.0): de multiband-compressor meldt per band zijn gain reduction.
+/// Meters van effecten (engine/src/fxmeter.rs, app 0.252.0): de multiband-compressor meldt per band zijn gain reduction.
 /// Zet de vakken op de insert-id's `ids` (hooguit acht, de rest uit) en geef per id een teller (u64, hoe vaak de motor
 /// schreef) en vier waarden (f32, dB indrukking per band).
 #[tauri::command(async)]

@@ -114,7 +114,7 @@ van Logic Sampler (EXS24) en Kontakt.
   uitgeschreven), `scripts/verify-sampler.ts`, `verify:parity` variant `sampler` met spoor sm5 (-101,8 dB; zonder de
   twee in de losse rekensom -14,8 dB), `.qa-out/site/samplerrr.mjs`.
 
-### Polyfone aftertouch (app 0.251.0)
+### Polyfone aftertouch (app 0.252.0)
 
 Druk per toets (aftertouch per toets, 0xA0) is de druklijn van een noot: `Note.expr.press`, dezelfde lijn als de druk van
 MPE (Note expression > Pressure in de piano roll, recht tussen de punten). Zo komt hij erin:

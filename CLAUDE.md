@@ -1201,7 +1201,7 @@ nooit een tweede.
   `mbParamSpecs` is `EFFECTS.multiband`) en regel voor regel `engine/src/fx/mbfx.rs` (`Voice::Mb`, `PARAM_LIST` op dezelfde
   volgorde). Som van de banden vlak (allpasses op de lagere banden). Venster `MultibandEditor.tsx` (grafiek met wissels slepen,
   `NumField` uit EqEditor). Een wijziging in de rekensom: in beide bestanden, `verify-multiband.ts` en `verify:parity` (variant
-  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. **Gain reduction live** (app 0.251.0): `engine/src/fxmeter.rs` (acht vakken atomics, hash van de insert-id, alleen live), commando `engine_fx_meter`, `watchFxMeter` in `src/lib/fxMeter.ts`, balkje `.mbgr` en vlak in de grafiek; een ander effect met een meter: `FxPlan.meter` en `fxmeter::feed`. Test `tests/e2e/mbmeter.mjs`.
+  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. **Gain reduction live** (app 0.252.0): `engine/src/fxmeter.rs` (acht vakken atomics, hash van de insert-id, alleen live), commando `engine_fx_meter`, `watchFxMeter` in `src/lib/fxMeter.ts`, balkje `.mbgr` en vlak in de grafiek; een ander effect met een meter: `FxPlan.meter` en `fxmeter::feed`. Test `tests/e2e/mbmeter.mjs`.
 - **Gitaarversterker** (8-12-2026, alles in `docs/amp.md`; gaten.md "Meer eigen effecten"): effectsoort `amp` (`model` Clean/
   Crunch/High Gain, `gain`, `bass`, `mid`, `treble`, `presence` als knoppen 0 tot 10 met 5 vlak, `master` dB, `cab` Off/1x12
   Open/2x12/4x12 Closed, `mix`), in de inserts, de browser en REGION FX. 4x oversampling met de Kaiser-FIR van de saturatie
@@ -1316,7 +1316,7 @@ nooit een tweede.
   parity `sampler` (spoor sm4), `.qa-out/site/samplerzones.mjs`. Overvloeien en round robin (app 0.200.0): `velFade` (0 tot 64,
   helling gecentreerd op de halve grens, buitenkant hard) en `roundRobin` (zones met gelijk bereik wisselen per aanslag op
   die toets, `round_robin_counts`; live `Live.rr_count`), knoppen RR en X-fade; parity spoor sm5, `.qa-out/site/samplerrr.mjs`.
-  **Polyfone aftertouch** (app 0.251.0, in docs/sampler.md): druk per toets is `Note.expr.press` (de druklijn van MPE).
+  **Polyfone aftertouch** (app 0.252.0, in docs/sampler.md): druk per toets is `Note.expr.press` (de druklijn van MPE).
   Controller soort 4 `CTL_POLY` (nummer de toets, shm VERSION 10, `rank` zet hem na de aanslag): opnemen (`parse` 0xA0,
   `polyExpr` vooraan in `mpeExpr`), .mid heen en terug (`pressSteps`), afspelen zonder MPE als alleen druk (`usesMpe` kijkt
   alleen naar bend en timbre; `usesPress`/`polyOut` in mpe.ts): CLAP en AU 0xA0, VST3 `kPolyPressureEvent`, extern 0xA0.
