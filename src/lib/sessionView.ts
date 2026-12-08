@@ -84,7 +84,9 @@ export function nextQuant(pos: number, playing: boolean, q = 1): number {
 }
 export const quantOf = (s: Session | undefined, c?: SessionClip): number => c?.quant ?? s?.quant ?? 1;
 
-export const emptySession = (): Session => ({ scenes: [{ id: "s1", name: "1" }], slots: {} });
+/** Een nieuwe sessie: zoals Ableton acht lege scènes (ids s1 tot s8, vast, want zonder opgeslagen sessie tekent elke
+ * render een verse). Een project dat al een sessie heeft houdt de zijne. */
+export const emptySession = (scenes = 8): Session => ({ scenes: Array.from({ length: scenes }, (_, i) => ({ id: `s${i + 1}`, name: String(i + 1) })), slots: {} });
 
 /** Een region of MIDI-blok als clip: in hele maten (minstens één). */
 export function clipFromRegion(id: string, name: string, r: Region, rt: RegionTime): SessionClip {

@@ -13,6 +13,19 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-08",
+    version: "0.246.0",
+    title: "Session View closer to what you know",
+    items: [
+      "A new session starts with eight empty scenes, ready to fill.",
+      "Every empty slot shows its stop button, all the way down the columns.",
+      "Double-click an empty slot on an instrument track to make an empty one-bar MIDI clip.",
+      "Tighter rows and columns, selected slots and scenes light up, and scenes without a name just show their number.",
+      "With nothing selected, the arrow keys start in the first slot.",
+    ],
+    media: [{ src: "/devlog/session-grid.jpg", alt: "The Session view with clips in colored columns and empty slots with stop buttons down to the mixer" }],
+  },
+  {
     date: "2026-12-07",
     version: "0.244.0",
     title: "Multiband compressor",

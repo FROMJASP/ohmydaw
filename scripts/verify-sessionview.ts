@@ -27,7 +27,8 @@ check("volgende maat stil", [nextBar(2.3, false), nextBar(3, false)], [2, 3]);
 check("clip audio", clipFromRegion("c", "x", R("r", 5, 3), rt).bars, 2);
 check("clip midi", clipFromMidi("m", "y", { id: "k", start: 3, bars: 0.75, notes: [] }).bars, 1);
 // Vakken: eerst vrij, dan een nieuwe scène.
-const s = emptySession();
+check("nieuwe sessie: acht scènes", emptySession().scenes.map((x) => x.id).join(), "s1,s2,s3,s4,s5,s6,s7,s8");
+const s = emptySession(1);
 check("vrij vak", firstFree(s, "a", () => ({ id: "s2", name: "2" })), "s1");
 s.slots.a = { s1: clipFromRegion("c1", "Loop", R("r", 0, 3, 1), rt) };
 check("nieuwe scène", [firstFree(s, "a", () => ({ id: "s2", name: "2" })), s.scenes.length], ["s2", 2]);

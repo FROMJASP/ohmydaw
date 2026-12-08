@@ -27,6 +27,8 @@ export interface SessionCol {
   name: string;
   color: string;
   armed: boolean;
+  /** Het spoor heeft een instrument: dubbelklik op een leeg vak maakt een lege MIDI-clip (zoals Ableton). */
+  midi?: boolean;
 }
 export type SessionPick = { track: string; scene: string } | { scene: string; track?: undefined } | null;
 
@@ -177,7 +179,13 @@ export function SessionView({
     e.preventDefault();
     e.stopPropagation();
     const si = Math.max(0, scenes.findIndex((x) => x.id === pick?.scene));
-    const ti = pick?.track ? cols.findIndex((c) => c.id === pick.track) : cols.length;
+    // Nog niets gekozen: het eerste vak (zoals Ableton), daarna vanaf wat gekozen is.
+    if (!pick) {
+      const sc = scenes[0]?.id;
+      if (sc) setPick(cols.length ? { track: cols[0].id, scene: sc } : { scene: sc });
+      return;
+    }
+    const ti = pick.track ? cols.findIndex((c) => c.id === pick.track) : cols.length;
     const nsi = Math.max(0, Math.min(scenes.length - 1, si + d[1]));
     const nti = Math.max(0, Math.min(cols.length, ti + d[0]));
     const sc = scenes[nsi]?.id;
@@ -201,6 +209,14 @@ export function SessionView({
       { kind: "sep" },
       { label: SV.remove, danger: true, onClick: () => edit((ss) => void delete ss.slots[t][sc], "Delete clip") },
     ] as MenuItem[]);
+  };
+  // Zoals Ableton: dubbelklik op een leeg vak van een spoor met een instrument maakt een lege MIDI-clip van een maat.
+  const newMidiClip = (c: SessionCol, sc: string) => {
+    edit((ss) => {
+      if (ss.slots[c.id]?.[sc] || !ss.scenes.some((x) => x.id === sc)) return;
+      ss.slots[c.id] = { ...(ss.slots[c.id] ?? {}), [sc]: { id: uid(), name: c.name, kind: "midi", bars: 1, clip: { id: uid(), start: 0, bars: 1, notes: [] } } };
+    }, "New clip");
+    setPick({ track: c.id, scene: sc });
   };
   const editClipAt = (t: string, sc: string, fn: (c: SessionClip) => void, label: string) =>
     edit((ss) => {
@@ -338,6 +354,7 @@ export function SessionView({
                       onDragLeave={() => over === key && setOver(null)}
                       onDrop={(e) => drop(e, c.id, sc.id)}
                       onClick={() => setPick({ track: c.id, scene: sc.id })}
+                      onDoubleClick={() => !clip && c.midi && newMidiClip(c, sc.id)}
                       onContextMenu={(e) => slotMenu(e, c.id, sc.id)}
                     >
                       {clip ? (
@@ -372,7 +389,7 @@ export function SessionView({
                         </button>
                       ) : (
                         <button className="svslotstop" aria-label={SV.stopHint} title={SV.stopHint} onClick={(e) => { e.stopPropagation(); onLaunch(c.id, null); }}>
-                          <svg viewBox="0 0 10 10" width="7" height="7" aria-hidden><rect x="2" y="2" width="6" height="6" fill="currentColor" /></svg>
+                          <svg viewBox="0 0 6 6" width="6" height="6" aria-hidden><rect width="6" height="6" fill="currentColor" /></svg>
                         </button>
                       )}
                     </div>
@@ -408,7 +425,8 @@ export function SessionView({
                       }}
                     />
                   ) : (
-                    <span className="svname">{sc.name}</span>
+                    // Een scène zonder eigen naam toont alleen zijn nummer (zoals Ableton).
+                    <span className="svname">{sc.name === String(si + 1) ? "" : sc.name}</span>
                   )}
                   <span className="svnum num">{si + 1}</span>
                 </div>
@@ -426,15 +444,16 @@ export function SessionView({
             {cols.map((c) => (
               <div key={c.id} className="svstopcell">
                 <button className="svstop" data-stop={c.id} title={SV.stopHint} aria-label={SV.stopHint} onClick={() => onLaunch(c.id, null)}>
-                  <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden><rect x="1.5" y="1.5" width="7" height="7" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 6 6" width="6" height="6" aria-hidden><rect width="6" height="6" fill="currentColor" /></svg>
                 </button>
                 <span className="svpie" data-stop={c.id} aria-hidden />
               </div>
             ))}
-            <button className="svstopall" title={SV.stopAll} onClick={onStopAll}>
-              <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden><rect x="1.5" y="1.5" width="7" height="7" fill="currentColor" /></svg>
-              {SV.stopAll}
-            </button>
+            <div className="svstopcell main">
+              <button className="svstopall" title={SV.stopAll} aria-label={SV.stopAll} onClick={onStopAll}>
+                <svg viewBox="0 0 14 10" width="13" height="9" aria-hidden><rect x="0.5" y="1.5" width="7" height="7" fill="currentColor" /><path d="M9.5 2h4M9.5 5h4M9.5 8h4" stroke="currentColor" strokeWidth="1.2" /></svg>
+              </button>
+            </div>
           </div>
 
           {/* De mixer in dezelfde kolommen (zoals de mixer van de Session View). */}

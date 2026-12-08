@@ -10525,7 +10525,7 @@ tb("grid") && (
           {notesPanel}
           <SessionView
             s={s}
-            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed }))}
+            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed, midi: !!instrumentOf(t, data) }))}
             strips={stripsNow()}
             session={data.session ?? emptySession()}
             launches={launches}

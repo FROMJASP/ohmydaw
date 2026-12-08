@@ -1,6 +1,6 @@
 # Session View
 
-Stand: 6-12-2026 (app 0.235.0). Eerste versie 4-12-2026 (app 0.149.0) als zwevend venster. Jasper, 6-12-2026: "Session
+Stand: 8-12-2026 (ronde 3, zie onderaan). Daarvoor 6-12-2026 (app 0.235.0). Eerste versie 4-12-2026 (app 0.149.0) als zwevend venster. Jasper, 6-12-2026: "Session
 scherm lijkt en werkt echt totaal niet zoals in ableton kan je daar onderzoek naar doen? Moet session niet precies naast
 editmix staan samen in 1 ding?"
 
@@ -34,6 +34,25 @@ persbeelden van Live 12 (`.qa-out/designs/daw-ref/ableton/other-dark-session.png
 | Clips slepen tussen vakken (Cmd/Ctrl of Alt kopieert) | niet | slepen verplaatst, met Alt of Cmd/Ctrl een kopie; een take uit Clips of de browser in een vak slepen maakt een clip |
 | Clips naar het Arrangement slepen | niet | "Copy to arrangement at cursor" (menu en paneel) |
 | Pijltjes kiezen een vak, Enter start | niet | pijltjes kiezen vak of scène, Enter (toStart) start wat gekozen is, Mod+D, Delete |
+
+## Ronde 3 (8-12-2026): wat een Ableton-gebruiker meteen merkt
+
+Naast het persbeeld van Live 12 gelegd (voor en na in donker en licht: `.qa-out/session-ab/`, privé). Gemeten op dat beeld
+(2x): een vak is ~18 px hoog en ~95 px breed, de stopvierkantjes ~7 px, Main rechts tegen de rand.
+
+| Ableton Live 12 | Wij tot 0.245.0 | Nu |
+|---|---|---|
+| Een nieuwe Live Set heeft **8 scènes** | één scène | `emptySession()` geeft 8 scènes (`s1` tot `s8`, vaste ids omdat een project zonder opgeslagen sessie elke render een verse krijgt). Een project met een sessie houdt de zijne |
+| Elk leeg vak, ook onder de laatste scène, toont het **stopvierkantje** | de doorlopende rijen waren lege grijze vakken | het vierkantje staat als achtergrondlaag in de rij `.svadd`, op exact de plek van het echte (6 px, x 7, midden van de rij) |
+| Dubbelklik op een leeg vak van een **MIDI-spoor** maakt een lege clip | niets | spoor met een instrument (`SessionCol.midi` = `instrumentOf`): lege MIDI-clip van 1 maat met de naam van het spoor, gekozen (Clip-paneel onderin). Op een audiospoor niets, zoals Live |
+| Scène zonder naam: alleen het nummer rechts | "1 ... 1" | naam die gelijk is aan het nummer wordt niet getoond |
+| Dichte rijen, smalle kolommen | 22 x 112 px | 20 x 100 px (`--svh`, `--svw`), Main 120 px |
+| Gekozen leeg vak en gekozen scène lichten op | rand | vlak in `--sel` gemengd met het vak (scène met eigen kleur houdt de rand) |
+| Clip Stop: kaal vierkantje onder de kolom; Stop All Clips als icoon in Main | knop met rand, "Stop all clips" als tekst | kale vierkantjes als in de vakken, Stop all als icoon (titel en aria-label houden de tekst) |
+| Pijltjes zonder keuze beginnen in het eerste vak | begon in Main | eerste vak van het eerste spoor |
+
+Slepen tussen vakken, Enter, Mod+D en Delete werkten al (test `.qa-out/site/sessionview.mjs` dekt nu ook dubbelklik,
+Delete en pijltjes).
 
 ## Hoe: één rekensom, dus motor en export gelijk
 

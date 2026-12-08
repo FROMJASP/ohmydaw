@@ -69,10 +69,11 @@ ok("Session is de weergave", (await p.locator(".sessview").count()) === 1 && (aw
 ok("clip in het eerste vak", (await p.locator(".svslot.full").count()) === 1);
 ok("Main-kolom met scène", (await p.locator(".svscene[data-scene]").count()) >= 1 && (await p.locator(".svtitle.main").count()) === 1);
 ok("mixer onder de kolommen", (await p.locator(".svmix .svstrip .mfader").count()) >= 2);
+ok("nieuw: acht scènes zoals Ableton", (await p.locator(".svscene[data-scene]").count()) === 8);
 // + onder de scènes voegt er een toe; een leeg vak heeft een stopknop, een scherp spoor een opnameknop.
 await p.locator(".svscene.add").click({ force: true });
 await p.waitForTimeout(300);
-ok("scène erbij", (await p.locator(".svscene[data-scene]").count()) === 2);
+ok("scène erbij", (await p.locator(".svscene[data-scene]").count()) === 9);
 ok("leeg vak met stopknop", (await p.locator(".svslot.empty .svslotstop").count()) >= 1);
 await p.locator(".svmix .svstrip").first().locator("button.rec, .rec").first().click().catch(() => {});
 await p.waitForTimeout(300);
@@ -142,7 +143,7 @@ await p.waitForTimeout(500);
 await p.locator(".svslot.full .svname").first().click();
 await p.keyboard.press(`${mod}+d`);
 await p.waitForTimeout(500);
-ok("Mod+D dupliceert de clip naar het vak eronder", (await p.locator(".svslot.full").count()) === 2 && (await p.locator(".svscene[data-scene]").count()) === 2);
+ok("Mod+D dupliceert de clip naar het vak eronder", (await p.locator(".svslot.full").count()) === 2 && (await p.locator(".svscene[data-scene]").count()) === 9);
 await p.locator(".svscene.add").click({ force: true });
 await p.waitForTimeout(300);
 // Follow action op de eerste: Next na 1 maat; de motor speelt dan na 1 maat de tweede clip.
@@ -166,6 +167,20 @@ await p.evaluate(() => { window.__calls.length = 0; window.__specs.length = 0; }
 await p.locator(".svscene[data-scene] .svlaunch").first().click();
 await p.waitForTimeout(900);
 ok("scène starten speelt", (await p.evaluate(() => window.__calls)).some(([c]) => c === "engine_play_range"));
+// Dubbelklik op een leeg vak van een spoor met een instrument: een lege MIDI-clip van een maat (zoals Ableton); Delete haalt hem weg.
+const fullBefore = await p.locator(".svslot.full").count();
+const firstCol = (await p.locator(".svslot.full").first().getAttribute("data-slot")).split(":")[0];
+const emptyVak = p.locator(`.svslot.empty[data-slot^="${firstCol}:"]`).last();
+const emptyKey = await emptyVak.getAttribute("data-slot");
+await emptyVak.dblclick({ position: { x: 60, y: 8 } });
+await p.waitForTimeout(400);
+ok("dubbelklik maakt een MIDI-clip", (await p.locator(".svslot.full").count()) === fullBefore + 1 && (await cls(emptyKey)).includes("full") && (await cls(emptyKey)).includes("picked"));
+await p.keyboard.press("Delete");
+await p.waitForTimeout(400);
+ok("Delete haalt hem weg", (await p.locator(".svslot.full").count()) === fullBefore);
+await p.keyboard.press("ArrowUp");
+await p.waitForTimeout(200);
+ok("pijltje kiest het vak erboven", (await p.locator(".svslot.picked").count()) === 1 && (await p.locator(".svslot.picked").getAttribute("data-slot")) !== emptyKey);
 if (process.env.DEVLOG || process.env.SHOT) {
   await p.waitForTimeout(400);
   await p.locator(".sessview").screenshot({ path: process.env.SHOT ?? "public/devlog/session.jpg", quality: 85 });

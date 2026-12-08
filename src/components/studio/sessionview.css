@@ -1,6 +1,6 @@
 /* Session View (SessionView.tsx), zoals Ableton: kolommen per spoor, scènes als rijen, Main rechts (sticky), stopknoppen
    met voortgang, de mixer in dezelfde kolommen en onderin de gekozen clip. Alleen tokens (docs/themes.md). */
-.studio .sessview { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg12); outline: none; --svw: 112px; --svmain: 132px; --svh: 22px; }
+.studio .sessview { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--bg12); outline: none; --svw: 100px; --svmain: 120px; --svh: 20px; }
 .studio .sessview .svbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--ln5); background: var(--bg11); flex: none; }
 .studio .sessview .svbar .b { display: inline-flex; align-items: center; gap: 5px; }
 .studio .sessview .svbar .svrec.on { color: var(--rec-text, var(--red)); background: color-mix(in srgb, var(--red) 22%, var(--bg14)); }
@@ -25,6 +25,8 @@
 .studio .sessview .svslot.full { background: var(--cc); color: var(--cci); }
 .studio .sessview .svslot.blank { background: transparent; cursor: default; }
 .studio .sessview .svslot.picked { box-shadow: inset 0 0 0 1px var(--ink); }
+/* Zoals Ableton: een gekozen leeg vak en een gekozen scène lichten op in de selectiekleur. */
+.studio .sessview .svslot.empty.picked { background: color-mix(in srgb, var(--sel, var(--hl)) 30%, var(--bg16)); box-shadow: none; }
 .studio .sessview .svslot.over { box-shadow: inset 0 0 0 2px var(--hl); }
 .studio .sessview .svslot .svname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .studio .sessview .svlaunch, .studio .sessview .svslotstop, .studio .sessview .svslotrec { all: unset; flex: none; width: 20px; height: 100%; display: grid; place-items: center; cursor: var(--cur-pointer); }
@@ -47,12 +49,17 @@
 .studio .sessview .svscene .svlaunch:hover, .studio .sessview .svscene.on .svlaunch { color: var(--green); }
 .studio .sessview .svscene .svname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .studio .sessview .svscene .svnum { color: var(--ink3); font-size: 10px; }
-.studio .sessview .svscene.picked { box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.studio .sessview .svscene.picked { background: color-mix(in srgb, var(--sel, var(--hl)) 30%, var(--bg17)); color: var(--ink); }
+.studio .sessview .svscene[style].picked { background: var(--cc); box-shadow: inset 0 0 0 1px var(--ink); color: var(--cci); }
 .studio .sessview .svscene.add { justify-content: center; align-items: flex-start; line-height: var(--svh); color: transparent; }
 .studio .sessview .svadd:hover .svscene.add, .studio .sessview .svscene.add:focus-visible { color: var(--ink3); }
 /* Zoals Ableton: de kolommen lopen tot onderaan door met lege vakken, ook onder Main. */
 .studio .sessview .svadd { flex: 1; min-height: calc(var(--svh) + 1px); }
 .studio .sessview .svadd > .svslot.blank, .studio .sessview .svadd > .svscene.add { height: auto; margin-bottom: 0; background: repeating-linear-gradient(to bottom, var(--bg16) 0 var(--svh), transparent var(--svh) calc(var(--svh) + 1px)); }
+/* Elk doorlopend vak toont ook het stopvierkantje, op dezelfde plek als in een echt leeg vak (6 px, midden van de 20 px). */
+.studio .sessview .svadd > .svslot.blank { background:
+  linear-gradient(to bottom, var(--ink3) 0 6px, transparent 6px) 7px calc((var(--svh) - 6px) / 2) / 6px calc(var(--svh) + 1px) repeat-y,
+  repeating-linear-gradient(to bottom, var(--bg16) 0 var(--svh), transparent var(--svh) calc(var(--svh) + 1px)); }
 .studio .sessview .svadd > .svscene.add { background: repeating-linear-gradient(to bottom, var(--bg17) 0 var(--svh), transparent var(--svh) calc(var(--svh) + 1px)); }
 .studio .sessview .svrename { all: unset; flex: 1; min-width: 0; background: var(--bg6); color: var(--ink); padding: 0 3px; }
 .studio .sessview .svscenes .svrow > :last-child { background-clip: padding-box; }
@@ -60,11 +67,12 @@
 /* Stoprij met voortgang; rechts Stop all clips. */
 .studio .sessview .svfoot { position: sticky; bottom: 0; z-index: 3; }
 .studio .sessview .svstops { background: var(--bg12); border-top: 1px solid var(--ln5); padding: 3px 0; }
-.studio .sessview .svstopcell { display: flex; align-items: center; gap: 6px; padding-left: 4px; }
-.studio .sessview .svstop, .studio .sessview .svstopall { all: unset; box-sizing: border-box; height: 18px; min-width: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 3px; background: var(--bg15); box-shadow: inset 0 0 0 1px var(--edge, var(--ln10)); color: var(--ink3); font-size: 11px; cursor: var(--cur-pointer); }
+.studio .sessview .svstopcell { display: flex; align-items: center; gap: 4px; }
+.studio .sessview .svstopcell.main { justify-content: flex-end; padding-right: 4px; }
+.studio .sessview .svstop, .studio .sessview .svstopall { all: unset; box-sizing: border-box; height: 18px; width: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink3); cursor: var(--cur-pointer); }
+.studio .sessview .svstopall { width: 26px; border-radius: 3px; }
 .studio .sessview .svstop:hover, .studio .sessview .svstopall:hover { color: var(--ink); }
 .studio .sessview .svstop.queued { animation: sv-blink 0.5s steps(2) infinite; color: var(--ink); }
-.studio .sessview .svstopall { padding: 0 8px; margin-right: 4px; }
 .studio .sessview .svpie { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--ln27); opacity: 0; }
 .studio .sessview .svpie.playing { opacity: 1; background: conic-gradient(var(--green) calc(var(--p, 0) * 360deg), transparent 0); }
 

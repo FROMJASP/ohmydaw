@@ -1248,7 +1248,9 @@ nooit een tweede.
   maakt er tijdlijn van (legato-fase, repeat) en `withSession` in `nativeSpec` geeft die aan de motor. Starten op
   `nextQuant` (spelend de volgende stap, stil de stap van de cursor). Opnemen in een vak: `recordIntoSlot` (gewone opname
   met `free` bereik, `slotRec` zet het nieuwe stuk daarna in het vak). ● Rec legt bij Stop vast (één undo "Session
-  record"). Alleen met de motor. Testen: `verify-sessionview.ts`, parity `session` (follow, legato, repeat),
+  record"). Alleen met de motor. Ronde 3 (8-12-2026, docs/sessionview.md): nieuw 8 scènes (`emptySession(n = 8)`, vaste
+  ids), stopvierkantjes ook in de doorlopende rijen (achtergrond van `.svadd`), dubbelklik op een leeg vak van een spoor met
+  instrument maakt een lege MIDI-clip (`SessionCol.midi`), vakken 20 x 100 px. Testen: `verify-sessionview.ts`, parity `session` (follow, legato, repeat),
   `.qa-out/site/sessionview.mjs`, `tests/e2e/sessionbar.mjs`, `themesweep.mjs`; beeld `.qa-out/site/sessiondemo.mjs`
   (`THEME="Session Light"`), bord ba `?set=session-6`.
 - **Scripts** (4-12-2026, app 0.150.0, alles in `docs/scripting.md`; zoals ReaScript, in JavaScript): sectie Scripts in het
