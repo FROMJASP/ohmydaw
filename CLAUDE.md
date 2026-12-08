@@ -1106,7 +1106,7 @@ nooit een tweede.
   (`engine/src/pitchedit.rs` `pitch_track`, op ~16 kHz, stap 8 ms; commando `engine_take_pitch`), `PitchEditor.tsx`
   toont noten (`src/lib/pitchEdit.ts` `notesOf`, `ratiosFor`; `verify-pitchedit.ts`), slepen, Snap, Straighten; Apply is
   `EditOp::PitchCurve` via `editRegionAudio` (nieuwe take zoals PROCESS, één undo). Test: `.qa-out/site/pitchedit.mjs`.
-- **Spectraal bewerken** (8-12-2026, app 0.248.0, alles in `docs/spectral.md`; gaten.md, zoals SpectraLayers en RX):
+- **Spectraal bewerken** (8-12-2026, app 0.249.0, alles in `docs/spectral.md`; gaten.md, zoals SpectraLayers en RX):
   regionmenu > Edit spectrum… (`openSpectrum` in EditWindow, alleen de app), venster `SpectralEditor.tsx` (`spectral.css`,
   teksten `src/i18n/spectral.ts`; tekenen buiten React, kleurschaal uit `SPEC_TOKENS` via `themeColor`). Motor
   `engine/src/spectral.rs`: spectrogram (STFT Hann 2048/512, 256 log-rijen, u8 dB) per take bewaard als `<wav>.spec` of in

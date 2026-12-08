@@ -1,6 +1,6 @@
 # Spectraal bewerken
 
-Stand: 8-12-2026 (app 0.245.0 of de eerste vrije versie daarna). Uit `docs/gaten.md` ("Spectraal bewerken", maat L):
+Stand: 8-12-2026 (app 0.249.0). Uit `docs/gaten.md` ("Spectraal bewerken", maat L):
 een klik, hoest of piep wegpoetsen in een spectrogram, zoals SpectraLayers (Cubase) en RX, in het klein en ingebouwd.
 ARA met RX werkte al; dit is voor wie geen RX heeft.
 

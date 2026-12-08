@@ -14,7 +14,7 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
-    version: "0.248.0",
+    version: "0.249.0",
     title: "Edit the spectrum",
     items: [
       "Right-click a region and choose Edit spectrum… to see it as a spectrogram: time from left to right, low notes at the bottom, loud parts bright.",
