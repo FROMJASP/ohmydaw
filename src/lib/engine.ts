@@ -309,6 +309,8 @@ export const engine = {
   hwPing: (out: number, input: number) => call<void>("engine_hw_ping", { out, input }),
   hwPingResult: () => call<{ frames: number; level: number; sampleRate: number } | null>("engine_hw_ping_result"),
   scope: (targets: number[], frames: number) => call<ArrayBuffer>("engine_scope", { targets, frames }),
+  /** Meters van effecten (fxmeter.rs, app 0.251.0): per insert-id een teller (u64) en vier f32 (gain reduction per band). */
+  fxMeter: (ids: string[]) => call<ArrayBuffer>("engine_fx_meter", { ids }),
   /** Luidheid: de master en de gegeven sporen (index in het arrangement), vanaf 0.57.0. */
   loudness: (tracks: number[], reset: boolean) => call<LoudnessReading[]>("engine_loudness", { tracks, reset }),
   /** Een stuk van wat er meeliep als opname in de map van de app; daarna als elke opname naar een take. */

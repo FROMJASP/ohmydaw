@@ -15,6 +15,16 @@ export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
     version: "0.251.0",
+    title: "See the Multiband compressor work",
+    items: [
+      "The Multiband window now shows how much each band is turning down while you play: a bar with the number under each band, and the band dipping in the graph.",
+      "So you can see right away whether the low end is really being held back, or whether a band is not doing anything yet.",
+    ],
+    media: [{ src: "/devlog/multiband-gr.jpg", alt: "The Multiband window with gain reduction bars of -6.0 dB on band 1 and -2.3 dB on band 2" }],
+  },
+  {
+    date: "2026-12-08",
+    version: "0.251.0",
     title: "A calmer Customize window",
     items: [
       "Every part of Customize is now one column: a few groups with a heading, the name of a setting on the left and its choices as small buttons on the right.",

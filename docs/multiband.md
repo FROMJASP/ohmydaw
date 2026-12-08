@@ -54,14 +54,25 @@ aan zijn lijn of greep (blijft een factor 1,6 van zijn buren), een band omhoog o
 Daaronder per band solo (S) en bypass, drempel, ratio, attack, release en gain (slepen of dubbelklik om te typen), onderin
 3|4 banden, uitgang en mix. Getallen en `NumField` delen de stijl van de EQ.
 
-Nog niet: de gain reduction per band live uit de motor. De motor rekent `gr` per band al uit (ook de browser), maar er is
-nog geen aftakking die waarden van een effect naar het scherm brengt; de scope geeft alleen het geluid na fader en pan.
+**Gain reduction live** (app 0.251.0): de motor meldt per band hoeveel hij indrukt. `engine/src/fxmeter.rs` heeft acht vaste
+vakken met atomics (geen slot, geen allocatie): het scherm zet met `engine_fx_meter(ids)` welke inserts het volgt (FNV-hash
+van de `Effect.id`, `id_hash`), de multiband schrijft na elk blok zijn `gr` (dB per band) in het vak van zijn id
+(`FxPlan.meter`, alleen bij live afspelen: een export of freeze rekent dezelfde insert offline en schrijft niets). Het
+antwoord is per id een teller (u64, hoe vaak er geschreven werd) en vier f32. Scherm: `src/lib/fxMeter.ts` (`watchFxMeter`,
+één lus voor alle kijkers, ~30 per seconde, zoals `watchScope`; `meterFall`: meteen omhoog, 0,8 dB per meting terug als er
+niets of minder kwam). Het venster tekent in zijn eigen beeldlus (buiten React) per band een vlak van zijn gain omlaag in
+de grafiek en een balkje met het getal onder de bandnaam (`.mbgr`, `--g`, tot 24 dB). Een nieuw effect met een meter:
+`FxPlan.meter` zetten voor die soort en na het blok `fxmeter::feed`. Nog niet: de meter in de browser (de worklet rekent
+`gr` ook, maar geeft hem niet door).
 
 ## Presets
 
 Drie ingebouwd (`BUILT` in presets.ts): Gentle glue, Vocal de-mud, Mastering 4-band.
 
 ## Testen
+
+- Meter: `cargo test -p ohmydaw-engine fxmeter` (vakken) en `multiband_meldt_zijn_indrukking_alleen_live` (live 10,5 dB op
+  band 1, offline niets), `tests/e2e/mbmeter.mjs` (nagebootste motor: getallen, balkje, terugzakken, afmelden).
 
 - `verify:theory` draait `scripts/verify-multiband.ts`: coëfficiënten op een kwart van de samplerate met de hand
   ((2 - wortel 2)/2, 3 - 2 wortel 2), -6,0206 dB op de wissel, de som vlak (energie van een impuls 1 bij drie en vier banden,

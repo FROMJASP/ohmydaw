@@ -743,6 +743,27 @@ fn engine_scope(audio: State<Audio>, targets: Vec<u32>, frames: u32) -> Result<t
     Ok(tauri::ipc::Response::new(out))
 }
 
+/// Meters van effecten (engine/src/fxmeter.rs, app 0.251.0): de multiband-compressor meldt per band zijn gain reduction.
+/// Zet de vakken op de insert-id's `ids` (hooguit acht, de rest uit) en geef per id een teller (u64, hoe vaak de motor
+/// schreef) en vier waarden (f32, dB indrukking per band).
+#[tauri::command(async)]
+fn engine_fx_meter(ids: Vec<String>) -> Result<tauri::ipc::Response, String> {
+    use ohmydaw_engine::fxmeter;
+    let n = ids.len().min(fxmeter::SLOTS);
+    for k in 0..fxmeter::SLOTS {
+        fxmeter::set(k, ids.get(k).filter(|_| k < n).map_or(fxmeter::OFF, |id| fxmeter::id_hash(id)));
+    }
+    let mut out = Vec::with_capacity(n * (8 + fxmeter::VALUES * 4));
+    for k in 0..n {
+        let (g, v) = fxmeter::read(k);
+        out.extend_from_slice(&g.to_le_bytes());
+        for x in v {
+            out.extend_from_slice(&x.to_le_bytes());
+        }
+    }
+    Ok(tauri::ipc::Response::new(out))
+}
+
 #[tauri::command(async)]
 fn engine_capture_peaks(audio: State<Audio>, since: u64) -> Result<ohmydaw_engine::capture::CapturePeaks, String> {
     with(&audio, |e| Ok(e.capture_peaks(since)))
@@ -1031,6 +1052,7 @@ pub fn run() {
             engine_hw_ping,
             engine_hw_ping_result,
             engine_scope,
+            engine_fx_meter,
             engine_play,
             engine_stop,
             engine_seek,
