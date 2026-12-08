@@ -128,7 +128,7 @@ articulatie.
 | 4 | Timing | hoofdstuk 4 |
 | 5 | Opnemen | hoofdstuk 5: capture, takebanen, stapinvoer, toetsenbord |
 | 6 | MIDI-effecten | hoofdstuk 6 |
-| 7 | MPE | per noot bend, druk en timbre; shm VERSION 7 |
+| 7 | MPE | per noot bend, druk en timbre; shm VERSION 7; druk alleen gaat sinds 0.251.0 als aftertouch per toets (docs/sampler.md) |
 
 Elke stap: de bediening uit de sneltoetsen-templates (Logic, Cubase, Ableton, FL, Pro Tools, REAPER) zodat
 iemand die overstapt de toetsen kent; alles bewaard in het project; headless test in `.qa-out/site/`.

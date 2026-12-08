@@ -37,7 +37,7 @@ import { isAux, liveSends, routedInserts, sendKey } from "@/lib/sends";
 import { cueSends, trackCue } from "@/lib/cue";
 import { engineInstrument, instrumentOf, notesInSeconds, playsKit, type Instrument } from "@/lib/midi";
 import { hasMidiFx, playedClips } from "@/lib/midiFx";
-import { mpeOut, usesMpe } from "@/lib/mpe";
+import { mpeOut, polyOut, usesMpe, usesPress } from "@/lib/mpe";
 import { drumNotes } from "@/lib/drums";
 import { ccInSeconds, sustainNotes } from "@/lib/midiCc";
 import { articulate, hasArts } from "@/lib/articulation";
@@ -463,6 +463,12 @@ export function buildSpec({ song: raw, takes, audible, skip = new Set(), stems, 
     // MPE (stap 7 van docs/pianoroll.md): met expressie per noot elke noot een eigen kanaal,
     // de expressie als controllers op dat kanaal. Patroonblokken blijven op kanaal 1.
     const played = playedClips(song, tr, map);
+    // De sampler kent geen kanalen: druk per noot als aftertouch per toets (filter of volume, sampler.rs), de rest niet.
+    if (inst.type === "sampler") {
+      const press = usesPress(played) ? polyOut(played, map) : [];
+      const all = press.length ? [...ccs, ...press].sort((a, b) => a[0] - b[0]) : ccs;
+      return { notes, ...(all.length ? { ccs: all } : {}), instrument: instrumentSpec(inst, lanes, map) };
+    }
     if (usesMpe(played)) {
       const m = mpeOut(played, map);
       const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
@@ -473,10 +479,13 @@ export function buildSpec({ song: raw, takes, audible, skip = new Set(), stems, 
     if (hasArts(tr)) {
       const pads = tr.drums ? drumNotes(tr.drums, song.drumClips?.[tr.id], map) : [];
       const a = articulate(only([...notesInSeconds(played, map, true), ...pads]), tr.artMap, (played ?? []).map((c) => map.sec(c.start)));
-      const all = [...ccs, ...a.ccs].sort((x, y) => x[0] - y[0]);
+      const all = [...ccs, ...a.ccs, ...(usesPress(played) ? polyOut(played, map) : [])].sort((x, y) => x[0] - y[0]);
       return { notes: a.notes, ...(all.length ? { ccs: all } : {}), instrument: instrumentSpec(inst, lanes, map) };
     }
-    return { notes, ...(ccs.length ? { ccs } : {}), instrument: instrumentSpec(inst, lanes, map) };
+    // Alleen druk per noot (polyfone aftertouch): geen MPE nodig, aftertouch per toets op het kanaal van het spoor.
+    const press = usesPress(played) ? polyOut(played, map) : [];
+    const all = press.length ? [...ccs, ...press].sort((a, b) => a[0] - b[0]) : ccs;
+    return { notes, ...(all.length ? { ccs: all } : {}), instrument: instrumentSpec(inst, lanes, map) };
   };
   // Sporen met instrumentlagen: elke laag (de eerste ook) een sub-spoor met de fader en pan van de laag, in de
   // ingang van zijn spoor. De plug-in van de eerste laag houdt zijn naam "inst:<spoor>" (venster, toestand, lijnen).

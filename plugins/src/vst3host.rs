@@ -1235,6 +1235,12 @@ impl Proc {
                 // (aan het begin van de buffer, zoals de knoppen uit het venster).
                 // Per noot (MPE): pitch bend (MPE-bereik 48 halve tonen) wordt Tuning, aftertouch Expression,
                 // CC 74 Brightness; de rest van een ledenkanaal (RPN) doet hier niets.
+                // Aftertouch per toets: het VST3-event daarvoor (PolyPressureEvent), op het kanaal en de noteId van de noot.
+                crate::shm::NoteEvent::Ctl { frame, kind: crate::shm::CTL_POLY, a, b } => {
+                    ev.sampleOffset = frame as int32;
+                    ev.r#type = Event_::EventTypes_::kPolyPressureEvent as uint16;
+                    ev.__field0.polyPressure = PolyPressureEvent { channel: ch as int16, pitch: a as int16, pressure: b as f32 / 127.0, noteId: note_id };
+                }
                 crate::shm::NoteEvent::Ctl { frame, kind, a, b } if ch > 0 => {
                     let (type_id, value) = match kind {
                         crate::shm::CTL_BEND => (kTuningTypeID, 0.5 + (((b as u32) << 7 | a as u32) as f64 - 8192.0) / 8192.0 * 48.0 / 240.0),

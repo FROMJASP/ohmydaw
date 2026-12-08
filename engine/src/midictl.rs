@@ -222,15 +222,10 @@ impl Ctl {
                 self.thru(port, kind, d1, d2);
                 true
             }
-            // Pitch bend, aftertouch per kanaal en programmawissel: door, en naar de instrumenten. Aftertouch per
-            // toets alleen door (een plug-in krijgt die nog niet).
-            0xE0 | 0xD0 | 0xC0 => {
+            // Pitch bend, aftertouch (per kanaal en per toets) en programmawissel: door, en naar de instrumenten.
+            0xE0 | 0xD0 | 0xC0 | 0xA0 => {
                 self.thru(port, kind, d1, d2);
                 !self.learning.load(Ordering::Relaxed)
-            }
-            0xA0 => {
-                self.thru(port, kind, d1, d2);
-                false
             }
             _ => false,
         }
@@ -502,6 +497,7 @@ fn ctl_msg(ti: usize, ch: u8, kind: u8, num: u8, v: u16) -> Out {
         0 => Out::Track(ti, [0xB0 | ch, num & 127, (v & 127) as u8]),
         1 => Out::Track(ti, [0xE0 | ch, (v & 127) as u8, (v >> 7 & 127) as u8]),
         2 => Out::Short(ti, [0xD0 | ch, (v & 127) as u8]),
+        4 => Out::Track(ti, [0xA0 | ch, num & 127, (v & 127) as u8]),
         _ => Out::Short(ti, [0xC0 | ch, (v & 127) as u8]),
     }
 }
@@ -583,7 +579,8 @@ impl OutState {
             // Controllers wel: elke controller van een spoor op de waarde die hier geldt.
             for (ti, tr) in tracks.iter().enumerate() {
                 let mut seen: Vec<(u8, u8, Option<u16>)> = vec![];
-                for &(s, kind, num, v) in &tr.ccs {
+                // Aftertouch per toets hoort bij een noot die hier niet opnieuw begint: niet zetten.
+                for &(s, kind, num, v) in tr.ccs.iter().filter(|c| c.1 & 15 != 4) {
                     match seen.iter_mut().find(|x| x.0 == kind && x.1 == num) {
                         Some(x) => {
                             if s < t.sec {
@@ -937,10 +934,11 @@ mod tests {
     fn controllers_bend_en_aftertouch_gaan_door() {
         let c = Ctl::default();
         let t = Instant::now();
-        // Naar de instrumenten: elke CC, bend, aftertouch per kanaal, programma; aftertouch per toets niet.
+        // Naar de instrumenten: elke CC, bend, aftertouch per kanaal en per toets, programma.
         assert!(c.feed(0, &[0xB0, 1, 64], t) && c.feed(0, &[0xB0, 74, 3], t));
         assert!(c.feed(0, &[0xE0, 0, 96], t) && c.feed(0, &[0xD0, 90], t) && c.feed(0, &[0xC0, 5], t));
-        assert!(!c.feed(0, &[0xA0, 60, 90], t));
+        assert!(c.feed(0, &[0xA0, 60, 90], t));
+        assert_eq!(thru_bytes(0xA0, 60, 90, 3), ([0xA3, 60, 90], 3));
         // Een CC aan een knop niet.
         c.set_swallow(&[Swallow { port: 0, channel: 0, kind: "cc".into(), number: 1 }]);
         assert!(!c.feed(0, &[0xB0, 1, 64], t));
@@ -953,8 +951,8 @@ mod tests {
     #[test]
     fn uitgaand_controllers() {
         let cfg = OutConfig::default();
-        // Program 7 op 0,1, sustain aan op 0,3, bend op 0,5 (een kwart omhoog), aftertouch op 0,6.
-        let tracks = vec![OutTrack { port: "z".into(), channel: 1, notes: vec![(0.5, 0.8, 60, 100, 0)], ccs: vec![(0.1, 3, 0, 7), (0.3, 0, 64, 127), (0.5, 1, 0, 12288), (0.6, 2, 0, 40)] }];
+        // Program 7 op 0,1, sustain aan op 0,3, bend op 0,5 (een kwart omhoog), aftertouch op 0,6, druk op toets 60 op 0,7.
+        let tracks = vec![OutTrack { port: "z".into(), channel: 1, notes: vec![(0.5, 0.8, 60, 100, 0)], ccs: vec![(0.1, 3, 0, 7), (0.3, 0, 64, 127), (0.5, 1, 0, 12288), (0.6, 2, 0, 40), (0.7, 4, 60, 77)] }];
         let q = |s: f64| s * 2.0;
         let mut st = OutState::default();
         let mut all = vec![];
@@ -983,6 +981,7 @@ mod tests {
                 vec![0xE1, 0, 96],
                 vec![0x91, 60, 100],
                 vec![0xD1, 40],
+                vec![0xA1, 60, 77],
                 vec![0x81, 60, 0],
             ]
         );

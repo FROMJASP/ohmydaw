@@ -70,6 +70,10 @@ check("spec overvloeien", [xfSpec.velFade, xfSpec.roundRobin], [24, true]);
 const plainSpec = samplerSpec(newSampler("t1")) as unknown as Record<string, unknown>;
 check("spec zonder", ["velFade" in plainSpec, "roundRobin" in plainSpec], [false, false]);
 
+// Druk per noot (polyfone aftertouch): alleen filter of volume, amount 0 tot 1; in de spec alleen als hij iets doet.
+check("druk schoon", [cleanSampler({ type: "sampler", take: "t", press: { to: "volume", amount: 3 } })?.press, cleanSampler({ type: "sampler", take: "t", press: { to: "pitch" } })?.press], [{ to: "volume", amount: 1 }, undefined]);
+check("druk in de spec", [samplerSpec({ ...newSampler("t"), press: { to: "filter", amount: 0.5 } }).pressTo, samplerSpec({ ...newSampler("t"), press: { to: "filter", amount: 0.5 } }).pressAmount, "pressTo" in samplerSpec({ ...newSampler("t"), press: { to: "volume", amount: 0 } })], ["filter", 0.5, false]);
+
 if (failures) {
   console.log(`sampler: ${failures} fout(en)`);
   process.exit(1);

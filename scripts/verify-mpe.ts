@@ -1,7 +1,7 @@
 // Controles voor MPE en note expression (src/lib/mpe.ts, stap 7 van docs/pianoroll.md). Draait in
 // `pnpm verify:theory`. De verwachte waarden zijn met de hand uitgeschreven.
 
-import { bend14, cleanExpr, exprAt, hasExpr, mpeConfig, mpeOut, usesMpe } from "../src/lib/mpe";
+import { bend14, cleanExpr, exprAt, hasExpr, mpeConfig, mpeOut, polyOut, pressSteps, usesMpe, usesPress } from "../src/lib/mpe";
 import type { MidiClip, Note } from "../src/lib/midi";
 import { TimeMap } from "../src/lib/tempoMap";
 
@@ -69,6 +69,26 @@ check("mpeOut: config voorop, alles op tijd", [JSON.stringify(out.ccs.slice(0, 6
 // Een vlakke lijn schrijft alleen de beginwaarde.
 const flat = mpeOut([clip([N("a", 60, 0, 1, { expr: { press: [{ at: 0, v: 90 }, { at: 1, v: 90 }] } })])], map);
 check("mpeOut: vlakke lijn", flat.ccs.filter((c) => (c[1] & 15) === 2).map((c) => [c[0], c[3]]), [[0, 90]]);
+
+// ---------------------------------------------------------------- polyfone aftertouch
+// Alleen druk hoeft geen MPE: die gaat als aftertouch per toets (soort 4, nummer de toets) op het kanaal van het spoor.
+const pressOnly = [clip([N("a", 60, 0, 1, { expr: { press: [{ at: 0, v: 50 }] } })])];
+check("usesMpe en usesPress met alleen druk", [usesMpe(pressOnly), usesPress(pressOnly), usesPress([clip([N("a", 60, 0, 1, { mute: true, expr: { press: [{ at: 0, v: 50 }] } })])])], [false, true, false]);
+check("usesMpe met timbre", usesMpe([clip([N("a", 60, 0, 1, { expr: { timbre: [{ at: 0, v: 50 }] } })])]), true);
+// Vlak 40 tot tel 1/4, dan recht naar 80 op tel 1/2 (5 per stap van 1/32 tel), dan vlak.
+check("pressSteps: beginwaarde, dan alleen waar hij verandert", pressSteps([{ at: 0, v: 40 }, { at: 0.25, v: 40 }, { at: 0.5, v: 80 }], 1), [
+  [0, 40], [0.28125, 45], [0.3125, 50], [0.34375, 55], [0.375, 60], [0.40625, 65], [0.4375, 70], [0.46875, 75], [0.5, 80],
+]);
+check("pressSteps zonder druk", pressSteps(undefined, 1), []);
+// Blok op maat 0: noot 62 op tel 1 (0,5 s). Blok op maat 1 (2 s): noot 64 op tel 0. Gedempt en zonder druk: niets.
+const po = polyOut(
+  [
+    clip([N("a", 62, 1, 1, { expr: { press: [{ at: 0, v: 40 }, { at: 0.5, v: 40 }] } }), N("b", 65, 0, 1, { mute: true, expr: { press: [{ at: 0, v: 9 }] } }), N("c", 67, 0, 1)]),
+    { id: "k2", start: 1, bars: 1, notes: [N("d", 64, 0, 1, { expr: { press: [{ at: 0, v: 10 }] } })] },
+  ],
+  map,
+);
+check("polyOut: per noot op zijn toets, in seconden", po, [[0.5, 4, 62, 40], [2, 4, 64, 10]]);
 
 if (failures) {
   console.log(`\n${failures} controle(s) mislukt.`);

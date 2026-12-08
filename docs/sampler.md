@@ -114,6 +114,41 @@ van Logic Sampler (EXS24) en Kontakt.
   uitgeschreven), `scripts/verify-sampler.ts`, `verify:parity` variant `sampler` met spoor sm5 (-101,8 dB; zonder de
   twee in de losse rekensom -14,8 dB), `.qa-out/site/samplerrr.mjs`.
 
+### Polyfone aftertouch (app 0.251.0)
+
+Druk per toets (aftertouch per toets, 0xA0) is de druklijn van een noot: `Note.expr.press`, dezelfde lijn als de druk van
+MPE (Note expression > Pressure in de piano roll, recht tussen de punten). Zo komt hij erin:
+
+- **Opnemen** van een keyboard: de motor leest 0xA0 als controller soort 4 (`CTL_POLY`, nummer de toets; `parse` in
+  midiin.rs, `assemble_ccs`), en `polyExpr` (midiRecord.ts, vooraan in `mpeExpr`) maakt er de lijn van de noot van die op
+  dat kanaal en in die lusronde op die toets klinkt, vanaf 5 ms voor de aanslag tot het loslaten. Druk zonder klinkende
+  noot valt weg. Ook Capture MIDI.
+- **.mid** heen en terug (`smf.ts`): lezen hangt de 0xA0-punten aan de noot bij het loslaten, schrijven zet ze als 0xA0
+  tussen aan en uit (`pressSteps`: de beginwaarde, dan per 1/32 tel alleen waar de waarde verandert).
+
+Afspelen: een noot met alleen druk (geen bend of timbre) hoeft geen MPE. `usesMpe` kijkt alleen nog naar bend en timbre;
+`usesPress` en `polyOut` (mpe.ts) zetten de druk als soort 4 op de toets in de `ccs` van het spoor, op het kanaal van het
+spoor. Met bend of timbre gaat alles als MPE, zoals voorheen (druk als kanaal-aftertouch op het ledenkanaal).
+
+- **Plug-ins**: `shm.rs` VERSION 10, `NoteEvent::Ctl` soort 4 (`a` toets, `b` druk). CLAP en AU krijgen het MIDI-bericht
+  0xA0 (`midi()`), VST3 een `kPolyPressureEvent` met de toets (geen note expression: die heeft een note-id nodig, en een
+  noot zonder MPE heeft er geen). `rank` zet druk per toets na de aanslag op hetzelfde monster (een instrument negeert
+  druk op een toets die niet klinkt). `InstPlan` geeft bij een sprong de noten die klinken met hun druk van daar terug,
+  zonder beginwaarde voor de toets. Live van een keyboard gaat hij als elke controller naar de plug-in.
+- **Extern instrument**: dezelfde 0xA0 via de uitgaande thread (`ctl_msg`), live via de doorvoer.
+- **Sampler**: `SamplerInstrument.press` = `{ to: "filter" | "volume", amount }`, in het venster de rij Pressure
+  (Off, Filter, Volume) en Amount. Volume geeft bij volle druk `PRESS_DB` (12 dB) erbij, Filter zet de cutoff tot
+  `PRESS_OCTAVES` (5) octaven hoger; Filter op een open filter zet de cutoff eerst op `PRESS_CUTOFF` (800 Hz), anders
+  doet drukken niets. Motor: `SamplerSpec.press_to`/`press_amount`, `SamplerPlan::with_ccs` geeft elke noot zijn punten
+  (op zijn toets, van 5 ms voor het begin tot het loslaten), `render` volgt ze per monster (een nieuw filter alleen bij
+  een andere waarde); live houdt `Live.press` per stem de druk bij. De sampler krijgt druk altijd als soort 4, ook met
+  bend of timbre op de noot. Zonder druk-instelling verandert de spec niet (zelfde afdruk).
+
+Testen: `cargo test -p ohmydaw-engine` (`druk_per_toets_op_volume_en_filter`, `aftertouch_per_toets_naar_plugin_sampler_en_opname`,
+`aftertouch_per_toets_na_de_aanslag_en_niet_bij_een_sprong`, de midictl-tests), `verify-mpe.ts` (`pressSteps`, `polyOut`),
+`verify-midirecord.ts` (`polyExpr`), `verify-midicc.ts` (.mid heen en terug), `verify-sampler.ts`, `tests/e2e/polyat.mjs`
+(sampler-knoppen, .mid met 0xA0, de baan in de piano roll, de spec naar de motor).
+
 ## 2. Drum-pads met samples
 
 `Pad` (drums.ts) krijgt `sample?: { take, start?, end? }` en `pitch` (halve tonen), `decay` (ms, 0 is de hele sample),
@@ -160,4 +195,5 @@ kick/snare/hi-hat, een akkoordenreeks), `.qa-out/site/tomidi.mjs`.
 
 Audio naar MIDI met meer drumsoorten (toms, bekkens) en een eigen gevoeligheid, melodie met aanslag uit de luidheid,
 opnemen in de sampler (Recorder), warpen in de sampler,
-filterenvelope en LFO in de sampler (modulatoren werken wel op het spoor), polyfone aftertouch.
+filterenvelope en LFO in de sampler (modulatoren werken wel op het spoor), druk op toonhoogte of een andere bestemming dan
+filter en volume.

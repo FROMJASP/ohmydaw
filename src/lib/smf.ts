@@ -4,13 +4,15 @@
 // Lezen houdt de tellen aan, niet de seconden: het tempo van het bestand doet niet mee, de noten volgen
 // het tempo van het project (zoals elke DAW een MIDI-bestand in een project zet).
 
-import { audibleNotes, BEATS_PER_BAR, type MidiClip } from "./midi";
+import { audibleNotes, BEATS_PER_BAR, type MidiClip, type NoteExpr } from "./midi";
 import { clipCcBeats, cleanPoints, isLane, laneCode, type CcLane, type CcLanes, type CcPoint } from "./midiCc";
+import { cleanExpr, pressSteps } from "./mpe";
 
 /** Een spoor uit een MIDI-bestand: naam (als het er een heeft) en noten in tellen vanaf het begin. */
 export interface SmfTrack {
   name: string | null;
-  notes: { pitch: number; start: number; length: number; vel: number; rel?: number }[];
+  /** `expr.press`: aftertouch per toets (0xA0) als druklijn van de noot, in tellen vanaf zijn begin. */
+  notes: { pitch: number; start: number; length: number; vel: number; rel?: number; expr?: NoteExpr }[];
   /** Controllers, pitch bend, aftertouch en program change (docs/pianoroll.md stap 3). */
   cc?: CcLanes;
 }
@@ -93,10 +95,16 @@ export function readSmf(data: Uint8Array): Smf {
       list.push({ at: tick / division, v });
       lanes.set(k, list);
     };
+    // Aftertouch per toets (kanaal * 128 + toets): tick en druk, voor de noot die daar klinkt.
+    const poly = new Map<number, [number, number][]>();
     const close = (key: number, at: number, rel = 0) => {
       const list = open.get(key);
       const on = list?.shift();
-      if (on) notes.push({ pitch: key & 0x7f, start: on.start / division, length: Math.max(1, at - on.start) / division, vel: on.vel, ...(rel ? { rel } : {}) });
+      if (!on) return;
+      const length = Math.max(1, at - on.start) / division;
+      const pts = (poly.get(key) ?? []).filter(([t]) => t >= on.start && t < at).map(([t, v]) => ({ at: (t - on.start) / division, v }));
+      const press = cleanExpr("press", pts, length);
+      notes.push({ pitch: key & 0x7f, start: on.start / division, length, vel: on.vel, ...(rel ? { rel } : {}), ...(press ? { expr: { press } } : {}) });
     };
     while (!tr.done) {
       tick += tr.vlq();
@@ -138,6 +146,11 @@ export function readSmf(data: Uint8Array): Smf {
       } else if (kind === 0xb0) point(`cc${d1}`, d2);
       else if (kind === 0xe0) point("bend", (d2 << 7) | d1);
       else if (kind === 0xd0) point("pressure", d1);
+      else if (kind === 0xa0) {
+        const list = poly.get(key) ?? [];
+        list.push([tick, d2]);
+        poly.set(key, list);
+      }
       else if (kind === 0xc0) point("program", d1);
     }
     // Nooit losgelaten: tot het eind van het spoor.
@@ -173,6 +186,11 @@ export function writeSmf(clip: MidiClip, bpm: number, name = ""): Uint8Array {
     const b = Math.max(a + 1, Math.round((n.start + n.length) * div));
     ev.push({ at: a, order: 1, bytes: [0x90, n.pitch & 0x7f, Math.max(1, Math.min(127, Math.round(n.vel)))] });
     ev.push({ at: b, order: 0, bytes: [0x80, n.pitch & 0x7f, n.rel ? Math.min(127, Math.round(n.rel)) : 0] });
+    // Druk per noot als aftertouch per toets, na de aanslag en voor het loslaten.
+    for (const [q, v] of pressSteps(n.expr?.press, n.length)) {
+      const at = Math.round((n.start + q) * div);
+      if (at < b) ev.push({ at, order: 2, bytes: [0xa0, n.pitch & 0x7f, Math.max(0, Math.min(127, v))] });
+    }
   }
   // Controllers vóór de noten op hetzelfde moment (een pedaal of program change eerst).
   for (const k of Object.keys(clip.cc ?? {})) {

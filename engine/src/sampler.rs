@@ -85,7 +85,29 @@ pub struct SamplerSpec {
     /// Round robin: zones met precies hetzelfde bereik (noten en aanslag) wisselen elkaar af, per toets geteld.
     #[serde(default)]
     pub round_robin: bool,
+    /// Druk per noot (aftertouch per toets): waar hij heen gaat en hoe sterk (0 tot 1).
+    #[serde(default)]
+    pub press_to: PressTo,
+    #[serde(default = "one")]
+    pub press_amount: f64,
 }
+
+/// Wat de druk per noot (polyfone aftertouch) met een noot van de sampler doet.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum PressTo {
+    #[default]
+    Off,
+    /// Het filter gaat open: cutoff maal 2^(PRESS_OCTAVES x druk x hoeveelheid).
+    Filter,
+    /// Er komt volume bij: PRESS_DB x druk x hoeveelheid dB.
+    Volume,
+}
+
+/// Zoveel octaven gaat het filter open bij volle druk (zoals `PRESS_OCTAVES` in src/lib/sampler.ts).
+pub const PRESS_OCTAVES: f64 = 5.0;
+/// Zoveel dB komt erbij bij volle druk (zoals `PRESS_DB` in src/lib/sampler.ts).
+pub const PRESS_DB: f64 = 12.0;
 
 /// Een zone naast het hoofdgeluid: een eigen take en waar hij klinkt.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -221,6 +243,11 @@ pub struct SamplerSound {
     stereo: bool,
     /// Overvloeien tussen aanslaglagen (aanslag), 0 hard.
     pub vel_fade: f64,
+    /// Druk per noot: waarheen, hoe sterk, en de cutoff en resonantie waar het filter vanaf opengaat.
+    pub press_to: PressTo,
+    pub press_amount: f64,
+    cutoff: f64,
+    res: f64,
 }
 
 /// RBJ-laagdoorlaat; None als hij open staat.
@@ -281,8 +308,28 @@ impl SamplerSound {
             release: spec.release.max(MIN_RAMP),
             gain: 10f64.powf(spec.gain_db / 20.0),
             filter: lowpass(spec.cutoff, spec.res, sr),
+            press_to: spec.press_to,
+            press_amount: if spec.press_amount.is_finite() { spec.press_amount.clamp(0.0, 1.0) } else { 0.0 },
+            cutoff: spec.cutoff,
+            res: spec.res,
             edges,
             sr,
+        }
+    }
+
+    /// Of de druk per noot iets doet.
+    pub fn uses_press(&self) -> bool {
+        self.press_to != PressTo::Off && self.press_amount > 0.0
+    }
+
+    /// Wat druk `p` (0 tot 1) met een noot doet: (versterking, filter). Rekent een filter uit (sin en cos): alleen
+    /// aanroepen als de druk veranderde.
+    pub fn pressed(&self, p: f64) -> (f64, Option<[f64; 5]>) {
+        let k = p.clamp(0.0, 1.0) * self.press_amount;
+        match self.press_to {
+            PressTo::Volume => (10f64.powf(PRESS_DB * k / 20.0), self.filter),
+            PressTo::Filter if k > 0.0 && self.filter.is_some() => (1.0, lowpass(self.cutoff * 2f64.powf(PRESS_OCTAVES * k), self.res, self.sr)),
+            _ => (1.0, self.filter),
         }
     }
 
@@ -450,6 +497,8 @@ struct NotePlan {
     vel: f64,
     /// Round robin: de hoeveelste noot op deze toets (vanaf 0, op volgorde van begin).
     rr: u32,
+    /// Zijn druklijn in `SamplerPlan::press`: van, tot (leeg zonder druk).
+    press: (u32, u32),
 }
 
 /// Per noot de hoeveelste op zijn toets (round robin): op volgorde van begin, bij gelijk begin de volgorde van de lijst.
@@ -478,6 +527,8 @@ struct VState {
 pub struct SamplerPlan {
     pub sound: Arc<SamplerSound>,
     notes: Vec<NotePlan>,
+    /// De druk per noot (aftertouch per toets) als (monster, 0 tot 1), per noot op volgorde.
+    press: Vec<(i64, f64)>,
     state: Vec<UnsafeCell<VState>>,
     span: i64,
 }
@@ -488,6 +539,12 @@ unsafe impl Sync for SamplerPlan {}
 
 impl SamplerPlan {
     pub fn new(sound: Arc<SamplerSound>, notes: &[NoteSpec]) -> SamplerPlan {
+        SamplerPlan::with_ccs(sound, notes, &[])
+    }
+
+    /// Met de controllers van het spoor (zoals `InstPlan::new`): aftertouch per toets (soort 4, nummer de toets) wordt
+    /// de druk van de noot die op die toets klinkt, als de sampler er iets mee doet.
+    pub fn with_ccs(sound: Arc<SamplerSound>, notes: &[NoteSpec], ccs: &[(f64, u8, u8, u16)]) -> SamplerPlan {
         let sr = sound.sr;
         let rr = round_robin_counts(notes);
         let mut plans: Vec<NotePlan> = notes
@@ -500,13 +557,37 @@ impl SamplerPlan {
                     return None;
                 }
                 let start = (n.start * sr).round() as i64;
-                Some(NotePlan { start, end: start + (d * sr).ceil() as i64 + 1, len: n.length, pitch: n.pitch, vel: n.vel, rr })
+                Some(NotePlan { start, end: start + (d * sr).ceil() as i64 + 1, len: n.length, pitch: n.pitch, vel: n.vel, rr, press: (0, 0) })
             })
             .collect();
         plans.sort_by_key(|n| n.start);
+        // Druk per noot: punten op zijn toets vanaf (net voor) zijn begin tot het loslaten; daarna kan de toets een andere
+        // noot zijn. Een punt tot 5 ms te vroeg telt op het begin (een keyboard stuurt hem vlak voor of na de aanslag).
+        let mut press = vec![];
+        if sound.uses_press() {
+            let mut poly: Vec<(i64, u8, f64)> = ccs
+                .iter()
+                .filter(|c| c.0.is_finite() && c.1 & 15 == ohmydaw_plugins::shm::CTL_POLY)
+                .map(|c| ((c.0 * sr).round() as i64, c.2 & 127, c.3.min(127) as f64 / 127.0))
+                .collect();
+            poly.sort_by_key(|c| c.0);
+            let early = (0.005 * sr) as i64;
+            for n in plans.iter_mut() {
+                let key = n.pitch.round().clamp(0.0, 127.0) as u8;
+                let off = n.start + (n.len * sr).round() as i64;
+                let from = press.len() as u32;
+                let lo = poly.partition_point(|c| c.0 < n.start - early);
+                for &(t, k, v) in poly[lo..].iter().take_while(|c| c.0 < off) {
+                    if k == key {
+                        press.push((t.max(n.start), v));
+                    }
+                }
+                n.press = (from, press.len() as u32);
+            }
+        }
         let span = plans.iter().map(|n| n.end - n.start).max().unwrap_or(0);
         let state = plans.iter().map(|_| UnsafeCell::new(VState { next: i64::MIN, z: [[0.0; 2]; 2] })).collect();
-        SamplerPlan { sound, notes: plans, state, span }
+        SamplerPlan { sound, notes: plans, press, state, span }
     }
 
     pub fn stereo(&self) -> bool {
@@ -536,9 +617,21 @@ impl SamplerPlan {
             if st.next != a {
                 st.z = [[0.0; 2]; 2];
             }
+            // Druk: de waarde die op `a` geldt, en elke volgende vanaf zijn monster (filter alleen opnieuw bij een wissel).
+            let pts = &self.press[note.press.0 as usize..note.press.1 as usize];
+            let mut pi = pts.partition_point(|x| x.0 <= a);
+            let (mut pg, mut filt) = if pts.is_empty() { (1.0, s.filter) } else { s.pressed(if pi > 0 { pts[pi - 1].1 } else { 0.0 }) };
             for at in a..b {
+                while pi < pts.len() && pts[pi].0 <= at {
+                    (pg, filt) = s.pressed(pts[pi].1);
+                    pi += 1;
+                }
                 let Some(mut v) = s.voice(at - note.start, note.len, note.pitch, note.vel, note.rr) else { break };
-                if let Some(f) = s.filter {
+                if !pts.is_empty() {
+                    v[0] *= pg;
+                    v[1] *= pg;
+                }
+                if let Some(f) = filt {
                     for c in 0..2 {
                         let x = v[c];
                         let y = f[0] * x + st.z[c][0];
@@ -574,7 +667,7 @@ mod tests {
         (0..n).map(|i| (i as f64 * f * 2.0 * std::f64::consts::PI / 48000.0).sin() as f32 * 0.5).collect()
     }
     fn spec(mode: Mode) -> SamplerSpec {
-        SamplerSpec { take_id: "t".into(), mode, root: 60.0, start: 0.0, end: 0.0, loop_on: false, loop_start: 0.0, loop_end: 0.0, attack: 0.005, decay: 0.1, sustain: 0.6, release: 0.1, cutoff: 20000.0, res: 0.0, gain_db: 0.0, slices: vec![], lo: 0, hi: 127, vel_lo: 0, vel_hi: 127, zones: vec![], vel_fade: 0.0, round_robin: false }
+        SamplerSpec { take_id: "t".into(), mode, root: 60.0, start: 0.0, end: 0.0, loop_on: false, loop_start: 0.0, loop_end: 0.0, attack: 0.005, decay: 0.1, sustain: 0.6, release: 0.1, cutoff: 20000.0, res: 0.0, gain_db: 0.0, slices: vec![], lo: 0, hi: 127, vel_lo: 0, vel_hi: 127, zones: vec![], vel_fade: 0.0, round_robin: false, press_to: PressTo::Off, press_amount: 1.0 }
     }
     fn note(start: f64, length: f64, pitch: f64) -> NoteSpec {
         NoteSpec { start, length, pitch, vel: 127.0, rel: 0.0, ch: 0 }
@@ -653,6 +746,41 @@ mod tests {
         let step = out.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0f32, f32::max);
         assert!(step < 0.01, "sprong {step}");
         assert_eq!(out[((0.2 + 0.1) * 48000.0) as usize + 200..].iter().fold(0f32, |m, v| m.max(v.abs())), 0.0);
+    }
+
+    #[test]
+    fn druk_per_toets_op_volume_en_filter() {
+        use ohmydaw_plugins::shm::CTL_POLY;
+        let peak = |v: &[f32]| v.iter().fold(0f32, |m, x| m.max(x.abs()));
+        // Volume: volle druk op toets 60 is +12 dB, toets 64 krijgt niets; zonder druk-instelling doet hij niets.
+        let mut sp = spec(Mode::Oneshot);
+        sp.attack = 0.0;
+        sp.press_to = PressTo::Volume;
+        let s = Arc::new(SamplerSound::new(&sp, vec![vec![0.1; 48000]], 48000));
+        let notes = [note(0.0, 1.0, 60.0), note(0.0, 1.0, 64.0)];
+        let ccs = [(0.5, CTL_POLY, 60u8, 127u16)];
+        let one = |n: &NoteSpec, ccs: &[(f64, u8, u8, u16)], s: &Arc<SamplerSound>| render(&SamplerPlan::with_ccs(s.clone(), std::slice::from_ref(n), ccs), 48000, 300);
+        let a = one(&notes[0], &ccs, &s);
+        assert!((peak(&a[..24000]) - 0.1).abs() < 1e-4, "{}", peak(&a[..24000]));
+        assert!((peak(&a[24000..30000]) / 0.1 - 10f32.powf(12.0 / 20.0)).abs() < 1e-3);
+        let b = one(&notes[1], &ccs, &s);
+        assert!((peak(&b[24000..30000]) - 0.1).abs() < 1e-4);
+        // In stukjes gelijk aan in een keer, beide noten samen.
+        let p = SamplerPlan::with_ccs(s.clone(), &notes, &ccs);
+        assert_eq!(render(&p, 48000, 48000), render(&SamplerPlan::with_ccs(s, &notes, &ccs), 48000, 77));
+        let off = Arc::new(SamplerSound::new(&spec(Mode::Oneshot), vec![vec![0.1; 48000]], 48000));
+        assert!(peak(&one(&notes[0], &ccs, &off)[24000..30000]) < 0.1001);
+        // Een punt vlak voor de aanslag (binnen 5 ms) geldt vanaf het begin.
+        let early = one(&notes[0], &[(-0.003, CTL_POLY, 60, 127)], &Arc::new(SamplerSound::new(&sp, vec![vec![0.1; 48000]], 48000)));
+        assert!(peak(&early[..2000]) > 0.39);
+        // Filter: dicht op 300 Hz dempt 5 kHz, volle druk zet hem vijf octaven open.
+        let mut sp = spec(Mode::Oneshot);
+        sp.cutoff = 300.0;
+        sp.press_to = PressTo::Filter;
+        let s = Arc::new(SamplerSound::new(&sp, vec![sine(48000, 5000.0)], 48000));
+        let f = one(&note(0.0, 1.0, 60.0), &[(0.5, CTL_POLY, 60, 127)], &s);
+        assert!(peak(&f[4800..24000]) < 0.01);
+        assert!(peak(&f[28800..48000]) > 0.2, "{}", peak(&f[28800..48000]));
     }
 
     #[test]

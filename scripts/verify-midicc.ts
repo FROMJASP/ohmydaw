@@ -85,6 +85,13 @@ const round = readSmf(
 check(".mid noten", round.notes, [{ pitch: 60, start: 0, length: 1, vel: 100, rel: 30 }]);
 check(".mid controllers", round.cc, { program: [{ at: 0, v: 5 }], cc64: [{ at: 0, v: 127 }, { at: 2, v: 0 }], bend: [{ at: 1, v: 12000 }] });
 
+// .mid heen en terug met aftertouch per toets (0xA0): vlak 40 tot tel 1/2, op tel 17/32 100.
+const pressed = readSmf(
+  writeSmf({ id: "m", start: 0, bars: 1, notes: [{ id: "a", pitch: 60, start: 0, length: 1, vel: 100, expr: { press: [{ at: 0, v: 40 }, { at: 0.5, v: 40 }, { at: 0.53125, v: 100 }] } }] }, 120),
+).tracks[0];
+check(".mid druk per noot", pressed.notes, [{ pitch: 60, start: 0, length: 1, vel: 100, expr: { press: [{ at: 0, v: 40 }, { at: 0.53125, v: 100 }] } }]);
+check(".mid druk is geen baan", pressed.cc, undefined);
+
 if (failures) {
   console.log(`\n${failures} controle(s) mislukt`);
   process.exit(1);

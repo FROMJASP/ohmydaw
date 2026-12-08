@@ -873,7 +873,7 @@ impl Arrangement {
                     _ => None,
                 },
                 sampler: match &t.instrument {
-                    Some(InstrumentSpec::Sampler(sp)) => crate::sampler::sound_for(sp, samples, sample_rate).map(|s| crate::sampler::SamplerPlan::new(s, &t.notes)),
+                    Some(InstrumentSpec::Sampler(sp)) => crate::sampler::sound_for(sp, samples, sample_rate).map(|s| crate::sampler::SamplerPlan::with_ccs(s, &t.notes, &t.ccs)),
                     _ => None,
                 },
                 inst: match &t.instrument {

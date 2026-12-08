@@ -944,7 +944,7 @@ nooit een tweede.
   Audio toont de ingangen). Eigen instrument: in de uitgang zelf, één buffer vertraging, zonder inserts. Plug-in: via de
   rekenthread (`Mixdown::live` tijdens afspelen, `Player::render_live` bij stilstand). Sustain wordt langere noten.
   Alle CC's, pitch bend, aftertouch per kanaal en programmawissel gaan live naar een instrument-plug-in (`MsgKind::Ctl`,
-  `shm::NoteEvent::Ctl`) en via de doorvoer naar een extern instrument (`thru_bytes`, aftertouch per toets alleen daar),
+  `shm::NoteEvent::Ctl`) en via de doorvoer naar een extern instrument (`thru_bytes`),
   tenzij ze aan een knop hangen (app 0.122.0). **Opnemen** (app 0.124.0): ze gaan ook de opname in (`RecMsg.ctl`,
   `assemble_ccs`, `MidiTake.ccs`) en worden banen in het blok (`recordedWithCc`, `recordedCcs` in midiRecord.ts; sustain
   niet, dat zijn al langere noten). Merge: de opgenomen baan vervangt die van het blok over de lengte van de opname
@@ -1316,6 +1316,13 @@ nooit een tweede.
   parity `sampler` (spoor sm4), `.qa-out/site/samplerzones.mjs`. Overvloeien en round robin (app 0.200.0): `velFade` (0 tot 64,
   helling gecentreerd op de halve grens, buitenkant hard) en `roundRobin` (zones met gelijk bereik wisselen per aanslag op
   die toets, `round_robin_counts`; live `Live.rr_count`), knoppen RR en X-fade; parity spoor sm5, `.qa-out/site/samplerrr.mjs`.
+  **Polyfone aftertouch** (app 0.251.0, in docs/sampler.md): druk per toets is `Note.expr.press` (de druklijn van MPE).
+  Controller soort 4 `CTL_POLY` (nummer de toets, shm VERSION 10, `rank` zet hem na de aanslag): opnemen (`parse` 0xA0,
+  `polyExpr` vooraan in `mpeExpr`), .mid heen en terug (`pressSteps`), afspelen zonder MPE als alleen druk (`usesMpe` kijkt
+  alleen naar bend en timbre; `usesPress`/`polyOut` in mpe.ts): CLAP en AU 0xA0, VST3 `kPolyPressureEvent`, extern 0xA0.
+  Sampler: `press` { to filter|volume, amount } (rij Pressure in het venster; Filter op een open filter zet `PRESS_CUTOFF`),
+  motor `SamplerPlan::with_ccs` en `Live.press`. Test: `verify-mpe.ts`, `verify-midirecord.ts`, `verify-midicc.ts`,
+  `verify-sampler.ts`, motortests met `aftertouch`/`druk` in de naam, `tests/e2e/polyat.mjs`.
 - **Hardware-insert** (4-12-2026, app 0.198.0, alles in `docs/hwinsert.md`; zoals I/O in Logic): effectsoort `hwinsert`
   (out, in vanaf 0, stereo, send, ret in dB, latency in ms), alleen in de app (insertmenu, `HwPanel.tsx`, regels in
   `src/lib/hwInsert.ts`, teksten `src/i18n/hwInsert.ts`). Motor `engine/src/hwinsert.rs`: volgnummer per monster van de

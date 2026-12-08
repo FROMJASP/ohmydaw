@@ -41,7 +41,19 @@ export interface SamplerInstrument {
   velFade?: number;
   /** Round robin: zones met precies hetzelfde bereik wisselen elkaar af, per toets geteld. */
   roundRobin?: boolean;
+  /** Druk per noot (polyfone aftertouch, `Note.expr.press`): opent het filter (tot `PRESS_OCTAVES` octaven boven de cutoff)
+   * of geeft volume erbij (tot `PRESS_DB`), met `amount` 0 tot 1. Zonder: druk doet niets. */
+  press?: { to: SamplerPress; amount: number };
 }
+
+export type SamplerPress = "filter" | "volume";
+export const SAMPLER_PRESS: SamplerPress[] = ["filter", "volume"];
+/** Zoveel octaven gaat het filter open bij volle druk en `amount` 1 (zoals `PRESS_OCTAVES` in sampler.rs). */
+export const PRESS_OCTAVES = 5;
+/** Zoveel dB komt erbij bij volle druk en `amount` 1 (zoals `PRESS_DB` in sampler.rs). */
+export const PRESS_DB = 12;
+/** De cutoff die Filter kiest als het filter nog open stond (vijf octaven hoger is net boven 20 kHz: drukken opent hem helemaal). */
+export const PRESS_CUTOFF = 800;
 
 /** Een zone: een take met zijn root en waar hij klinkt (noten `lo` tot en met `hi`, aanslag `vlo` tot en met `vhi`). */
 export interface SamplerZone {
@@ -107,6 +119,8 @@ export function cleanSampler(x: unknown): SamplerInstrument | null {
   const fade = num(s.velFade, 0, MAX_VEL_FADE, 0);
   if (fade > 0) out.velFade = Math.round(fade);
   if (s.roundRobin === true) out.roundRobin = true;
+  const pr = s.press as Record<string, unknown> | undefined;
+  if (pr && typeof pr === "object" && SAMPLER_PRESS.includes(pr.to as SamplerPress)) out.press = { to: pr.to as SamplerPress, amount: num(pr.amount, 0, 1, 1) };
   if (Array.isArray(s.slices)) {
     const sl = [...new Set(s.slices.filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0))].sort((p, q) => p - q).slice(0, 128);
     if (sl.length) out.slices = sl;
@@ -232,6 +246,8 @@ export function samplerSpec(i: SamplerInstrument) {
     // Overvloeien en round robin alleen als ze aan staan (zelfde afdruk zonder).
     ...(i.velFade ? { velFade: i.velFade } : {}),
     ...(i.roundRobin ? { roundRobin: true } : {}),
+    // Druk alleen als hij iets doet (zelfde afdruk zonder).
+    ...(i.press && i.press.amount > 0 ? { pressTo: i.press.to, pressAmount: i.press.amount } : {}),
     ...(i.zones?.length
       ? { zones: i.zones.map((z) => ({ takeId: z.take, root: z.root, lo: z.lo, hi: z.hi, velLo: z.vlo, velHi: z.vhi, start: z.start ?? 0, end: z.end ?? 0, loopOn: !!z.loop?.on, loopStart: z.loop?.start ?? 0, loopEnd: z.loop?.end ?? 0, gainDb: z.gain ?? 0 })) }
       : {}),

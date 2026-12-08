@@ -4,7 +4,7 @@
 
 import { midiClipId, noteId, recordedClip, type ExprPt, type MidiClip, type Note, type NoteExpr, type RecordedNote } from "./midi";
 import { cleanPoints, type CcLane, type CcLanes, type CcPoint } from "./midiCc";
-import { cleanExpr, MPE_BEND, type ExprKind } from "./mpe";
+import { cleanExpr, CTL_POLY, MPE_BEND, type ExprKind } from "./mpe";
 import type { TimeMap } from "./tempoMap";
 
 // ---------------------------------------------------------------- musical typing
@@ -115,7 +115,8 @@ export function mergeRecorded(target: MidiClip, rec: MidiClip, map: TimeMap): Mi
 
 // ---------------------------------------------------------------- controllers opnemen
 
-/** Een opgenomen controller op de tijdbalk (maten): soort 0 CC, 1 pitch bend, 2 aftertouch, 3 program. */
+/** Een opgenomen controller op de tijdbalk (maten): soort 0 CC, 1 pitch bend, 2 aftertouch, 3 program, 4 aftertouch per
+ * toets (`num` de toets; wordt de druklijn van die noot, `polyExpr`). */
 export interface RecordedCc {
   at: number;
   kind: number;
@@ -183,7 +184,8 @@ const exprOf = (c: RecordedCc): ExprKind | null => (c.kind === 1 ? "bend" : c.ki
  * die noot, in tellen vanaf zijn begin. Zulke controllers zonder klinkende noot (het uitklinken) vallen weg; de rest
  * (sustain, het modwiel, alles op één kanaal) blijft een baan. Eén kanaal: alles blijft zoals het was.
  */
-export function mpeExpr<N extends RecordedNote & { ch?: number }, C extends RecordedCc & { ch?: number }>(notes: N[], ccs: C[]): { notes: (N & { expr?: NoteExpr })[]; ccs: C[] } {
+export function mpeExpr<N extends RecordedNote & { ch?: number; lap?: number }, C extends RecordedCc & { ch?: number; lap?: number }>(notes0: N[], ccs0: C[]): { notes: (N & { expr?: NoteExpr })[]; ccs: C[] } {
+  const { notes, ccs } = polyExpr(notes0, ccs0);
   if (new Set(notes.map((n) => n.ch ?? 0)).size < 2) return { notes, ccs };
   const memberCh = new Set(notes.map((n) => n.ch ?? 0));
   const lines = new Map<N, Partial<Record<ExprKind, { at: number; v: number }[]>>>();
@@ -216,6 +218,41 @@ export function mpeExpr<N extends RecordedNote & { ch?: number }, C extends Reco
       if (clean) expr[k] = clean;
     }
     return { ...n, expr };
+  });
+  return { notes: out, ccs: rest };
+}
+
+/**
+ * Polyfone aftertouch naar `Note.expr.press`: druk op een toets (soort 4, nummer de toets) wordt de druklijn van de noot
+ * die op dat kanaal (en in die lusronde) op die toets klinkt, in tellen vanaf zijn begin. Druk zonder klinkende noot valt
+ * weg (een keyboard stuurt nog even na bij het loslaten). Alle andere controllers blijven zoals ze waren.
+ */
+export function polyExpr<N extends RecordedNote & { ch?: number; lap?: number }, C extends RecordedCc & { ch?: number; lap?: number }>(notes: N[], ccs: C[]): { notes: (N & { expr?: NoteExpr })[]; ccs: C[] } {
+  if (!ccs.some((c) => c.kind === CTL_POLY)) return { notes, ccs };
+  const lines = new Map<N, ExprPt[]>();
+  const rest: C[] = [];
+  for (const c of ccs) {
+    if (c.kind !== CTL_POLY) {
+      rest.push(c);
+      continue;
+    }
+    let hit: N | undefined;
+    for (const n of notes) {
+      if (n.pitch !== c.num || (n.ch ?? 0) !== (c.ch ?? 0) || (n.lap ?? 0) !== (c.lap ?? 0)) continue;
+      if (c.at >= n.start - MPE_EARLY && c.at < n.start + n.length && (!hit || n.start > hit.start)) hit = n;
+    }
+    if (!hit) continue;
+    const l = lines.get(hit) ?? [];
+    l.push({ at: Math.max(0, (c.at - hit.start) * 4), v: c.v });
+    lines.set(hit, l);
+  }
+  const out = notes.map((n) => {
+    const pts = lines.get(n);
+    if (!pts) return n;
+    const byAt = new Map<number, number>();
+    for (const p of pts) byAt.set(Math.round(p.at * 1e6) / 1e6, p.v);
+    const press = cleanExpr("press", [...byAt].map(([at, v]) => ({ at, v })), n.length * 4);
+    return press ? { ...n, expr: { ...n.expr, press } } : n;
   });
   return { notes: out, ccs: rest };
 }

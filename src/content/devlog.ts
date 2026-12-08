@@ -15,6 +15,18 @@ export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
     version: "0.251.0",
+    title: "Polyphonic aftertouch",
+    items: [
+      "Press harder on a single key of your keyboard and that note alone changes: OhMyDAW now records aftertouch per key as the pressure line of that note.",
+      "See and draw it in the piano roll under Note expression > Pressure. MIDI files with aftertouch per key come in and go out with it.",
+      "Plug-ins and external instruments get it back as aftertouch per key, so a synth that responds to it plays exactly what you played.",
+      "In the Sampler, choose what pressure does: open the filter or make the note louder, with an Amount to set how far.",
+    ],
+    media: [{ src: "/devlog/polyat.jpg", alt: "The piano roll with Pressure (per note) open: the pressure line of the selected note rising from 40 to 100" }],
+  },
+  {
+    date: "2026-12-08",
+    version: "0.251.0",
     title: "See the Multiband compressor work",
     items: [
       "The Multiband window now shows how much each band is turning down while you play: a bar with the number under each band, and the band dipping in the graph.",

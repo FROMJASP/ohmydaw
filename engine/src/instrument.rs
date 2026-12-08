@@ -15,7 +15,7 @@
 //! Geen allocatie in de audiothread: de noten staan vooraf gesorteerd, de events
 //! gaan via een vaste rij op de stack.
 
-use ohmydaw_plugins::shm::{pack_chan, rank, NoteEvent, CTL_BEND, CTL_CC, CTL_PROGRAM, MAX_EVENTS};
+use ohmydaw_plugins::shm::{pack_chan, rank, NoteEvent, CTL_BEND, CTL_CC, CTL_POLY, CTL_PROGRAM, MAX_EVENTS};
 
 use crate::fx::{instrument_slot, FxPlan, Rack};
 use crate::synth::NoteSpec;
@@ -32,11 +32,14 @@ pub struct InstPlan {
     lanes: Vec<(u8, u8, Option<u16>, Vec<(i64, u16)>)>,
     /// De langste noot, in monsters: zo ver terug zoeken naar noten die nog klinken.
     span: i64,
+    /// Zo ver voor het begin van een noot telt druk op zijn toets nog voor die noot (5 ms, zoals de sampler).
+    early: i64,
 }
 
 impl InstPlan {
     /// `ccs`: (seconde, soort, nummer, waarde) zoals `ccInSeconds` in src/lib/midiCc.ts ze geeft
-    /// (soort 0 CC, 1 pitch bend 0..16383, 2 aftertouch, 3 program change; plus kanaal × 16).
+    /// (soort 0 CC, 1 pitch bend 0..16383, 2 aftertouch, 3 program change, 4 aftertouch per toets met de toets als
+    /// nummer; plus kanaal × 16).
     pub fn new(notes: &[NoteSpec], ccs: &[(f64, u8, u8, u16)], sample_rate: u32) -> InstPlan {
         let sr = sample_rate as f64;
         let mut ons: Vec<(i64, i64, u8, u8, u8)> = notes
@@ -63,10 +66,10 @@ impl InstPlan {
         let span = ons.iter().map(|x| x.1 - x.0).max().unwrap_or(0);
         let mut ctls: Vec<(i64, u8, u8, u16)> = ccs
             .iter()
-            .filter(|c| c.0.is_finite() && c.1 & 15 <= 3)
+            .filter(|c| c.0.is_finite() && c.1 & 15 <= CTL_POLY)
             .map(|&(t, kind, num, v)| {
                 let base = kind & 15;
-                ((t * sr).round() as i64, kind, if base == CTL_CC { num.min(127) } else { 0 }, v.min(if base == CTL_BEND { 16383 } else { 127 }))
+                ((t * sr).round() as i64, kind, if base == CTL_CC || base == CTL_POLY { num.min(127) } else { 0 }, v.min(if base == CTL_BEND { 16383 } else { 127 }))
             })
             .collect();
         ctls.sort_by_key(|c| c.0);
@@ -77,7 +80,7 @@ impl InstPlan {
                 None => lanes.push((kind, num, default_of(kind, num), vec![(t, v)])),
             }
         }
-        InstPlan { ons, offs, ctls, lanes, span }
+        InstPlan { ons, offs, ctls, lanes, span, early: (0.005 * sr) as i64 }
     }
 
     /// De events van de buffer `from..from + frames` in `out`, op volgorde van monster (uit
@@ -103,8 +106,9 @@ impl InstPlan {
         };
         if from == entry {
             push(NoteEvent::AllOff { frame: 0 }, 0, &mut n);
-            // Elke controller op de waarde die hier geldt (de laatste ervoor, anders zijn beginwaarde).
-            for (kind, num, dflt, pts) in &self.lanes {
+            // Elke controller op de waarde die hier geldt (de laatste ervoor, anders zijn beginwaarde); de druk per toets
+            // hieronder bij zijn noot.
+            for (kind, num, dflt, pts) in self.lanes.iter().filter(|l| l.0 & 15 != CTL_POLY) {
                 let i = pts.partition_point(|p| p.0 < from);
                 let v = if i > 0 { Some(pts[i - 1].1) } else { *dflt };
                 if let Some(v) = v {
@@ -118,6 +122,13 @@ impl InstPlan {
                 }
                 if b > from {
                     push(NoteEvent::On { frame: 0, key, vel }, ch, &mut n);
+                    // Met de druk die deze noot hier had (de laatste op zijn toets sinds zijn begin).
+                    if let Some((kind, _, _, pts)) = self.lanes.iter().find(|l| l.0 & 15 == CTL_POLY && l.0 >> 4 == ch && l.1 == key) {
+                        let i = pts.partition_point(|p| p.0 < from);
+                        if i > 0 && pts[i - 1].0 >= a - self.early {
+                            push(ctl(0, *kind, key, pts[i - 1].1), ch, &mut n);
+                        }
+                    }
                 }
             }
         }
@@ -176,10 +187,11 @@ impl InstPlan {
 }
 
 /// Waar een controller staat als het spoor er (nog) niets voor zegt, zoals `laneDefault` in midiCc.ts.
-/// Program change heeft er geen: dan blijft de klank die in de plug-in gekozen is.
+/// Program change heeft er geen: dan blijft de klank die in de plug-in gekozen is. Aftertouch per toets ook niet: die
+/// hoort bij een noot, en een noot die bij een sprong opnieuw begint krijgt zijn druk bij het volgende punt.
 pub(crate) fn default_of(kind: u8, num: u8) -> Option<u16> {
     match (kind & 15, num) {
-        (CTL_PROGRAM, _) => None,
+        (CTL_PROGRAM, _) | (CTL_POLY, _) => None,
         (CTL_BEND, _) => Some(8192),
         (CTL_CC, 7) => Some(100),
         (CTL_CC, 10) => Some(64),
@@ -194,6 +206,7 @@ fn ctl(frame: u32, kind: u8, num: u8, v: u16) -> NoteEvent {
     match kind {
         CTL_CC => NoteEvent::Ctl { frame, kind, a: num, b: (v & 127) as u8 },
         CTL_BEND => NoteEvent::Ctl { frame, kind, a: (v & 127) as u8, b: (v >> 7 & 127) as u8 },
+        CTL_POLY => NoteEvent::Ctl { frame, kind, a: num, b: (v & 127) as u8 },
         _ => NoteEvent::Ctl { frame, kind, a: (v & 127) as u8, b: 0 },
     }
 }
@@ -286,6 +299,23 @@ mod tests {
         );
         // Vanaf het begin: program heeft geen beginwaarde.
         assert!(!evs(&p, 0, 0, 5).iter().any(|e| matches!(e, NoteEvent::Ctl { kind: CTL_PROGRAM, .. })));
+    }
+
+    #[test]
+    fn aftertouch_per_toets_na_de_aanslag_en_niet_bij_een_sprong() {
+        // Samplerate 100: noot 60 op 0,1 s, druk 90 op die toets op hetzelfde monster en 50 op 0,2 s.
+        let notes = [NoteSpec { start: 0.1, length: 0.3, pitch: 60.0, vel: 100.0, rel: 0.0, ch: 0 }];
+        let p = InstPlan::new(&notes, &[(0.1, CTL_POLY, 60, 90), (0.2, CTL_POLY, 60, 50)], 100);
+        assert_eq!(evs(&p, 5, 0, 10), vec![NoteEvent::On { frame: 5, key: 60, vel: 100 }, NoteEvent::Ctl { frame: 5, kind: CTL_POLY, a: 60, b: 90 }]);
+        assert_eq!(evs(&p, 15, 0, 10), vec![NoteEvent::Ctl { frame: 5, kind: CTL_POLY, a: 60, b: 50 }]);
+        // Een sprong midden in de noot: de noot weer aan met de druk van daar.
+        assert_eq!(
+            evs(&p, 25, 25, 10),
+            vec![NoteEvent::AllOff { frame: 0 }, NoteEvent::On { frame: 0, key: 60, vel: 100 }, NoteEvent::Ctl { frame: 0, kind: CTL_POLY, a: 60, b: 50 }]
+        );
+        // Een druk van een eerdere noot op die toets telt niet.
+        let p = InstPlan::new(&[NoteSpec { start: 0.5, length: 0.3, pitch: 60.0, vel: 100.0, rel: 0.0, ch: 0 }], &[(0.2, CTL_POLY, 60, 50)], 100);
+        assert_eq!(evs(&p, 60, 60, 10), vec![NoteEvent::AllOff { frame: 0 }, NoteEvent::On { frame: 0, key: 60, vel: 100 }]);
     }
 
     #[test]

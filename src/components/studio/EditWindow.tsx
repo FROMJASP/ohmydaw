@@ -4673,7 +4673,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           d.tracks = [...list.slice(0, at2), fresh, ...list.slice(at2)];
           target = fresh;
         }
-        const notes = part.notes.map((n) => ({ id: noteId(), pitch: n.pitch, start: n.start, length: n.length, vel: n.vel, ...(n.rel ? { rel: n.rel } : {}) }));
+        const notes = part.notes.map((n) => ({ id: noteId(), pitch: n.pitch, start: n.start, length: n.length, vel: n.vel, ...(n.rel ? { rel: n.rel } : {}), ...(n.expr ? { expr: n.expr } : {}) }));
         const clip: MidiClip = { id: midiClipId(), start: at, bars: barsFor(notes), notes, ...(part.cc ? { cc: part.cc } : {}) };
         putClips(d, target!.id, placeClip(clipsIn(d, target!.id), clip, timeMap(d)));
       });

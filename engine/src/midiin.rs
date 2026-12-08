@@ -46,7 +46,8 @@ pub enum MsgKind {
     Note { key: u8, vel: u8 },
     Sustain(bool),
     AllOff,
-    /// Een controller, pitch bend (a lsb, b msb), aftertouch (a) of programmawissel (a), als in `shm::CTL_*`:
+    /// Een controller, pitch bend (a lsb, b msb), aftertouch (a), programmawissel (a) of aftertouch per toets (a toets,
+    /// b druk), als in `shm::CTL_*`:
     /// gaat live naar instrument-plug-ins.
     Ctl { kind: u8, a: u8, b: u8 },
 }
@@ -67,6 +68,8 @@ pub fn parse(bytes: &[u8]) -> Option<MsgKind> {
         },
         0xE0 => Some(MsgKind::Ctl { kind: ohmydaw_plugins::shm::CTL_BEND, a: d1 & 0x7F, b: d2 & 0x7F }),
         0xD0 => Some(MsgKind::Ctl { kind: ohmydaw_plugins::shm::CTL_PRESSURE, a: d1 & 0x7F, b: 0 }),
+        // Aftertouch per toets: `a` de toets, `b` de druk.
+        0xA0 => Some(MsgKind::Ctl { kind: ohmydaw_plugins::shm::CTL_POLY, a: d1 & 0x7F, b: d2 & 0x7F }),
         0xC0 => Some(MsgKind::Ctl { kind: ohmydaw_plugins::shm::CTL_PROGRAM, a: d1 & 0x7F, b: 0 }),
         _ => None,
     }
@@ -164,8 +167,8 @@ pub struct RecMsg {
     pub ch: u8,
 }
 
-/// Een opgenomen controller, in monsters op de tijdbalk: soort als `shm::CTL_*`, nummer (CC), waarde (pitch bend
-/// 0 tot 16383).
+/// Een opgenomen controller, in monsters op de tijdbalk: soort als `shm::CTL_*`, nummer (CC, of de toets bij aftertouch
+/// per toets), waarde (pitch bend 0 tot 16383).
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecCc {
@@ -180,7 +183,7 @@ pub struct RecCc {
 
 /// Opgenomen controllers op hun plek, elke lusronde apart (zoals de noten in `assemble`).
 pub fn assemble_ccs(events: &[RecMsg], looped: Option<(f64, f64)>) -> Vec<RecCc> {
-    use ohmydaw_plugins::shm::{CTL_BEND, CTL_CC};
+    use ohmydaw_plugins::shm::{CTL_BEND, CTL_CC, CTL_POLY};
     let mut out: Vec<RecCc> = events
         .iter()
         .filter(|e| e.ctl > 0)
@@ -188,7 +191,7 @@ pub fn assemble_ccs(events: &[RecMsg], looped: Option<(f64, f64)>) -> Vec<RecCc>
             let (pos, lap) = norm_lap(e.pos, e.lap, looped);
             let kind = e.ctl - 1;
             let (num, v) = match kind {
-                CTL_CC => (e.key, e.vel as u16),
+                CTL_CC | CTL_POLY => (e.key, e.vel as u16),
                 CTL_BEND => (0, (e.vel as u16) << 7 | e.key as u16),
                 _ => (0, e.key as u16),
             };
@@ -395,6 +398,8 @@ pub struct Live {
     /// Round robin (sampler.rs): per stem de hoeveelste noot op zijn toets, en de teller per toets.
     rr: [u32; MAX_VOICES],
     rr_count: [u32; 128],
+    /// Druk per stem van de sampler (aftertouch per toets, 0 tot 1).
+    press: [f64; MAX_VOICES],
     clock: i64,
     sr: f64,
     scratch: Vec<f32>,
@@ -419,6 +424,7 @@ pub fn link(sample_rate: u32) -> (MidiSide, Live, LiveRender) {
             vz: [[[0.0; 2]; 2]; MAX_VOICES],
             rr: [0; MAX_VOICES],
             rr_count: [0; 128],
+            press: [0.0; MAX_VOICES],
             clock: 0,
             sr: sample_rate as f64,
             scratch: vec![0.0; 8192],
@@ -473,10 +479,20 @@ impl Live {
                 for t in targets.list.iter().filter(|t| t.dest() == Dest::Plugin && t.port.is_none_or(|p| p == m.port)) {
                     let _ = self.plug_tx.push((t.track as u16, ohmydaw_plugins::shm::NoteEvent::Ctl { frame: 0, kind, a, b }.pack()));
                 }
+                // Aftertouch per toets naar de sampler: de druk van de stem die op die toets klinkt (filter of volume).
+                if kind == ohmydaw_plugins::shm::CTL_POLY {
+                    for t in targets.list.iter().filter(|t| matches!(t.dest(), Dest::Sampler(_)) && t.port.is_none_or(|p| p == m.port)) {
+                        for (vi, v) in self.voices.iter().enumerate() {
+                            if v.on && v.track == t.track && v.key == a && v.len.is_none() && self.snd[vi].is_some() {
+                                self.press[vi] = b as f64 / 127.0;
+                            }
+                        }
+                    }
+                }
                 continue;
             }
             let (rec_tx, clock, chains) = (&mut self.rec_tx, self.clock, &mut self.chains);
-            let mut out = Outs { voices: &mut self.voices, snd: &mut self.snd, vz: &mut self.vz, rr: &mut self.rr, rr_count: &mut self.rr_count, sounds: &targets.sounds, plug_tx: &mut self.plug_tx, ext_tx: &mut self.ext_tx, now, clock, sr: self.sr };
+            let mut out = Outs { voices: &mut self.voices, snd: &mut self.snd, vz: &mut self.vz, rr: &mut self.rr, rr_count: &mut self.rr_count, press: &mut self.press, sounds: &targets.sounds, plug_tx: &mut self.plug_tx, ext_tx: &mut self.ext_tx, now, clock, sr: self.sr };
             self.sustain.apply(m.port, m.kind, |key, vel| {
                 if heard.record {
                     let _ = rec_tx.push(RecMsg { pos: heard.pos + k as f64 - heard.delay, lap: heard.lap, port: m.port, key, vel, rec: heard.rec, run: heard.run, ctl: 0, ch: m.ch });
@@ -496,7 +512,7 @@ impl Live {
             let t = targets.list.get(i).filter(|t| t.fx.is_some());
             let here = t.map(|t| (t.track, t.dest()));
             let chain = &mut self.chains[i];
-            let mut out = Outs { voices: &mut self.voices, snd: &mut self.snd, vz: &mut self.vz, rr: &mut self.rr, rr_count: &mut self.rr_count, sounds: &targets.sounds, plug_tx: &mut self.plug_tx, ext_tx: &mut self.ext_tx, now, clock: self.clock, sr: self.sr };
+            let mut out = Outs { voices: &mut self.voices, snd: &mut self.snd, vz: &mut self.vz, rr: &mut self.rr, rr_count: &mut self.rr_count, press: &mut self.press, sounds: &targets.sounds, plug_tx: &mut self.plug_tx, ext_tx: &mut self.ext_tx, now, clock: self.clock, sr: self.sr };
             if self.chain_track[i] != here {
                 // Een ander spoor (of geen keten meer) op deze plek: wat de keten liet klinken gaat los.
                 if let Some((track, dest)) = self.chain_track[i] {
@@ -564,6 +580,8 @@ impl Live {
                 if let Some(s) = self.snd[vi].as_deref() {
                     let z = &mut self.vz[vi];
                     let mut ended = false;
+                    // Druk per noot: eens per buffer (een filter uitrekenen kost sin en cos).
+                    let (pg, filt) = if s.uses_press() { s.pressed(self.press[vi]) } else { (1.0, s.filter) };
                     for (j, out) in buf.iter_mut().enumerate() {
                         let at = self.clock + j as i64 - v.t0;
                         if at < 0 {
@@ -573,7 +591,9 @@ impl Live {
                             ended = true;
                             break;
                         };
-                        if let Some(f) = s.filter {
+                        x[0] *= pg;
+                        x[1] *= pg;
+                        if let Some(f) = filt {
                             for c in 0..2 {
                                 let y = f[0] * x[c] + z[c][0];
                                 z[c][0] = f[1] * x[c] - f[3] * y + z[c][1];
@@ -635,6 +655,7 @@ struct Outs<'a> {
     vz: &'a mut [[[f64; 2]; 2]; MAX_VOICES],
     rr: &'a mut [u32; MAX_VOICES],
     rr_count: &'a mut [u32; 128],
+    press: &'a mut [f64; MAX_VOICES],
     sounds: &'a [Arc<crate::sampler::SamplerSound>],
     plug_tx: &'a mut rtrb::Producer<(u16, u32)>,
     ext_tx: &'a mut rtrb::Producer<ExtEv>,
@@ -659,6 +680,7 @@ impl Outs<'_> {
                     // Een kloon van de Arc: geen allocatie. De stem rekent met dit geluid tot hij klaar is.
                     self.snd[slot] = Some(sound.clone());
                     self.vz[slot] = [[0.0; 2]; 2];
+                    self.press[slot] = 0.0;
                     if vel > 0 {
                         let c = &mut self.rr_count[(key & 127) as usize];
                         self.rr[slot] = *c;
@@ -981,6 +1003,56 @@ mod tests {
         let ctl = |kind, a, b| (2u16, NoteEvent::Ctl { frame: 0, kind, a, b }.pack());
         assert_eq!(got, vec![ctl(CTL_CC, 1, 64), ctl(CTL_BEND, 0, 96), ctl(CTL_PRESSURE, 90, 0)]);
         assert!(live.voices.iter().all(|v| !v.on));
+    }
+
+    #[test]
+    fn aftertouch_per_toets_naar_plugin_sampler_en_opname() {
+        use ohmydaw_plugins::shm::{NoteEvent, CTL_POLY};
+        assert_eq!(parse(&[0xA2, 60, 99]), Some(MsgKind::Ctl { kind: CTL_POLY, a: 60, b: 99 }));
+        let sp: crate::sampler::SamplerSpec = serde_json::from_str(r#"{"takeId":"t","mode":"oneshot","pressTo":"volume"}"#).unwrap();
+        let snd = Arc::new(crate::sampler::SamplerSound::new(&sp, vec![vec![0.1; 48000]], 48000));
+        let targets = LiveTargets {
+            list: vec![
+                LiveTarget { keys: crate::midiin::ALL_KEYS, track: 2, port: None, synth: None, fx: None, ext: false, sampler: None },
+                LiveTarget { keys: crate::midiin::ALL_KEYS, track: 5, port: None, synth: None, fx: None, ext: false, sampler: Some(0) },
+            ],
+            sounds: vec![snd],
+        };
+        let (side, mut live, mut render) = link(48000);
+        let mut rec = side.rec_rx;
+        let heard = Heard { playing: true, record: true, rec: true, run: 1, pos: 0.0, lap: 0, delay: 0.0 };
+        let t = Instant::now();
+        let send = |bytes: [u8; 3]| side.tx.lock().unwrap().push(LiveMsg { port: 0, ch: 0, kind: parse(&bytes).unwrap(), at: t }).unwrap();
+        let peak = |l: &[f32]| l.iter().fold(0f32, |m, v| m.max(v.abs()));
+        send([0x90, 60, 127]);
+        send([0x90, 64, 127]);
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        live.process(&targets, &heard, t, &G, &mut l, &mut r);
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        live.process(&targets, &heard, t, &G, &mut l, &mut r);
+        let before = peak(&l);
+        assert!(before > 0.05, "{before}");
+        // Volle druk op toets 60: die stem +12 dB, toets 64 blijft.
+        send([0xA0, 60, 127]);
+        let (mut l, mut r) = (vec![0f32; 256], vec![0f32; 256]);
+        live.process(&targets, &heard, t, &G, &mut l, &mut r);
+        let after = peak(&l);
+        let want = before / 2.0 * (1.0 + 10f32.powf(12.0 / 20.0));
+        assert!((after - want).abs() < want * 0.01, "{after} {want}");
+        let pressed: Vec<f64> = live.press.iter().copied().filter(|&p| p > 0.0).collect();
+        assert_eq!(pressed, vec![1.0]);
+        // De plug-in krijgt het als controller, de opname bewaart toets en druk.
+        let mut got = vec![];
+        while let Ok(e) = render.plug_rx.pop() {
+            got.push(e);
+        }
+        assert!(got.contains(&(2u16, NoteEvent::Ctl { frame: 0, kind: CTL_POLY, a: 60, b: 127 }.pack())));
+        let mut msgs = vec![];
+        while let Ok(m) = rec.pop() {
+            msgs.push(m);
+        }
+        let ccs = assemble_ccs(&msgs, None);
+        assert_eq!(ccs.iter().map(|c| (c.kind, c.num, c.v)).collect::<Vec<_>>(), vec![(CTL_POLY, 60, 127)]);
     }
 
     #[test]

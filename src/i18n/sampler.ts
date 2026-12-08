@@ -30,4 +30,8 @@ export const SMP = {
   roundRobinTip: "Round robin: alternate zones with the same keys and velocity",
   velFade: "X-fade",
   velFadeTip: "Crossfade between velocity layers",
+  press: "Pressure",
+  pressTip: "Aftertouch per key: pressing harder opens the filter or makes the note louder",
+  pressTo: { off: "Off", filter: "Filter", volume: "Volume" } as Record<string, string>,
+  pressAmount: "Amount",
 };

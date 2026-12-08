@@ -3,7 +3,9 @@
 // (2 tot 16, de onderste zone), met daarop pitch bend (bereik 48 halve tonen), kanaal-aftertouch en CC 74. Vooraf de
 // MPE-configuratie (RPN 6 op kanaal 1) en het bend-bereik (RPN 0). De motor zet het kanaal van een noot in
 // `NoteSpec::ch` en dat van een controller in de soort (`soort | kanaal << 4`); VST3 maakt er note expression van.
-// Zonder React; nagerekend in scripts/verify-mpe.ts.
+// Heeft een noot alleen druk (geen bend of timbre, zoals een opname met polyfone aftertouch), dan hoeft het geen MPE te
+// zijn: de druk gaat als aftertouch per toets (soort 4, `polyOut`) op het kanaal van het spoor; de sampler krijgt de druk
+// altijd zo. Zonder React; nagerekend in scripts/verify-mpe.ts.
 
 import { audibleNotes, BEATS_PER_BAR, type ExprPt, type MidiClip, type NoteExpr } from "./midi";
 import type { CcEvent } from "./midiCc";
@@ -47,8 +49,46 @@ export function cleanExpr(kind: ExprKind, pts: ExprPt[] | undefined, length: num
 
 /** Of een noot expressie heeft (een lijn met punten). */
 export const hasExpr = (e: NoteExpr | undefined) => !!e && EXPR_KINDS.some((k) => !!e[k]?.length);
-/** Of een spoor MPE nodig heeft: een klinkende noot met expressie. */
-export const usesMpe = (clips: MidiClip[] | undefined) => !!clips?.some((c) => c.notes.some((n) => !n.mute && hasExpr(n.expr)));
+/** Of een noot expressie heeft die alleen MPE kan dragen: toonhoogte of timbre (druk kan ook als aftertouch per toets). */
+export const needsMpe = (e: NoteExpr | undefined) => !!e && (!!e.bend?.length || !!e.timbre?.length);
+/** Of een spoor MPE nodig heeft: een klinkende noot met bend of timbre. */
+export const usesMpe = (clips: MidiClip[] | undefined) => !!clips?.some((c) => c.notes.some((n) => !n.mute && needsMpe(n.expr)));
+/** Of een spoor druk per noot heeft (dan zonder MPE: aftertouch per toets). */
+export const usesPress = (clips: MidiClip[] | undefined) => !!clips?.some((c) => c.notes.some((n) => !n.mute && !!n.expr?.press?.length));
+
+/** Soort van een controller voor aftertouch per toets (`shm::CTL_POLY`): nummer is de toets. */
+export const CTL_POLY = 4;
+
+/**
+ * De druklijn van een noot als stappen [tel vanaf het begin van de noot, waarde 0 tot 127]: de beginwaarde op 0, dan per
+ * `EXPR_STEP` tel alleen waar de afgeronde waarde verandert. Leeg zonder druk. Gedeeld door `polyOut` en .mid (smf.ts).
+ */
+export function pressSteps(pts: ExprPt[] | undefined, qLen: number): [number, number][] {
+  if (!pts?.length) return [];
+  let last = Math.round(exprAt(pts, 0, 0));
+  const out: [number, number][] = [[0, last]];
+  for (let q = EXPR_STEP; q < qLen - EPS; q += EXPR_STEP) {
+    const v = Math.round(exprAt(pts, q, 0));
+    if (v !== last) out.push([q, v]);
+    last = v;
+  }
+  return out;
+}
+
+/**
+ * Druk per noot als aftertouch per toets (soort `CTL_POLY`, nummer de toets) op het kanaal van het spoor, in seconden:
+ * alleen noten met een druklijn. Na het eind van de noot niets meer (de toets kan dan een andere noot zijn).
+ */
+export function polyOut(clips: MidiClip[] | undefined, map: TimeMap): CcEvent[] {
+  const out: CcEvent[] = [];
+  for (const c of clips ?? []) {
+    const at = map.sec(c.start);
+    const beat = map.barSeconds(0) / BEATS_PER_BAR;
+    const sec = (q: number) => (map.constant ? at + q * beat : at + map.secOfQuarters(c.start, 0, q));
+    for (const n of audibleNotes(c, map)) for (const [q, v] of pressSteps(n.expr?.press, n.length)) out.push([sec(n.start + q), CTL_POLY, n.pitch, v]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
 
 /** Een toonhoogte in halve tonen als pitch bend van 14 bits (8192 is het midden). */
 export const bend14 = (st: number) => Math.max(0, Math.min(16383, Math.round(8192 + (st / MPE_BEND) * 8192)));

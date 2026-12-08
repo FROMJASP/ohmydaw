@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use memmap2::MmapMut;
 
 pub const MAGIC: u32 = 0x4f4d_4450; // "OMDP"
-pub const VERSION: u32 = 9;
+pub const VERSION: u32 = 10;
 /// Zoveel plug-ins tegelijk.
 pub const MAX_SLOTS: usize = 256;
 /// Zoveel monsters per verzoek; een grotere buffer gaat in stukken.
@@ -61,7 +61,7 @@ pub const BATCH: u16 = 0x8000;
 /// `AllOff` (met monster) zet alle klinkende noten uit (springen, lusronde, stoppen). `Off` draagt de
 /// release velocity (0 is niet gezet). `Ctl` is een controller (VERSION 6, docs/pianoroll.md stap 3):
 /// `kind` 0 CC (`a` nummer, `b` waarde), 1 pitch bend (`a` laag, `b` hoog: 14 bits, 8192 is het midden),
-/// 2 kanaal-aftertouch (`a`), 3 program change (`a`).
+/// 2 kanaal-aftertouch (`a`), 3 program change (`a`), 4 aftertouch per toets (VERSION 10: `a` toets, `b` druk).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NoteEvent {
     On { frame: u32, key: u8, vel: u8 },
@@ -74,6 +74,8 @@ pub const CTL_CC: u8 = 0;
 pub const CTL_BEND: u8 = 1;
 pub const CTL_PRESSURE: u8 = 2;
 pub const CTL_PROGRAM: u8 = 3;
+/// Polyfone aftertouch (VERSION 10): druk op één toets.
+pub const CTL_POLY: u8 = 4;
 
 /// MPE (VERSION 7, docs/pianoroll.md stap 7): het event direct hierna hoort op MIDI-kanaal `ch` (0 tot 15);
 /// zonder zo'n voorvoegsel is het kanaal 0. Gecodeerd als soort 2 met bit 15 (`AllOff` heeft daar 0). `rank`
@@ -93,6 +95,8 @@ pub fn rank(v: u32) -> (u32, u8) {
     }
     let k = match NoteEvent::unpack(v) {
         NoteEvent::AllOff { .. } => 0,
+        // Aftertouch per toets na de aanslag op hetzelfde monster: een instrument negeert druk op een toets die niet klinkt.
+        NoteEvent::Ctl { kind: CTL_POLY, .. } => 4,
         NoteEvent::Ctl { .. } => 1,
         NoteEvent::Off { .. } => 2,
         NoteEvent::On { .. } => 3,
@@ -132,6 +136,7 @@ impl NoteEvent {
             NoteEvent::Ctl { kind: CTL_BEND, a, b, .. } => ([0xE0 | ch, a & 127, b & 127], 3),
             NoteEvent::Ctl { kind: CTL_PRESSURE, a, .. } => ([0xD0 | ch, a & 127, 0], 2),
             NoteEvent::Ctl { kind: CTL_PROGRAM, a, .. } => ([0xC0 | ch, a & 127, 0], 2),
+            NoteEvent::Ctl { kind: CTL_POLY, a, b, .. } => ([0xA0 | ch, a & 127, b & 127], 3),
             _ => ([0; 3], 0),
         }
     }

@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Take } from "@/db/schema";
 import { SMP } from "@/i18n/sampler";
-import { DEFAULT_ADSR, layerVelocity, MAX_VEL_FADE, noteName, OPEN, SAMPLER_MODES, SLICE_BASE, spreadKeys, withZones, zonesOf, type SamplerInstrument, type SamplerZone } from "@/lib/sampler";
+import { DEFAULT_ADSR, layerVelocity, MAX_VEL_FADE, noteName, OPEN, PRESS_CUTOFF, SAMPLER_MODES, SAMPLER_PRESS, SLICE_BASE, spreadKeys, withZones, zonesOf, type SamplerInstrument, type SamplerPress, type SamplerZone } from "@/lib/sampler";
 import { SAMPLE_DRAG } from "@/lib/sampleLibrary";
 import { rangePeaks } from "@/lib/wavePeaks";
 import { TAKE_DRAG } from "./ClipsList";
@@ -323,6 +323,31 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
           </>
         )}
         {num(SMP.gain, inst.gain ?? 0, -36, 12, 0.5, `${(inst.gain ?? 0).toFixed(1)} dB`, (v) => onChange({ ...inst, gain: v }))}
+        {inst.press && num(SMP.pressAmount, inst.press.amount, 0, 1, 0.01, `${Math.round(inst.press.amount * 100)}%`, (v) => onChange({ ...inst, press: { ...inst.press!, amount: v } }))}
+      </div>
+      {/* Druk per noot (polyfone aftertouch): opent het filter of geeft volume erbij. */}
+      <div className="smprow smppress" title={SMP.pressTip}>
+        <span>{SMP.press}</span>
+        <span className="seg">
+          {([undefined, ...SAMPLER_PRESS] as (SamplerPress | undefined)[]).map((to) => (
+            <button
+              key={to ?? "off"}
+              data-press={to ?? "off"}
+              className={`b ${inst.press?.to === to ? "on" : "dark"}`}
+              aria-pressed={inst.press?.to === to}
+              onClick={() => {
+                const next = { ...inst };
+                if (to) next.press = { to, amount: inst.press?.amount ?? 1 };
+                else delete next.press;
+                // Druk op het filter doet niets met een open filter: dan dicht tot PRESS_CUTOFF, zodat drukken het opent.
+                if (to === "filter" && filter.cutoff >= OPEN) next.filter = { ...filter, cutoff: PRESS_CUTOFF };
+                onChange(next);
+              }}
+            >
+              {SMP.pressTo[to ?? "off"]}
+            </button>
+          ))}
+        </span>
       </div>
     </div>
   );

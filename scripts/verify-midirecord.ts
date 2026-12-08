@@ -137,6 +137,15 @@ check("mpe: het blok houdt de lijnen", mclip.notes.map((n) => n.expr), [{ bend: 
 const early = recordedClip([{ start: 0.99, length: 0.5, pitch: 60, vel: 90, expr: { bend: [{ at: 0, v: 3 }, { at: 0.02, v: 5 }, { at: 1, v: 7 }] } }], 1)!;
 check("mpe: vroege noot schuift zijn lijn", early.notes[0].expr!.bend!.map((p) => [Math.round(p.at * 100) / 100, p.v]), [[0, 5], [0.96, 7]]);
 
+// Polyfone aftertouch (soort 4, nummer de toets) op één kanaal: de druklijn van de noot op die toets, in tellen vanaf zijn
+// begin; na het loslaten valt hij weg, de rest blijft een baan.
+const pn = [{ start: 1, length: 0.5, pitch: 60, vel: 90, lap: 0, ch: 0 }, { start: 1, length: 0.5, pitch: 64, vel: 90, lap: 0, ch: 0 }];
+const px = mpeExpr(pn, [M(1, 4, 60, 50, 0), M(1.25, 4, 60, 90, 0), M(1.125, 4, 64, 20, 0), M(1.6, 4, 60, 30, 0), M(1.1, 0, 1, 50, 0)]);
+check("aftertouch per toets: druk op de noot van die toets", px.notes.map((n) => n.expr), [{ press: [{ at: 0, v: 50 }, { at: 1, v: 90 }] }, { press: [{ at: 0.5, v: 20 }] }]);
+check("aftertouch per toets: de rest blijft", px.ccs.map((c) => [c.kind, c.num]), [[0, 1]]);
+// Een andere ronde of een ander kanaal telt niet.
+check("aftertouch per toets: andere ronde", mpeExpr([pn[0]], [{ ...M(1, 4, 60, 50, 0), lap: 1 }]).notes[0].expr, undefined);
+
 if (failures) {
   console.log(`\n${failures} controle(s) mislukt`);
   process.exit(1);
