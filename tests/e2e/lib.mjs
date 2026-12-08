@@ -116,6 +116,14 @@ export function appInit() {
       case "plugin:app|version": return "0.14.0";
       case "engine_start": case "engine_ensure": return info;
       case "engine_missing_samples": return [];
+      // Aanslagen van een take (audio kwantiseren, audio-editor): window.__transients = [seconde, ...], sterkte 0,9.
+      case "engine_take_transients": {
+        const hits = window.__transients;
+        if (!hits) return null;
+        const out = new ArrayBuffer(hits.length * 12), v = new DataView(out);
+        hits.forEach((t, i) => { v.setFloat64(i * 12, t, true); v.setFloat32(i * 12 + 8, 0.9, true); });
+        return out;
+      }
       case "engine_devices": return [{ id: "coreaudio:x", host: "CoreAudio", name: "Fake", inputChannels: 2, outputChannels: 2, sampleRates: [48000], bufferMin: 15, bufferMax: 4096, defaultInput: true, defaultOutput: true }];
       case "engine_midi_ports": case "engine_midi_outputs": return [];
       // Lijsten die de echte app altijd geeft (nooit null).

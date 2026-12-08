@@ -130,6 +130,7 @@ Een zuivere sinus en stilte geven geen aanslagen (rekenruis van de FFT telt niet
 
 ## Nog niet
 
-- Markers met de hand slepen of zetten (nu alleen via kwantiseren).
+Markers met de hand zetten en slepen: de audio-editor (docs/audioeditor.md).
+
 - Kwantiseren naar een groove of naar een ander spoor (groove-template uit een opname).
 - Transiënten in de browserstudio (alleen de app).

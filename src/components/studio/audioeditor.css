@@ -1,0 +1,12 @@
+/* De audio-editor (docs/audioeditor.md): op de plek van de piano roll (.drumed), canvas buiten React. */
+.studio .drumed.aed .aedbody { position: relative; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; background: var(--bg11); }
+.studio .drumed.aed .aedspace { height: 1px; }
+.studio .drumed.aed canvas.aedcv { position: sticky; left: 0; top: 0; display: block; outline: none; cursor: var(--cur-default); }
+.studio .drumed.aed canvas.aedcv[data-hover="marker"] { cursor: var(--cur-grab); }
+.studio .drumed.aed canvas.aedcv[data-hover="drag"] { cursor: var(--cur-grabbing); }
+.studio .drumed.aed canvas.aedcv[data-hover="transient"] { cursor: var(--cur-pointer); }
+.studio .drumed.aed .aedhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--playhead); pointer-events: none; display: none; }
+.studio .drumed.aed .dh .aedin { width: 52px; height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 5px; text-align: right; }
+.studio .drumed.aed .dh .aedlab { display: inline-flex; align-items: center; gap: 4px; color: var(--ink2); }
+.studio .drumed.aed .dh .aedcount { color: var(--ink2); }
+.studio .drumed.aed .dh .b:disabled { opacity: 0.45; }

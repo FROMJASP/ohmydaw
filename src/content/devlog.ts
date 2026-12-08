@@ -14,6 +14,19 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
+    version: "0.250.0",
+    title: "Double-click a region to edit its audio",
+    items: [
+      "Double-click an audio region and it opens large at the bottom of the Edit window, where the piano roll opens for MIDI. Pop it out to float it anywhere.",
+      "You see every hit as a small mark. Grab one and drag it: a warp marker lands there and the audio is stretched to the new spot, on the grid or free with Option (Alt).",
+      "Double-click to add a marker, double-click a marker to remove it.",
+      "Drum editing: select the kick, snare and overhead regions (or put the tracks in a group with Edit together) and double-click. They show up under each other, and moving a marker moves it on every mic by the same amount, so the phase between them stays intact.",
+      "Follow tempo, the algorithm, transpose and gain sit in the bar on top, with Quantize and buttons for Edit pitch and Edit spectrum.",
+    ],
+    media: [{ src: "/devlog/audio-editor.jpg", alt: "The audio editor with two drum tracks under each other, the hits as marks and a green warp marker moved later on both" }],
+  },
+  {
+    date: "2026-12-08",
     version: "0.249.0",
     title: "Edit the spectrum",
     items: [

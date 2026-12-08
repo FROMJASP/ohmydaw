@@ -196,6 +196,8 @@ import { cleanPunch, punchRun, punchSegment, quickPieces, QUICK_HANDLE_SEC, unwr
 import { PUNCH } from "@/i18n/punch";
 import { PadTabs } from "./PadTabs";
 import { PitchEditor } from "./PitchEditor";
+import { AudioEditor, type EditorRow } from "./AudioEditor";
+import { AED } from "@/i18n/audioEditor";
 import { SpectralEditor } from "./SpectralEditor";
 import { SPEC } from "@/i18n/spectral";
 import type { SpecArea, SpecMode } from "@/lib/spectral";
@@ -985,6 +987,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const [rackFocus, setRackFocus] = useState<string | null>(null);
   const [midiKeySnap, setMidiKeySnap] = useState(!!saved0.midiKeySnap);
   const midiFollow = useRef<((bar: number | null) => void) | null>(null);
+  /** De audio-editor (docs/audioeditor.md): de regions die erin staan (sleutels `r:spoor:id`), op de plek van de piano roll. */
+  const [audioEdit, setAudioEdit] = useState<{ keys: string[] } | null>(null);
+  useEffect(() => {
+    if (midiEdit) setAudioEdit(null);
+  }, [midiEdit]);
   const drumFollow = useRef<((bar: number | null) => void) | null>(null);
   const [patternOf, setPatternOf] = useState<Record<string, string>>({});
   const [selClip, setSelClip] = useState<{ trackId: string; id: string } | null>(null);
@@ -1710,6 +1717,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         },
       },
       ...(pitch ? [{ label: STRETCH.resetPitch, onClick: () => apply((x) => setPitch(x, 0)) }] : []),
+      { label: AED.menu, onClick: () => openAudioEditor(trackId, r) },
       { label: PE.menu, onClick: () => void openPitch(trackId, r) },
       { label: SPEC.menu, onClick: () => openSpectrum(trackId, r) },
       { label: STT.menu, onClick: () => void transcribe([{ trackId, r }]) },
@@ -2017,6 +2025,47 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
                 ]);
   };
   /** Het menu om een spoor toe te voegen, op de plek van de muis (rij onder de sporen, lege plek, mixer). */
+  /**
+   * De audio-editor openen op een region (dubbelklik of regionmenu). Gekozen regions samen, of zonder keuze de stukken van een
+   * groep met "samen bewerken" die tegelijk liggen (editPartners): onder elkaar op één tijdas, markers fasevast.
+   */
+  function openAudioEditor(trackId: string, r: Region) {
+    const key = keyR(trackId, r.id);
+    const before = lastMulti.current && performance.now() - lastMulti.current.t < 800 ? lastMulti.current.set : null;
+    const chosen = multi.size > 1 && multi.has(key) ? multi : before && before.size > 1 && before.has(key) ? before : null;
+    if (chosen && chosen !== multi) setMulti(chosen);
+    const keys = chosen ? [...chosen].filter((k) => k.startsWith("r:")) : [key, ...editPartners(key).filter((k) => k.startsWith("r:"))];
+    setMidiEdit(null);
+    setAudioEdit({ keys });
+  }
+  /** De regions in de audio-editor zoals ze nu zijn, in de volgorde van de sporen. */
+  function audioRows(): EditorRow[] {
+    if (!audioEdit) return [];
+    const out: (EditorRow & { at: number })[] = [];
+    for (const k of audioEdit.keys) {
+      const [, tid, ...rest] = k.split(":");
+      const id = rest.join(":");
+      const at = tracks.findIndex((t) => t.id === tid);
+      const r = at < 0 ? undefined : regionsOf(data, takes, tid, firstTrackId).find((x) => x.id === id);
+      if (r) out.push({ trackId: tid, region: r, name: tracks[at].name, color: colorOfTrack(tid), at });
+    }
+    return out.sort((a, b) => a.at - b.at);
+  }
+  /** Regions in de audio-editor wijzigen: per region-id de nieuwe (markers), of een functie op elke region (kop). Eén undo-stap. */
+  function editAudioRows(change: Map<string, Region> | ((r: Region) => Region), label: string) {
+    const rows = audioRows();
+    const ids = new Set(rows.map((x) => x.region.id));
+    update((d) => {
+      const first = tracksOf(d)[0].id;
+      for (const tid of new Set(rows.map((x) => x.trackId))) {
+        const list = regionsOf(d, takesRef.current, tid, first).map((x) => {
+          if (!ids.has(x.id) || x.locked) return x;
+          return change instanceof Map ? (change.get(x.id) ?? x) : change(x);
+        });
+        d.regions = { ...(d.regions ?? {}), [tid]: list };
+      }
+    }, label);
+  }
   /** De piano roll van een MIDI-spoor open of dicht: het geselecteerde blok, of het eerste. */
   function toggleMidiEditor(trackId: string) {
     if (midiEdit?.trackId === trackId) return setMidiEdit(null);
@@ -2253,8 +2302,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const keyR = (trackId: string, id: string) => `r:${trackId}:${id}`;
   const keyC = (trackId: string, id: string) => `c:${trackId}:${id}`;
   /** Een stuk aangeklikt: met Shift/Ctrl/Cmd erbij of eraf, anders alleen dit. */
+  /** De keuze van vlak voor de laatste gewone klik: de eerste klik van een dubbelklik maakt er één van (audio-editor). */
+  const lastMulti = useRef<{ set: ReadonlySet<string>; t: number } | null>(null);
   function pickItem(key: string) {
     if (!addMods.current) {
+      if (multi.size > 1) lastMulti.current = { set: multi, t: performance.now() };
       // Een lid van een groep met "samen bewerken": de stukken op de andere leden in dezelfde tijd gaan mee.
       const p = editPartners(key);
       return setMulti(p.length ? new Set([key, ...p]) : new Set());
@@ -9901,7 +9953,9 @@ tb("grid") && (
                     {...tlProps}
                     onDoubleClick={(e) => {
                       // Dubbelklik op een lege plek van een gewoon spoor: een MIDI-blok (het spoor krijgt zo een instrument).
-                      if (!hasRegions(tr) || recording || (e.target as HTMLElement).closest(".clip")) return;
+                      // Op een region gaat hij door (de audio-editor); op een MIDI- of drumblok heeft dat blok zijn eigen dubbelklik.
+                      const onClip = (e.target as HTMLElement).closest(".clip");
+                      if (!hasRegions(tr) || recording || (onClip && !onClip.classList.contains("rg"))) return;
                       const box = e.currentTarget.getBoundingClientRect();
                       const raw = Math.max(0, (e.clientX - box.left) / barW);
                       // Ligt er al iets, dan geen nieuw blok eroverheen: het blok wordt tussen de twee klikken
@@ -9917,7 +9971,14 @@ tb("grid") && (
                         } else setMidiEdit({ trackId: tr.id, clipId: hit.id });
                         return;
                       }
-                      if ((data.regions?.[tr.id] ?? []).some((r) => raw >= r.start && raw < regionEnd(r, rtime))) return;
+                      // Dubbelklik op een region: de audio-editor (docs/audioeditor.md), zoals in Logic en Ableton.
+                      const onRegion = regionsOf(data, takes, tr.id, firstTrackId).filter((r) => raw >= r.start && raw < regionEnd(r, rtime)).pop();
+                      if (onRegion) {
+                        setSelected(tr.id);
+                        setSelRegion({ trackId: tr.id, id: onRegion.id });
+                        openAudioEditor(tr.id, onRegion);
+                        return;
+                      }
                       const at = Math.floor(raw);
                       const id = crypto.randomUUID();
                       editAnyClips(tr.id, (l) => placeClip(l, { id, start: at, bars: 1, notes: [] } as MidiClip, tmap));
@@ -11332,6 +11393,29 @@ tb("grid") && (
             }
             onCc={(k, pts) => editMidiClip(tr.id, clip.id, (c) => ({ ...c, cc: withLane(c.cc, k, pts) }))}
             onClose={() => setMidiEdit(null)}
+          />
+        );
+      })()}
+      {(view === "edit" || midiFloat) && audioEdit && !midiEdit && (() => {
+        const rows = audioRows();
+        if (!rows.length) return null;
+        return (
+          <AudioEditor
+            rows={rows}
+            rt={rtime}
+            takeOf={(id) => takes.find((t) => t.id === id)}
+            s={s}
+            float={midiFloat}
+            onFloat={setMidiFloat}
+            followRef={midiFollow}
+            scale={layout.waveform ?? "db"}
+            sensitivity={lastQuantize().sensitivity}
+            onCommit={(res, label) => editAudioRows(res, label)}
+            onApply={(fn, label) => editAudioRows(fn, label)}
+            onQuantize={() => void openQuantize(rows[0].trackId, rows[0].region)}
+            onPitch={() => void openPitch(rows[0].trackId, rows[0].region)}
+              onSpectrum={() => openSpectrum(rows[0].trackId, rows[0].region)}
+            onClose={() => setAudioEdit(null)}
           />
         );
       })()}

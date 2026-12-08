@@ -2260,6 +2260,15 @@ nooit een tweede.
   `quantizeAudio`. Groepsleden doen vanzelf mee (`quantizeTargets`). Streepjes: `drawMarks` in LaneCanvas,
   `StudioState.transients`. Testen: `cargo test -p ohmydaw-engine transients`, `verify:theory`
   (`scripts/verify-quantize.ts`), `verify:parity` variant `warp`, `.qa-out/site/quantize.mjs`.
+- **Audio-editor** (8-12-2026, app 0.250.0, alles in `docs/audioeditor.md`; Jasper: dubbelklik op audio deed niets, "met markers
+  audio warpen", "bij meerdere tracks tegelijk ... drum editing"): dubbelklik op een region (of regionmenu "Audio editor…")
+  opent `AudioEditor.tsx` (`audioeditor.css`, teksten `src/i18n/audioEditor.ts`) op de plek van de piano roll, zelfde
+  `midiFloat`, één van de twee tegelijk. Gekozen regions (`multi`, `lastMulti` onthoudt de keuze van voor de dubbelklik) of
+  de partners uit `editPartners` staan onder elkaar op één tijdas. Rekenwerk `src/lib/audioEditor.ts` (`markerPlaces`,
+  `transientPlaces`, `addMarker` met ankers, `moveRange`, `moveMarker` fasevast, `removeMarker`; `verify-audioeditor.ts`):
+  dezelfde `Region.elastic.markers` als kwantiseren, dus de motor hoeft niets nieuws. Aanslag slepen zet en verschuift een
+  marker, dubbelklik zet of haalt weg, kop met raster, Q (`openQuantize`), Follow tempo, algoritme, Transpose, Gain, Edit
+  pitch, Edit spectrum. EditWindow: `openAudioEditor`, `audioRows`, `editAudioRows`. Test: `tests/e2e/audioeditor.mjs`.
 - **Low Latency Mode** (2-12-2026, 0.21.0, Jasper: "moeten we niet ook een extra low latency mode
   inbouwen?"): zoals in Logic. Schakelaar in het Record-menu (rechtsklik), Setup > Audio
   (`LowLatencySwitch`) en commando `lowLatency` (Mod+Alt+L, TEMPLATE_REV 7). Per computer in
