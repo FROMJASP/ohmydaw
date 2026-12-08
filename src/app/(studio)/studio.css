@@ -1926,7 +1926,7 @@ body.autoscrolling, body.autoscrolling * { cursor: all-scroll !important; }
 .studio .lane.trk.special-click > .hd.th { box-shadow: inset 0 -1px 0 var(--ln7); }
 
 /* Een spoor slepen in de tijdlijn: het zweeft, een lijn toont waar het landt. */
-.studio .lane.trk.lifted { position: relative; z-index: 30; opacity: .92; box-shadow: 0 14px 40px color-mix(in srgb, var(--shd) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--ovl) 8%, transparent); }
+.studio .lane.trk.lifted { position: relative; z-index: 30; box-shadow: 0 14px 40px color-mix(in srgb, var(--shd) 60%, transparent), 0 0 0 1px color-mix(in srgb, var(--ovl) 8%, transparent); }
 .studio .lanedrop { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1.5px; background: var(--sel); border-radius: 2px; z-index: 31; pointer-events: none; }
 body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !important; user-select: none; }
 .studio .lane.trk > .hd.th { cursor: var(--cur-grab); }

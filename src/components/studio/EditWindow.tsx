@@ -3232,14 +3232,41 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // ---------------------------------------------------------------- sporen slepen in de tijdlijn
   // Pak een spoorkop (niet een knop of veld) en sleep omhoog of omlaag: het spoor (met zijn
   // geselecteerde buren) zweeft mee, een lijn toont waar het landt, loslaten zet het daar.
-  const [laneDrag, setLaneDrag] = useState<{ id: string; dy: number; line: number } | null>(null);
+  const [laneDrag, setLaneDrag] = useState<{ id: string; dy: number; line: number; side?: { left: number; top: number; width: number; height: number } } | null>(null);
   function startLaneDrag(id: string, e: React.PointerEvent<HTMLElement>) {
     if (e.button !== 0 || recording || (e.target as Element).closest("button, input, .mfader, .knob, .osel, .resize, .th-takes, .slot, .cb, .th-in, .gpresets")) return;
     const root = editRef.current;
     if (!root) return;
     const y0 = e.clientY;
-    const items = [...root.querySelectorAll<HTMLElement>(".lane.trk[data-track]")].map((el) => ({ id: el.dataset.track!, r: el.getBoundingClientRect() }));
+    const x0 = e.clientX;
+    // Ver naar de andere kant van het venster slepen zet alle spoorkoppen daar (zoals de gereedschapsbalk).
+    const hdRight = layoutNow().headers === "right";
+    const hdW = (e.currentTarget.closest(".hd") as HTMLElement | null)?.getBoundingClientRect().width ?? 220;
+    let flip = false;
+    const sideAt = (cx: number) => {
+      const r = root.getBoundingClientRect();
+      const far = hdRight ? cx < r.left + r.width * 0.35 : cx > r.right - r.width * 0.35;
+      return far && Math.abs(cx - x0) > 120 ? r : null;
+    };
+    const items = [...root.querySelectorAll<HTMLElement>(".lane.trk[data-track]")].map((el) => ({ id: el.dataset.track!, r: el.getBoundingClientRect(), el }));
     const isGroup = isBox(tracks.find((t) => t.id === id));
+    // Wat meegaat met de sleep: het spoor en, bij een groep of map, zijn leden.
+    const carried = new Set([id, ...(isGroup ? tracks.filter((t) => t.group === id).map((t) => t.id) : [])]);
+    const block = items.filter((it) => carried.has(it.id));
+    const blockH = block.reduce((h, it) => h + it.r.height, 0);
+    const firstIx = items.findIndex((it) => carried.has(it.id));
+    /** Laat zien hoe het wordt: de andere sporen schuiven opzij naar hun plek na het loslaten (geen lijn). */
+    const preview = (target: string | null) => {
+      const others = items.filter((it) => !carried.has(it.id));
+      const k = target ? others.findIndex((it) => it.id === target) : others.length;
+      others.forEach((it, j) => {
+        const oldIx = items.indexOf(it);
+        const shift = j >= k && oldIx < firstIx ? blockH : j < k && oldIx > firstIx ? -blockH : 0;
+        it.el.style.transition = "transform .14s ease";
+        it.el.style.transform = shift ? `translateY(${shift}px)` : "";
+      });
+    };
+    const clearPreview = () => items.forEach((it) => { if (!carried.has(it.id)) { it.el.style.transition = "none"; it.el.style.transform = ""; } });
     const rest = ordered.filter((o) => !o.hidden && o.tr.id !== id && !(isGroup && o.tr.group === id)).map((o) => o.tr.id);
     let on = false;
     let before: string | null = null;
@@ -3247,7 +3274,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       before = null;
       let y = items.length ? items[items.length - 1].r.bottom : 0;
       for (const it of items) {
-        if (it.id === id) continue;
+        if (carried.has(it.id)) continue;
         if (cy < it.r.top + it.r.height / 2) {
           before = it.id;
           y = it.r.top;
@@ -3257,16 +3284,25 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       return y - root.getBoundingClientRect().top + root.scrollTop;
     };
     const move = (ev: PointerEvent) => {
-      if (!on && Math.abs(ev.clientY - y0) < 5) return;
+      if (!on && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
       on = true;
       document.body.classList.add("lane-dragging");
-      setLaneDrag({ id, dy: ev.clientY - y0, line: calc(ev.clientY) });
+      const r = sideAt(ev.clientX);
+      flip = !!r;
+      calc(ev.clientY);
+      preview(r ? null : before);
+      if (r) clearPreview();
+      const side = r ? { left: hdRight ? r.left : r.right - hdW, top: r.top, width: hdW, height: r.height } : undefined;
+      setLaneDrag({ id, dy: r ? 0 : ev.clientY - y0, line: calc(ev.clientY), side });
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       document.body.classList.remove("lane-dragging");
-      if (on) {
+      clearPreview();
+      if (on && flip) {
+        setLayout({ ...layoutNow(), headers: hdRight ? "left" : "right" });
+      } else if (on) {
         calc(ev.clientY);
         const k = before ? rest.indexOf(before) : rest.length;
         update((d) => {
@@ -9563,10 +9599,10 @@ tb("grid") && (
               const takeCol = new Map(own.map((tk, k) => [tk.id, cstyle.takeColors ? takeColor(TRACK_COLORS, colorIx, k) : color]));
               return (
                 <Fragment key={tr.id}>
-                <div data-track={tr.id} className={`lane trk ${rowIx < pinnedRows.count ? "pinned" : ""} ${laneDrag?.id === tr.id ? "lifted" : ""} ${isHiddenTrack(tr) ? "ghost" : ""} ${chosen.has(tr.id) ? "sel" : ""} ${isGroup ? `isgroup ${tr.collapsed ? "" : "open"}` : ""} ${depth ? "member" : ""} ${lastMember ? "glast" : ""}`} style={{
+                <div data-track={tr.id} className={`lane trk ${rowIx < pinnedRows.count ? "pinned" : ""} ${laneDrag && (laneDrag.id === tr.id || laneDrag.id === tr.group) ? "lifted" : ""} ${isHiddenTrack(tr) ? "ghost" : ""} ${chosen.has(tr.id) ? "sel" : ""} ${isGroup ? `isgroup ${tr.collapsed ? "" : "open"}` : ""} ${depth ? "member" : ""} ${lastMember ? "glast" : ""}`} style={{
                   ...({ "--tc": color, "--tci": inkOn(color) } as React.CSSProperties),
                   ...(groupColor ? ({ "--gc": groupColor } as React.CSSProperties) : isGroup ? ({ "--gc": color } as React.CSSProperties) : {}),
-                  ...(laneDrag?.id === tr.id ? { transform: `translateY(${laneDrag.dy}px)` } : {}),
+                  ...(laneDrag && (laneDrag.id === tr.id || laneDrag.id === tr.group) ? { transform: `translateY(${laneDrag.dy}px)` } : {}),
                 }} onClick={(e) => {
                   // Na een sleep over meer banen blijven die sporen gekozen.
                   if (spanned.current) return void (spanned.current = false);
@@ -10938,7 +10974,7 @@ tb("grid") && (
                 dropOnNewTrack(e.dataTransfer);
               }}
             />
-            {laneDrag && <div className="lanedrop" style={{ top: laneDrag.line }} />}
+            {laneDrag?.side && <div className="tbdrop" style={laneDrag.side} />}
             {(revealHidden || !laneHidden("__master")) && masterLane}
             {rulers.minsec && timeBottom && <div className="rulers bottom">{minsecLaneEl()}</div>}
             {shown > total && <div className="songend" style={{ left: `calc(var(--hdl) + ${total * barW}px)` }} />}
