@@ -1,34 +1,18 @@
 "use client";
 
-// Eén keuze van het uiterlijk als rij tegels: elke tegel een getekend stukje studio met precies die waarde
-// (LookPreview.tsx) en een kort woord eronder. Aanwijzen laat de studio erachter de keuze al tonen; weggaan
-// zet terug. Gebruikt door Customize > Theme (tijdlijn en clips), Track headers (spoorkop) en Preferences
-// (meeschuiven): elke keuze staat op één plek (docs/customize.md).
+// Eén keuze van het uiterlijk als een rij compacte knoppen (8-12-2026, ronde "rustig en eerlijk"; tot dan grote tegels met
+// een natekening). Aanwijzen of focus zet de waarde al op <html>: de studio erachter en het echte voorbeeld in Customize
+// (RealPreview.tsx) tonen hem meteen; weggaan zet terug. Elke keuze staat op één plek (docs/customize.md).
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { TH } from "@/i18n/themes";
 import { applyLook, cleanLook, type Look } from "@/lib/look";
 import { layoutNow, setLayout } from "@/lib/layout";
-import { activeThemeId, themeById, useThemes } from "@/lib/theme";
-import { DEFAULT_THEME } from "@/lib/themes";
-import { ACCENT_SWATCH, useLayout } from "./LayoutUI";
-import { MiniMixer, MiniScroll, MiniStudio, MiniVelocity, paletteOf, type Focus, type Palette } from "./LookPreview";
-
-/** De kleuren van het thema dat nu actief is (met de accentkleur van de indeling). */
-export function useActivePalette(): Palette {
-  const l = useLayout();
-  const { own } = useThemes();
-  const id = l.theme ?? activeThemeId();
-  return useMemo(() => paletteOf(themeById(id) ?? DEFAULT_THEME, l.accent !== "neutral" ? ACCENT_SWATCH[l.accent] : undefined), [id, own, l.accent]); // eslint-disable-line react-hooks/exhaustive-deps
-}
+import { useLayout } from "./LayoutUI";
 
 const ATTR: Partial<Record<keyof Look, string>> = { velocity: "vel", mixWidth: "mixw" };
 /** De keuzes met één waarde (de volgordes hebben hun eigen lijst in TracksCustomizer.tsx). */
 export type SimpleLookKey = Exclude<keyof Look, "btnOrder" | "mixOrder" | "mixHide">;
-const FOCUS: Record<SimpleLookKey, Focus> = {
-  clips: "clip", title: "clip", wave: "clip", corners: "clip", inset: "lanes", grid: "lanes", selection: "lanes", playhead: "lanes",
-  velocity: "clip", scroll: "lanes", density: "head", buttons: "head", names: "head", strip: "head", mixWidth: "all",
-};
 
 /** Een keuze even op de studio zetten (aanwijzen); null zet het uiterlijk van de indeling terug. */
 function previewAttr(attr: string, v: string | null) {
@@ -46,36 +30,59 @@ export function lookLabel<K extends SimpleLookKey>(k: K, v: Look[K]): string {
   return k === "velocity" && v === "bar" ? TH.velBar : (TH.lookValuesBy[k]?.[v as string] ?? TH.lookValues[v as string] ?? String(v));
 }
 
-export function LookRow<K extends SimpleLookKey>({ k, values, p }: { k: K; values: readonly Look[K][]; p: Palette }) {
+/** Een rij in Customize: naam links, de keuze rechts. */
+export function Field({ name, setting, title, children }: { name: string; setting?: string; title?: string; children: React.ReactNode }) {
+  return (
+    <div className="lk-row" data-setting={setting} title={title}>
+      <span className="lk-name">{name}</span>
+      <span className="lk-ctl">{children}</span>
+    </div>
+  );
+}
+
+/** Gesegmenteerde knoppen; `preview` laat aanwijzen de waarde al tonen. */
+export function Seg<T extends string>({ values, value, label, onPick, onPreview }: {
+  values: readonly T[];
+  value: T;
+  label(v: T): string;
+  onPick(v: T): void;
+  onPreview?(v: T | null): void;
+}) {
+  return (
+    <span className="cz-seg">
+      {values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={value === v}
+          className={`lk-tile ${value === v ? "on" : ""}`}
+          data-v={v}
+          onMouseEnter={() => onPreview?.(v)}
+          onMouseLeave={() => onPreview?.(null)}
+          onFocus={() => onPreview?.(v)}
+          onBlur={() => onPreview?.(null)}
+          onClick={() => onPick(v)}
+        >{label(v)}</button>
+      ))}
+    </span>
+  );
+}
+
+export function LookRow<K extends SimpleLookKey>({ k, values }: { k: K; values: readonly Look[K][] }) {
   const layout = useLayout();
   const look = cleanLook(layout.look);
   const attr = ATTR[k] ?? k;
-  const show = (v: Look[K] | null) => previewAttr(attr, v === null ? null : String(v));
-  // Gaat het venster dicht terwijl de muis op een tegel staat, dan krijgt de studio zijn eigen uiterlijk terug.
+  // Gaat het venster dicht terwijl de muis op een knop staat, dan krijgt de studio zijn eigen uiterlijk terug.
   useEffect(() => () => previewAttr(attr, null), [attr]);
   return (
-    <div className="lk-row thm-look" data-setting={`look.${k}`} title={TH.lookTips[k]}>
-      <span className="lk-name">{TH.lookNames[k]}</span>
-      <span className="lk-tiles">
-        {values.map((v) => (
-          <button
-            key={v}
-            aria-pressed={look[k] === v}
-            className={`lk-tile ${look[k] === v ? "on" : ""}`}
-            data-v={v}
-            onMouseEnter={() => show(v)}
-            onMouseLeave={() => show(null)}
-            onFocus={() => show(v)}
-            onBlur={() => show(null)}
-            onClick={() => setLookKey(k, v)}
-          >
-            <span className="lk-pv">
-              {k === "names" ? <span className="lk-duo"><MiniStudio p={p} look={{ ...look, [k]: v }} focus="head" /><MiniMixer p={p} look={{ ...look, [k]: v }} /></span> : k === "velocity" ? <MiniVelocity p={p} mode={v as Look["velocity"]} /> : k === "mixWidth" ? <MiniMixer p={p} look={{ ...look, [k]: v }} /> : k === "scroll" ? <MiniScroll p={p} mode={v as Look["scroll"]} /> : <MiniStudio p={p} look={{ ...look, [k]: v }} focus={FOCUS[k]} />}
-            </span>
-            <span className="lk-l">{lookLabel(k, v)}</span>
-          </button>
-        ))}
-      </span>
-    </div>
+    <Field name={TH.lookNames[k]} setting={`look.${k}`} title={TH.lookTips[k]}>
+      <Seg<string>
+        values={values as readonly string[]}
+        value={String(look[k])}
+        label={(v) => lookLabel(k, v as Look[K])}
+        onPick={(v) => setLookKey(k, v as Look[K])}
+        onPreview={(v) => previewAttr(attr, v)}
+      />
+    </Field>
   );
 }

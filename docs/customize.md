@@ -99,6 +99,35 @@ van dat thema zelf). Rechts in Tracks een levend voorbeeld (`MiniStudio` of `Min
 In de studio: `applyLook` zet `--o-<knop>` (CSS `order` in `.th-btns` en in de rijen van `.sec.bt`), `--mo-<vak>`,
 `data-mixw`, `data-mixhide` (themes.css). Reset bij Tracks zet beide tabs op OhMyDAW.
 
+## Ronde 4: rustig en eerlijk (8-12-2026)
+
+Jasper over Tracks met zes rijen grote tegels, negen preset-kaarten en een groot voorbeeld: "dit is nu echt 1 grote chaos
+en de voorbeelden lijken volgens mij nog niet eens op hoe het er echt uit ziet". Maatstaf, zoals de voorkeurvensters van
+Logic en Ableton: één kolom per onderdeel, groepen met een kopje (`Group` in TracksCustomizer.tsx), rijen met de naam links
+en een compacte keuze rechts (`Field`, `Seg` in LookControls.tsx). Beeld staat op één plek, en dat beeld is echt.
+
+**Het voorbeeld is de studio zelf** (`RealPreview.tsx`): `TracksPreview` zet drie nepsporen neer met de echte onderdelen
+(`.lane.trk`, `.hd.th` met `TrackHeadBody`, de knoppen, `MeterFader`, `Knob`, het raster en de regions via `DemoLane` in
+LaneCanvas.tsx, dezelfde `drawRegion`), `MixerPreview` het echte `MixWindow` met drie stroken en de master (verkleind met
+`zoom`, zodat de verhoudingen van een echt mixvenster blijven). De look staat op `<html>`, dus wat je aanwijst (een knop van
+`Seg` zet het attribuut even) of kiest, toont het voorbeeld precies zoals de studio erachter. Een take met een id die begint
+met `DEMO_TAKE` heeft een uitgerekende golfvorm en telt als aanwezig. Het voorbeeld is `inert` (een plaatje, geen
+bediening). Een nieuwe look-keuze: een `LookRow` erbij is genoeg; tekent de studio hem met nieuwe klassen of een nieuw
+canvas, zet dat dan ook in het voorbeeld.
+
+| Onderdeel | Nu |
+|---|---|
+| Tracks | tabs, rij "Like" met de negen DAW's als knoppen, links de groepen Track header (Side, Button order, Parts als aan/uit-knoppen in plaats van het spoor op vier hoogtes), Regions, Timeline, Piano roll; rechts het echte voorbeeld |
+| Theme | per DAW één rij met de thema's als knoppen (naam plus vijf vlakjes in de eigen kleuren); aanwijzen zet het thema op de studio en het voorbeeld (`previewTheme`), weggaan zet terug; Accent eronder; rechts het echte voorbeeld |
+| Layout | groepen General (Start from, export, import), Panels (Left/Right/Hidden als `Seg`), Takes (comping) |
+| Preferences | groepen General (uitleg, Audio), Playback (Scrolling), dan het radiale menu en updates |
+| Mouse | dezelfde rijen (naam links, keuze rechts) |
+| Workspace, Toolbar, Keys | ongewijzigd (lijst, de echte balk, de sneltoetsen) |
+
+Weg: `MiniStudio`, `MiniMixer`, `MiniScroll`, `MiniVelocity` (LookPreview.tsx houdt alleen `paletteOf` voor de vlakjes) en
+`HeaderCustomizerBody`. Beelden voor en na (donker en licht, elk onderdeel): `.qa-out/designs/customize-6/voor` en `na`,
+gemaakt met `node .qa-out/site/czshots.mjs` (`OUT=<map>`, `E2E_BASE` zoals de e2e-tests).
+
 ## Openen
 
 `openCustomize(onderdeel?, toggle?)` (`src/lib/customize.ts`, event `studio:customize`). Zonder onderdeel: waar je het
@@ -113,7 +142,8 @@ Wat alleen het Edit-venster kan (een workspace op het project zetten, de sleepst
 ## Testen
 
 `tests/e2e/customize.mjs` (in `pnpm test:e2e`): ook dat elke `data-setting` in één onderdeel staat en alles uit
-`settingsIndex` daar ook echt staat, zoeken, Reset, dat elke tegel anders is en het thema volgt, en aanwijzen.
+`settingsIndex` daar ook echt staat, zoeken, Reset, dat het voorbeeld uit echte sporen en een echt mengpaneel bestaat en
+meeverandert bij aanwijzen (kleurstrook, regions op het canvas, breedte van de strook, een thema).
 
 ## Edit-menu in de kopbalk
 

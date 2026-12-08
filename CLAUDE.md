@@ -1702,8 +1702,8 @@ nooit een tweede.
   map (File System Access, vak `folders`), elders een gewoon mapvenster voor deze sessie. Files staat niet meer in het
   zijpaneel (een bewaard tabblad `files` opent Clips). Test: `.qa-out/site/browser.mjs` (`BASE=` voor een andere server).
 - **Eén Customize-venster** (5-12-2026, app 0.224.0, alles in `docs/customize.md`; Jasper: "dit in 1 scherm"): `CustomizeWindow.tsx`
-  (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Workspace, Layout, Toolbar (`ToolbarCustomizerBody`), Track
-  headers (`HeaderCustomizerBody`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),
+  (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Workspace, Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
+  (`TracksCustomizer.tsx`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),
   Preferences. De oude losse vensters en het Preferences-venster bestaan niet meer. Openen: `openCustomize(onderdeel?, toggle?)`
   (`src/lib/customize.ts`); commando `customizeLayout` heet "Customize", `preferences` en `hotkeys` openen hun onderdeel;
   rechtsklik > "Customize…" op de balk (Toolbar) en een spoorkop (Track headers). EditWindow meldt zich met
@@ -1714,15 +1714,23 @@ nooit een tweede.
   stonden onder Theme): **één plek per instelling**, tabel in docs/customize.md. Spoorkop (kant, Density, Buttons, Track names,
   Track color) onder Track headers, accent onder Theme, Scrolling onder Preferences; Layout houdt Start from, panelen en
   export/import. Elke instelling heeft `data-setting` in precies één onderdeel en een regel in `settingsIndex`
-  (CustomizeWindow.tsx): een nieuwe instelling krijgt beide, anders faalt customize.mjs. Keuzes zijn tegels (`LookRow` in
-  `LookControls.tsx`) met een getekend stukje studio (`MiniStudio` in `LookPreview.tsx`, SVG in het actieve thema, alleen kleuren
-  uit het thema); aanwijzen toont het in de studio. Thema's als kaarten met mini-studio per DAW (Dark en Light naast elkaar).
+  (CustomizeWindow.tsx): een nieuwe instelling krijgt beide, anders faalt customize.mjs. Keuzes waren tegels met een
+  natekening (`MiniStudio`); sinds ronde 4 (hieronder) knoppen plus het echte voorbeeld.
   Zoekveld bovenin, Reset naast de titel (`RESETS`). Bord `ba ?set=customize-5`.
   **Tracks** (0.235.0, Jasper: "TRACKS maken in customize met EDIT TRACKS en MIXER TRACKS"): onderdeel `headers` heet Tracks
   (`TracksCustomizer.tsx`), tabs Edit tracks (spoorkop, knopvolgorde `Look.btnOrder`, onderdelen, regions, tijdlijn, piano roll)
   en Mixer tracks (`Look.mixWidth`, `mixOrder`, `mixHide`); per tab presets per DAW (`src/lib/trackPresets.ts`), een DAW-thema
-  zet de preset van zijn DAW. Theme houdt alleen kleuren en accent. Een nieuw vak in de mixerstrook: in `MIX_SECTIONS`, de
-  `order`-regels in themes.css en `MiniMixer`.
+  zet de preset van zijn DAW. Theme houdt alleen kleuren en accent. Een nieuw vak in de mixerstrook: in `MIX_SECTIONS` en de
+  `order`-regels in themes.css.
+  **Ronde 4, rustig en eerlijk** (8-12-2026, Jasper: "dit is nu echt 1 grote chaos en de voorbeelden lijken volgens mij nog niet
+  eens op hoe het er echt uit ziet"; alles in docs/customize.md): één kolom per onderdeel, groepen met een kopje (`Group`),
+  rijen naam links en keuze rechts (`Field`, `Seg` in LookControls.tsx: compacte knoppen, aanwijzen zet de waarde even op
+  `<html>`), presets per DAW als één rij knoppen. **Beeld alleen echt**: `RealPreview.tsx` zet nepsporen neer met de echte
+  onderdelen (`TrackHeadBody`, knoppen, `MeterFader`, regions via `DemoLane` in LaneCanvas.tsx met dezelfde `drawRegion`, take-id
+  `DEMO_TAKE`) en het echte `MixWindow`; dezelfde CSS, dus het toont precies wat de studio toont. Theme: thema's als knoppen
+  met vijf vlakjes (`paletteOf`), aanwijzen zet het thema (`previewTheme`). Nooit meer een natekening van de studio in
+  Customize; een nieuwe look-keuze die nieuwe klassen of tekenwerk krijgt, ook in het voorbeeld. Beelden
+  `.qa-out/designs/customize-6/` (`.qa-out/site/czshots.mjs`).
 - **Uitlegvak** (5-12-2026, app 0.224.0, Jasper: "uitleg die standaard aanstaat maar die gebruiker ook kan hiden"): zoals de Info
   View van Ableton, `Explain.tsx` (in StudioMenus). Wijs een knop aan: linksonder wat hij doet. Teksten op één plek:
   `src/i18n/explain.ts` (`EXPLAIN_CMDS` per commando, `EXPLAIN_BLOCKS` per balkblok, `BLOCK_SELECTOR`); een knop met

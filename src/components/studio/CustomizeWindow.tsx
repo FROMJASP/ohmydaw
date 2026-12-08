@@ -29,7 +29,8 @@ import { CompingRow } from "./CompingRow";
 import { MouseMappings } from "./MouseMappings";
 import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
 import { TracksSection, showTracksTab } from "./TracksCustomizer";
-import { LookRow, useActivePalette } from "./LookControls";
+import { Field, LookRow, Seg } from "./LookControls";
+import { Group } from "./TracksCustomizer";
 import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
 import { useDragWindow } from "./useDragWindow";
@@ -203,7 +204,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
           {section === "headers" && <TracksSection s={s} />}
           {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
           {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
-          {section === "theme" && <ThemeSection />}
+          {section === "theme" && <ThemeSection s={s} />}
           {section === "prefs" && <PrefsSection s={s} />}
         </div>
       </div>
@@ -219,7 +220,7 @@ function WorkspaceSection({ s }: { s: StudioDict }) {
     if (name) saveWorkspace(name, host?.studioNow() ?? activeWorkspace().studio, captureNow());
   };
   return (
-    <div className="cz-ws" data-setting="workspace">
+    <div className="cz-ws cz-col" data-setting="workspace">
       <p className="cz-note">{CZ.wsIntro}</p>
       <div className="cz-list">
         {[...BUILT_IN, ...ws.own].map((w) => (
@@ -251,38 +252,38 @@ function LayoutSection({ s, account, onClose }: { s: StudioDict; account: boolea
   const l = useLayout();
   const host = customizeHost();
   return (
-    <div className="cz-lay">
-      <div className="laybar cz-laybar">
-        <LayoutControls s={s} l={l} />
-      </div>
-      <h3>{CZ.panels}</h3>
-      <div className="cz-list">
+    <div className="cz-lay cz-col">
+      <Group id="start" title={CZ.general}>
+        <div className="laybar cz-laybar">
+          <LayoutControls s={s} l={l} />
+        </div>
+        <small className="cz-note">{account ? s.laySynced : s.layLocal}</small>
+      </Group>
+      <Group id="panels" title={CZ.panels}>
         {PANELS.map((p) => {
-          const at = l.left.includes(p) ? "left" : l.right.includes(p) ? "right" : null;
-          const put = (side: "left" | "right" | null) => setLayout(movePanel(layoutNow(), p, side));
+          const at = l.left.includes(p) ? "left" : l.right.includes(p) ? "right" : "hidden";
+          const put = (side: "left" | "right" | "hidden") => setLayout(movePanel(layoutNow(), p, side === "hidden" ? null : side));
           return (
-            <div key={p} className="cz-row" data-panel-row={p} data-setting={`panel.${p}`}>
-              <span className="cz-name">{panelName(p, s)}</span>
-              <span className="seg">
-                <button className={`b ${at === "left" ? "on" : ""}`} onClick={() => put("left")}>{s.layLeft}</button>
-                <button className={`b ${at === "right" ? "on" : ""}`} onClick={() => put("right")}>{s.layRight}</button>
-                <button className={`b ${at === null ? "on" : ""}`} onClick={() => put(null)} title={sideOf(l, p) === "left" ? s.layLeft : s.layRight}>{CZ.hidden}</button>
-              </span>
+            <div key={p} className="cz-pr" data-panel-row={p}>
+              <Field name={panelName(p, s)} setting={`panel.${p}`} title={sideOf(l, p) === "left" ? s.layLeft : s.layRight}>
+                <Seg values={["left", "right", "hidden"] as const} value={at} label={(v) => (v === "left" ? s.layLeft : v === "right" ? s.layRight : CZ.hidden)} onPick={put} />
+              </Field>
             </div>
           );
         })}
+        {host && (
+          <button
+            className="b cz-arrange"
+            onClick={() => {
+              onClose();
+              host.arrangePanels();
+            }}
+          >{CZ.arrange}</button>
+        )}
+      </Group>
+      <Group id="takes" title={CZ.takes}>
         <CompingRow label={s.compingStyle} />
-      </div>
-      {host && (
-        <button
-          className="b"
-          onClick={() => {
-            onClose();
-            host.arrangePanels();
-          }}
-        >{CZ.arrange}</button>
-      )}
-      <small className="cz-note">{account ? s.laySynced : s.layLocal}</small>
+      </Group>
     </div>
   );
 }
@@ -294,16 +295,19 @@ function MouseSection() {
 
 function PrefsSection({ s }: { s: StudioDict }) {
   const hot = useHotkeys();
-  const pal = useActivePalette();
   return (
-    <div className="prefs legacy cz-prefs">
-      <div data-setting="prefs.explain"><ExplainToggle /></div>
-      <section className="cz-audio" data-setting="prefs.audio">
-        <button type="button" className="b" data-audio-setup onClick={openAudioSetup}>{s.audioSetup}</button>
-      </section>
-      <div className="lk-group" data-group="playback"><LookRow k="scroll" values={SCROLLS} p={pal} /></div>
-      <div data-setting="prefs.updates"><UpdateSettings /></div>
+    <div className="prefs legacy cz-prefs cz-col">
+      <Group id="general" title={CZ.general}>
+        <div data-setting="prefs.explain"><ExplainToggle /></div>
+        <Field name={s.audioSetup.replace("…", "")} setting="prefs.audio">
+          <button type="button" className="b" data-audio-setup onClick={openAudioSetup}>{s.audioSetup}</button>
+        </Field>
+      </Group>
+      <Group id="playback" title={CZ.playback}>
+        <LookRow k="scroll" values={SCROLLS} />
+      </Group>
       <div data-setting="prefs.radial"><RadialPrefsRow keyLabel={hot.label("radialMenu")} /></div>
+      <div data-setting="prefs.updates" className="cz-updates"><UpdateSettings /></div>
       {CURSOR_PICKER && <CursorPicker s={s} />}
       <p className="src">
         OhMyDAW · <a href={SOURCE_URL}>{s.sourceCode}</a> · <a href={DISCORD_URL}>Discord</a> · AGPL-3.0

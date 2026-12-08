@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-08",
+    version: "0.251.0",
+    title: "A calmer Customize window",
+    items: [
+      "Every part of Customize is now one column: a few groups with a heading, the name of a setting on the left and its choices as small buttons on the right.",
+      "The track and mixer examples are the real thing: real track headers, real regions and the real mixer, drawn with your theme and your choices, so what you see is exactly what you get.",
+      "Point at a choice and the studio behind the window shows it right away. Themes show five colour swatches each, and pointing at one tries it on.",
+      "The presets per DAW (Pro Tools, Logic, Ableton and the rest) are one row of buttons.",
+    ],
+  },
+  {
+    date: "2026-12-08",
     version: "0.250.0",
     title: "Double-click a region to edit its audio",
     items: [

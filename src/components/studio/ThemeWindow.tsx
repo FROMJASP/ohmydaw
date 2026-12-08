@@ -10,14 +10,17 @@ import { TH } from "@/i18n/themes";
 import { BASE, ROLES, TOKENS, cleanColor, readabilityFixes, resolved, slotColor, type Theme, type TokenName } from "@/lib/themeClean";
 import { BUILT_IN_THEMES, DEFAULT_THEME, type BuiltInTheme } from "@/lib/themes";
 import { activeThemeId, deleteTheme, newThemeId, previewTheme, saveTheme, setActiveTheme, themeFile, themeFromFile, useThemes } from "@/lib/theme";
-import { cleanLook } from "@/lib/look";
 import { ACCENTS, layoutNow, setLayout } from "@/lib/layout";
 import { ACCENT_SWATCH, useLayout } from "./LayoutUI";
-import { dawOf, presetForTheme, presetLook, sameTracks, withPreset } from "@/lib/trackPresets";
+import { dawOf, presetForTheme, sameTracks, withPreset } from "@/lib/trackPresets";
 import { openCustomize } from "@/lib/customize";
-import { useActivePalette } from "./LookControls";
-import { MiniStudio, paletteOf } from "./LookPreview";
+import type { StudioDict } from "@/i18n/studio";
+import { CZ } from "@/i18n/customize";
+import { paletteOf } from "./LookPreview";
 import { askConfirm, askText } from "./Dialog";
+import { TracksPreview } from "./RealPreview";
+import { Field } from "./LookControls";
+import { Group } from "./TracksCustomizer";
 
 const GROUPS: { id: keyof typeof TH.groups; tokens: TokenName[] }[] = [
   { id: "surfaces", tokens: ["timeline", "panel", "window", "raised", "well", "deep", "shade", "bright", "white"] },
@@ -48,12 +51,10 @@ export function themeSectionIsDefault(): boolean {
   return (!l.theme || l.theme === DEFAULT_THEME.id) && l.accent === "neutral";
 }
 
-export function ThemeSection() {
+export function ThemeSection({ s }: { s: StudioDict }) {
   const { own } = useThemes();
   const layout = useLayout();
   const active = layout.theme ?? activeThemeId();
-  const look = cleanLook(layout.look);
-  const p = useActivePalette();
   const [editing, setEditing] = useState<Theme | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -67,6 +68,8 @@ export function ThemeSection() {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => saveTheme(next), 300);
   };
+  // Aanwijzen laat het thema al zien (studio en voorbeeld), weggaan zet het terug.
+  const hover = (t: Theme | null) => previewTheme(t ?? editing);
   const flush = () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     if (editing) saveTheme(editing);
@@ -108,15 +111,17 @@ export function ThemeSection() {
     else groups.push({ daw: d, list: [t] });
   }
 
-  const card = (t: BuiltInTheme | Theme, mine: boolean) => {
-    const tl = "look" in t && (t as BuiltInTheme).look ? (t as BuiltInTheme).look! : look;
+  // Een thema: zijn naam en een paar vlakjes in zijn eigen kleuren (baan, kop, sporen, highlight). Geen natekening:
+  // aanwijzen zet het thema op de studio en het voorbeeld ernaast.
+  const chip = (t: BuiltInTheme | Theme, mine: boolean) => {
+    const pal = paletteOf(t);
     return (
-      <div key={t.id} className={`thm-row thm-card ${t.id === active ? "on" : ""}`} data-theme={t.id} role="button" tabIndex={0} aria-pressed={t.id === active} onClick={() => pick(t)} onKeyDown={(e) => e.key === "Enter" && pick(t)}>
-        <MiniStudio className="thm-thumb" p={paletteOf(t)} look={tl} />
-        <span className="thm-n">
-          <b>{t.name}</b>
-          <small>{t.mode === "light" ? TH.light : TH.dark}</small>
+      <div key={t.id} className={`thm-row thm-chip ${t.id === active ? "on" : ""}`} data-theme={t.id} role="button" tabIndex={0} aria-pressed={t.id === active}
+        onClick={() => pick(t)} onKeyDown={(e) => e.key === "Enter" && pick(t)} onMouseEnter={() => hover(t)} onMouseLeave={() => hover(null)}>
+        <span className="thm-sw" aria-hidden>
+          {[pal.lanes, pal.head, pal.tracks[0], pal.tracks[1], pal.hl].map((c, i) => <i key={i} style={{ background: c }} />)}
         </span>
+        <span className="thm-n">{t.name}</span>
         {mine ? (
           <button className="thm-x" title={TH.remove} onClick={async (e) => {
             e.stopPropagation();
@@ -130,64 +135,65 @@ export function ThemeSection() {
     );
   };
 
-
   return (
-    <div className="thm thm2" data-setting="theme">
-      <div className="thm-grid">
-        {groups.map((g) => (
-          <div key={g.daw} className="thm-daw">
-            <div className="thm-dawn">{g.daw}</div>
-            <div className="thm-pair">{g.list.map((t) => card(t, false))}</div>
+    <div className="thm thm3 trk-body" data-setting="theme">
+      <div className="trk-ctl">
+        <Group id="themes" title={CZ.themes}>
+          {groups.map((g) => (
+            <Field key={g.daw} name={g.daw}>
+              <span className="thm-pair">{g.list.map((t) => chip(t, false))}</span>
+            </Field>
+          ))}
+          {own.length > 0 && (
+            <Field name={TH.yours}>
+              <span className="thm-pair">{own.map((t) => chip(t, true))}</span>
+            </Field>
+          )}
+          <div className="thm-foot">
+            <button className="b dark" onClick={() => current && copy(current)}>{TH.edit}</button>
+            <button className="b dark" onClick={() => file.current?.click()}>{TH.importFile}</button>
+            {err && <span className="thm-err">{err}</span>}
+            <input ref={file} type="file" accept=".omdtheme,.json,application/json" hidden onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              const t = themeFromFile(await f.text());
+              const saved = t && saveTheme(t);
+              setErr(saved ? null : TH.importFailed);
+              if (saved) {
+                setActiveTheme(saved.id);
+                setEditing(saved);
+              }
+            }} />
           </div>
-        ))}
-        {own.length > 0 && (
-          <div className="thm-daw thm-own">
-            <div className="thm-dawn">{TH.yours}</div>
-            <div className="thm-pair">{own.map((t) => card(t, true))}</div>
+        </Group>
+        {editing && <ThemeEditor t={editing} onChange={change} />}
+
+        <Group id="accent" title={TH.accent}>
+          <div className="thm-acc" data-setting="accent">
+            {ACCENTS.map((a) => (
+              <button key={a} className={`thm-accb ${layout.accent === a ? "on" : ""}`} aria-pressed={layout.accent === a} title={TH.accentNames[a]} onClick={() => setLayout({ ...layoutNow(), accent: a })}>
+                <i style={{ background: a === "neutral" ? paletteOf(current ?? DEFAULT_THEME).hl : ACCENT_SWATCH[a] }} />
+                <span>{TH.accentNames[a]}</span>
+              </button>
+            ))}
           </div>
-        )}
+          {curPreset && (
+            <div className="thm-lookh" data-setting="theme.tracks">
+              {tracksMatch
+                ? <span className="thm-lookfrom" data-look-from={current!.id}>{TH.lookFrom(curPreset.name)}</span>
+                : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout(withPreset(layoutNow(), curPreset, "both", curLook))}>{TH.takeLook(curPreset.name)}</button>}
+              <button className="thm-totracks" onClick={() => openCustomize("headers")}>{TH.toTracks}</button>
+            </div>
+          )}
+        </Group>
       </div>
-      <div className="thm-foot">
-        <button className="b dark" onClick={() => current && copy(current)}>{TH.edit}</button>
-        <button className="b dark" onClick={() => file.current?.click()}>{TH.importFile}</button>
-        {err && <span className="thm-err">{err}</span>}
-        <input ref={file} type="file" accept=".omdtheme,.json,application/json" hidden onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (!f) return;
-          const t = themeFromFile(await f.text());
-          const saved = t && saveTheme(t);
-          setErr(saved ? null : TH.importFailed);
-          if (saved) {
-            setActiveTheme(saved.id);
-            setEditing(saved);
-          }
-        }} />
+      <div className="trk-live">
+        <TracksPreview s={s} />
       </div>
-      {editing && <ThemeEditor t={editing} onChange={change} />}
-
-      <h3>{TH.accent}</h3>
-      <div className="thm-acc" data-setting="accent">
-        {ACCENTS.map((a) => (
-          <button key={a} className={`thm-accb ${layout.accent === a ? "on" : ""}`} aria-pressed={layout.accent === a} title={TH.accentNames[a]} onClick={() => setLayout({ ...layoutNow(), accent: a })}>
-            <i style={{ background: a === "neutral" ? paletteOf(current ?? DEFAULT_THEME).hl : ACCENT_SWATCH[a] }} />
-            <span>{TH.accentNames[a]}</span>
-          </button>
-        ))}
-      </div>
-
-      {curPreset && (
-        <div className="thm-lookh" data-setting="theme.tracks">
-          {tracksMatch
-            ? <span className="thm-lookfrom" data-look-from={current!.id}><MiniStudio className="thm-lookmini" p={p} look={look} parts={layout.parts} />{TH.lookFrom(curPreset.name)}</span>
-            : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout(withPreset(layoutNow(), curPreset, "both", curLook))}><MiniStudio className="thm-lookmini" p={p} look={presetLook(curPreset)} parts={curPreset.parts} />{TH.takeLook(curPreset.name)}</button>}
-          <button className="thm-totracks" onClick={() => openCustomize("headers")}>{TH.toTracks}</button>
-        </div>
-      )}
     </div>
   );
 }
-
 
 function ThemeEditor({ t, onChange }: { t: Theme; onChange(t: Theme): void }) {
   const tk = useMemo(() => resolved(t), [t]);

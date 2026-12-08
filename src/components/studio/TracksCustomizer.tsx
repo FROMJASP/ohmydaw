@@ -4,18 +4,18 @@
 // TRACKS ... en heb je ook opties om ze er precies zo uit te laten zien als dat je gewend bent in andere daws?").
 // Twee tabs. Edit tracks: de spoorkop (kant, knoppen en hun volgorde, onderdelen, dichtheid, naam, kleurstrook), de
 // regions en de tijdlijn. Mixer tracks: breedte van de strook en welke vakken erin staan, in welke volgorde. Bovenaan per
-// tab de DAW's (trackPresets.ts), rechts een levend voorbeeld van een paar sporen in je eigen thema.
+// tab de DAWs als knoppen (trackPresets.ts). Rechts het echte voorbeeld (RealPreview.tsx): de componenten van de studio
+// met nepsporen, dus wat je ziet is wat je krijgt (8-12-2026).
 
 import { useEffect, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
 import { BUTTON_SHAPES, CLIP_LOOKS, CORNERS, DENSITIES, GRIDS, INSETS, MIX_SECTIONS, MIX_WIDTHS, NAMES, PLAYHEADS, SELECTIONS, STRIPS, TITLES, VELOCITY_LOOKS, WAVES, cleanLook, type Look, type MixSection, type TrackButton } from "@/lib/look";
-import { layoutNow, setLayout } from "@/lib/layout";
-import { TRACK_PRESETS, applyPreset, presetLook, presetMatches, type TrackTab } from "@/lib/trackPresets";
-import { HeaderCustomizerBody } from "./HeaderCustomizer";
+import { layoutNow, setLayout, type TrackPart } from "@/lib/layout";
+import { TRACK_PRESETS, applyPreset, presetMatches, type TrackTab } from "@/lib/trackPresets";
 import { useLayout } from "./LayoutUI";
-import { LookRow, setLookKey, useActivePalette } from "./LookControls";
-import { MiniMixer, MiniStudio } from "./LookPreview";
+import { Field, LookRow, Seg, setLookKey } from "./LookControls";
+import { MixerPreview, TracksPreview } from "./RealPreview";
 
 const TAB_KEY = "ohmydaw-tracks-tab";
 function savedTab(): TrackTab {
@@ -34,6 +34,18 @@ export function showTracksTab(t: TrackTab) {
 }
 
 const BTN_LETTER: Record<TrackButton, string> = { rec: "●", monitor: "I", solo: "S", mute: "M", phase: "Ø" };
+/** Wat de kop verder kan tonen (de knoppen staan bij Buttons, met hun volgorde). */
+const SHOW_PARTS: TrackPart[] = ["input", "takeCount", "lanes", "volume", "pan", "inserts"];
+
+/** Een groep instellingen met een kopje, zoals de voorkeurvensters van Logic en Ableton: één kolom, rustig. */
+export function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="lk-group" data-group={id}>
+      <h3 className="lk-gh">{title}</h3>
+      {children}
+    </section>
+  );
+}
 
 export function TracksSection({ s }: { s: StudioDict }) {
   const [tab, setTab] = useState<TrackTab>(savedTab);
@@ -44,7 +56,6 @@ export function TracksSection({ s }: { s: StudioDict }) {
   }, []);
   const layout = useLayout();
   const look = cleanLook(layout.look);
-  const p = useActivePalette();
   const pick = (t: TrackTab) => {
     setTab(t);
     showTracksTab(t);
@@ -52,102 +63,87 @@ export function TracksSection({ s }: { s: StudioDict }) {
 
   return (
     <div className="trk-cz" data-tab={tab}>
-      <div className="trk-tabs" role="tablist">
-        {(["edit", "mixer"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} data-tracks-tab={t} onClick={() => pick(t)}>
-            {t === "edit"
-              ? <svg viewBox="0 0 14 14" aria-hidden><rect x="1.5" y="2.5" width="11" height="3" rx=".6" /><rect x="1.5" y="8.5" width="11" height="3" rx=".6" /><path d="M5 2.5v9" /></svg>
-              : <svg viewBox="0 0 14 14" aria-hidden><path d="M3 2v10M7 2v10M11 2v10" /><rect x="1.6" y="7" width="2.8" height="2" rx=".4" /><rect x="5.6" y="4" width="2.8" height="2" rx=".4" /><rect x="9.6" y="8.5" width="2.8" height="2" rx=".4" /></svg>}
-            <span>{t === "edit" ? CZ.editTracks : CZ.mixerTracks}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="trk-presets" data-setting={tab === "edit" ? "tracks.editPreset" : "tracks.mixPreset"}>
-        {TRACK_PRESETS.map((pr) => {
-          const on = presetMatches(layout, pr, tab);
-          const pl = presetLook(pr);
-          return (
-            <button key={pr.id} className={`trk-preset ${on ? "on" : ""}`} aria-pressed={on} data-preset={pr.id} onClick={() => applyPreset(pr, tab)}>
-              {tab === "edit" ? <MiniStudio className="trk-pthumb" p={p} look={pl} parts={pr.parts} /> : <MiniMixer className="trk-pthumb" p={p} look={pl} />}
-              <span>{pr.name}</span>
+      <div className="trk-top">
+        <div className="trk-tabs" role="tablist">
+          {(["edit", "mixer"] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} data-tracks-tab={t} onClick={() => pick(t)}>
+              {t === "edit" ? CZ.editTracks : CZ.mixerTracks}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <div className="trk-presets" data-setting={tab === "edit" ? "tracks.editPreset" : "tracks.mixPreset"}>
+          <span className="lk-name">{CZ.presets}</span>
+          <span className="cz-seg wrap">
+            {TRACK_PRESETS.map((pr) => {
+              const on = presetMatches(layout, pr, tab);
+              return (
+                <button key={pr.id} type="button" className={`lk-tile trk-preset ${on ? "on" : ""}`} aria-pressed={on} data-preset={pr.id} onClick={() => applyPreset(pr, tab)}>{pr.name}</button>
+              );
+            })}
+          </span>
+        </div>
       </div>
 
       <div className="trk-body">
         <div className="trk-ctl">
           {tab === "edit" ? (
             <>
-              <div className="lk-group" data-group="header">
-                <div className="lk-gh">{CZ.trackHeader}</div>
-                <SideRow s={s} />
+              <Group id="header" title={CZ.trackHeader}>
+                <Field name={CZ.side} setting="headers.side">
+                  <Seg values={["left", "right"] as const} value={layout.headers} label={(v) => (v === "left" ? s.layLeft : s.layRight)} onPick={(v) => setLayout({ ...layoutNow(), headers: v })} />
+                </Field>
                 <ButtonOrder s={s} />
-                <LookRow k="density" values={DENSITIES} p={p} />
-                <LookRow k="buttons" values={BUTTON_SHAPES} p={p} />
-                <LookRow k="names" values={NAMES} p={p} />
-                <LookRow k="strip" values={STRIPS} p={p} />
-              </div>
-              <div className="lk-group" data-group="parts">
-                <div className="lk-gh">{CZ.parts}</div>
-                <HeaderCustomizerBody s={s} />
-              </div>
-              <div className="lk-group" data-group="regions">
-                <div className="lk-gh">{CZ.regions}</div>
-                <LookRow k="clips" values={CLIP_LOOKS} p={p} />
-                <LookRow k="title" values={TITLES} p={p} />
-                <LookRow k="wave" values={WAVES} p={p} />
-                <LookRow k="corners" values={CORNERS} p={p} />
-                <LookRow k="inset" values={INSETS} p={p} />
-              </div>
-              <div className="lk-group" data-group="timeline">
-                <div className="lk-gh">{CZ.timeline}</div>
-                <LookRow k="grid" values={GRIDS} p={p} />
-                <LookRow k="selection" values={SELECTIONS} p={p} />
-                <LookRow k="playhead" values={PLAYHEADS} p={p} />
-              </div>
-              <div className="lk-group" data-group="roll">
-                <div className="lk-gh">{CZ.pianoRoll}</div>
-                <LookRow k="velocity" values={VELOCITY_LOOKS} p={p} />
-              </div>
+                <ShowParts s={s} />
+                <LookRow k="density" values={DENSITIES} />
+                <LookRow k="buttons" values={BUTTON_SHAPES} />
+                <LookRow k="names" values={NAMES} />
+                <LookRow k="strip" values={STRIPS} />
+              </Group>
+              <Group id="regions" title={CZ.regions}>
+                <LookRow k="clips" values={CLIP_LOOKS} />
+                <LookRow k="title" values={TITLES} />
+                <LookRow k="wave" values={WAVES} />
+                <LookRow k="corners" values={CORNERS} />
+                <LookRow k="inset" values={INSETS} />
+              </Group>
+              <Group id="timeline" title={CZ.timeline}>
+                <LookRow k="grid" values={GRIDS} />
+                <LookRow k="selection" values={SELECTIONS} />
+                <LookRow k="playhead" values={PLAYHEADS} />
+              </Group>
+              <Group id="roll" title={CZ.pianoRoll}>
+                <LookRow k="velocity" values={VELOCITY_LOOKS} />
+              </Group>
             </>
           ) : (
-            <div className="lk-group" data-group="strip">
-              <div className="lk-gh">{CZ.strip}</div>
-              <LookRow k="mixWidth" values={MIX_WIDTHS} p={p} />
+            <Group id="strip" title={CZ.strip}>
+              <LookRow k="mixWidth" values={MIX_WIDTHS} />
               <MixSections look={look} />
-            </div>
+            </Group>
           )}
         </div>
         <div className="trk-live" aria-label={CZ.preview}>
-          {tab === "edit" ? <MiniStudio className="trk-big" p={p} look={look} parts={layout.parts} /> : <MiniMixer className="trk-big" p={p} look={look} />}
+          {tab === "edit" ? <TracksPreview s={s} /> : <MixerPreview s={s} />}
         </div>
       </div>
     </div>
   );
 }
 
-/** Spoorkoppen links of rechts van de tijdlijn, als twee getekende tegels. */
-function SideRow({ s }: { s: StudioDict }) {
+/** Wat de kop verder toont: aan of uit, het voorbeeld laat op drie hoogtes zien waar het komt. */
+function ShowParts({ s }: { s: StudioDict }) {
   const l = useLayout();
-  const tile = (side: "left" | "right") => (
-    <button key={side} className={`lk-tile ${l.headers === side ? "on" : ""}`} aria-pressed={l.headers === side} data-v={side} onClick={() => setLayout({ ...layoutNow(), headers: side })}>
-      <span className="lk-pv">
-        <svg viewBox="0 0 60 34" aria-hidden className="lk-side">
-          <rect width="60" height="34" className="ls-tl" />
-          {[3, 13, 23].map((y) => <rect key={y} x={side === "left" ? 2 : 41} y={y} width="17" height="8" rx="1" className="ls-hd" />)}
-          {[3, 13, 23].map((y, i) => <rect key={`r${y}`} x={(side === "left" ? 24 : 4) + i * 4} y={y + 1} width="16" height="6" rx="1" className="ls-rg" />)}
-        </svg>
-      </span>
-      <span className="lk-l">{side === "left" ? s.layLeft : s.layRight}</span>
-    </button>
-  );
   return (
-    <div className="lk-row" data-setting="headers.side">
-      <span className="lk-name">{CZ.side}</span>
-      <span className="lk-tiles">{tile("left")}{tile("right")}</span>
-    </div>
+    <Field name={CZ.parts} setting="headers.parts">
+      <span className="cz-seg multi wrap">
+        {SHOW_PARTS.map((k) => (
+          <button key={k} type="button" className={`lk-tile ${l.parts[k] ? "on" : ""}`} aria-pressed={!!l.parts[k]} data-part={k} onClick={() => {
+            const now = layoutNow();
+            setLayout({ ...now, parts: { ...now.parts, [k]: !now.parts[k] } });
+          }}>{s.partNames[k]}</button>
+        ))}
+      </span>
+    </Field>
   );
 }
 
@@ -188,8 +184,7 @@ function ButtonOrder({ s }: { s: StudioDict }) {
   const l = useLayout();
   const look = cleanLook(l.look);
   return (
-    <div className="lk-row" data-setting="tracks.btnOrder">
-      <span className="lk-name">{CZ.btnOrder}</span>
+    <Field name={CZ.btnOrder} setting="tracks.btnOrder">
       <OrderList<TrackButton>
         items={look.btnOrder}
         label={(k) => <b className={`ord-b b-${k}`}>{BTN_LETTER[k]}</b>}
@@ -202,15 +197,14 @@ function ButtonOrder({ s }: { s: StudioDict }) {
           setLayout({ ...now, parts: { ...now.parts, [k]: !now.parts[k] } });
         }}
       />
-    </div>
+    </Field>
   );
 }
 
 /** De vakken van de strook van boven naar onder, verborgen of niet (de fader blijft altijd). */
 function MixSections({ look }: { look: Look }) {
   return (
-    <div className="lk-row" data-setting="tracks.mixOrder">
-      <span className="lk-name">{CZ.mixSections}</span>
+    <Field name={CZ.mixSections} setting="tracks.mixOrder">
       <OrderList<MixSection>
         vertical
         items={look.mixOrder}
@@ -221,6 +215,6 @@ function MixSections({ look }: { look: Look }) {
         onMove={(k, d) => setLookKey("mixOrder", moved(look.mixOrder, k, d))}
         onToggle={(k) => setLookKey("mixHide", look.mixHide.includes(k) ? look.mixHide.filter((x) => x !== k) : MIX_SECTIONS.filter((x) => x === k || look.mixHide.includes(x)))}
       />
-    </div>
+    </Field>
   );
 }

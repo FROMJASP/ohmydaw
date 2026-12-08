@@ -296,6 +296,7 @@ function drawMarks(d: DrawCtx, it: Extract<LaneItem, { kind: "region" }>, left: 
 
 /** Of het geluid van een take op deze computer staat; tot het antwoord er is: ja. */
 function hereOf(take: Take, rev: number): boolean {
+  if (take.id.startsWith(DEMO_TAKE)) return true;
   const key = `${take.id}|${rev}`;
   const v = hereCache.get(key);
   if (v === undefined) {
@@ -320,6 +321,7 @@ export function cachedPeaks(take: Take, offset: number, length: number, rev: num
  * glijdend zoomen niet per beeld honderden verzoeken doet.
  */
 function peaksOf(take: Take, offset: number, length: number, cols: number, rev: number): Peaks | undefined {
+  if (take.id.startsWith(DEMO_TAKE)) return demoPeaks(take.id, cols);
   const key = `${take.id}|${offset.toFixed(6)}|${length.toFixed(6)}|${rev}`;
   const have = peakCache.get(key);
   if (have && have.cols === cols) return have;
@@ -342,6 +344,82 @@ function peaksOf(take: Take, offset: number, length: number, cols: number, rev: 
     peakWant.set(key, { cols, timer });
   }
   return have;
+}
+
+// ---- voorbeeld (Customize > Tracks) ----------------------------------------------------
+
+/**
+ * Customize > Tracks laat de echte studio zien, niet een natekening (Jasper, 8-12-2026: "de voorbeelden lijken volgens mij
+ * nog niet eens op hoe het er echt uit ziet"). Een take waarvan de id hiermee begint heeft geen geluid: zijn golfvorm wordt
+ * uitgerekend (vast, uit de id), de rest tekent precies zoals elke baan (drawRegion, dezelfde look van <html>).
+ */
+export const DEMO_TAKE = "__cz-demo:";
+const demoCache = new Map<string, Peaks>();
+function demoPeaks(id: string, cols: number): Peaks {
+  const key = `${id}|${cols}`;
+  const have = demoCache.get(key);
+  if (have) return have;
+  let seed = 0;
+  for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const lane = new Float32Array(cols);
+  // Aanslagen met een staart, zoals gespeeld geluid: een paar per maat, wisselend hard.
+  const hits = 6 + (seed % 5);
+  for (let i = 0; i < cols; i++) {
+    const t = (i / cols) * hits;
+    const ph = t - Math.floor(t);
+    const k = Math.floor(t);
+    const amp = 0.45 + 0.4 * Math.abs(Math.sin(k * 1.7 + seed));
+    // Ruis uit een vaste reeks, zodat elke tekening hetzelfde is.
+    const n = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453;
+    const noise = 0.55 + 0.45 * (n - Math.floor(n));
+    lane[i] = Math.min(1, amp * Math.exp(-ph * 2.2) * noise + 0.04);
+  }
+  const out = { cols, lanes: [lane] };
+  if (demoCache.size > 64) demoCache.clear();
+  demoCache.set(key, out);
+  return out;
+}
+
+/** Eén baan van het voorbeeld: de echte tekencode op een canvas zo breed als `width`, zonder klikvlakken. */
+export function DemoLane({ items, color, barW, height, width, scale }: {
+  items: LaneItem[];
+  color: string;
+  barW: number;
+  height: number;
+  width: number;
+  scale: "linear" | "db";
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const props = useRef({ items, color, barW, height, width, scale });
+  const draw = useCallback(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const { items, color, barW, height, width, scale } = props.current;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(width * dpr));
+    c.height = Math.max(1, Math.round(height * dpr));
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    const font = `600 9.5px ${getComputedStyle(c).fontFamily || "system-ui"}`;
+    const d: DrawCtx = { ctx, x0: 0, w: width, h: height, barW, color, scale, rev: 0, font, skip: new Set(), gainEdit: false };
+    for (const pass of [false, true]) {
+      for (const it of items) {
+        if (it.kind !== "region" || it.selected !== pass) continue;
+        drawRegion(d, it);
+      }
+    }
+  }, []);
+  useLayoutEffect(() => {
+    props.current = { items, color, barW, height, width, scale };
+    draw();
+  });
+  useEffect(() => {
+    redrawAll.add(draw);
+    return () => void redrawAll.delete(draw);
+  }, [draw]);
+  return <canvas ref={canvas} className="czlane" style={{ width, height }} />;
 }
 
 // ---- tekenen -------------------------------------------------------------------------

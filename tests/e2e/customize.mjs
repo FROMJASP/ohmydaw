@@ -45,7 +45,9 @@ await p.locator(".lane.trk[data-track]:not(.special) .hd .nm").first().click({ b
 await p.locator(".ctxmenu").getByText("Customize…", { exact: true }).click();
 await p.waitForTimeout(300);
 ok((await section()) === "headers", "rechtsklik spoorkop opent Track headers", await section());
-ok((await win.locator(".thw-demos .thw-size").count()) === 4, "vier hoogtes");
+// Het voorbeeld is de echte studio (8-12-2026): echte spoorkoppen met een canvas, geen natekening.
+ok((await win.locator('[data-preview="edit"] .lane.trk > .hd.th .th-btns .b.solo').count()) === 3 && (await win.locator('[data-preview="edit"] canvas.czlane').count()) === 3, "voorbeeld met drie echte sporen");
+ok((await win.locator(".cz-main svg.mini, .cz-main .lk-pv").count()) === 0, "geen getekende tegels meer");
 
 // Preferences en Keyboard shortcuts.
 await menu("preferences");
@@ -184,29 +186,49 @@ await win.locator('[data-cz="theme"]').click();
 ok((await win.locator("[data-use-look]").count()) === 1, "na Reset biedt Theme de Pro Tools-sporen weer aan");
 await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
 
-// Elk voorbeeld laat zijn eigen keuze zien en volgt het thema; aanwijzen toont het al in de studio.
+// Het voorbeeld volgt wat je aanwijst en kiest: het is dezelfde CSS en hetzelfde canvas als de studio.
 await win.locator('[data-cz="headers"]').click();
 await win.locator('[data-tracks-tab="edit"]').click();
 await p.waitForTimeout(200);
-const tiles = () => win.locator('.lk-row[data-setting^="look."]').evaluateAll((rows) => rows.map((r) => [r.dataset.setting, [...r.querySelectorAll('.lk-tile:not([data-v="auto"]) .lk-pv')].map((x) => x.innerHTML)])); // Auto tekent als wat hij volgt
-const before = await tiles();
-for (const [id, list] of before) ok(new Set(list).size === list.length, `${id}: elke tegel anders`);
-await win.locator('[data-cz="theme"]').click();
-await win.locator(".thm-row", { hasText: "Classic Pro" }).first().click();
-await p.waitForTimeout(300);
-await win.locator('[data-cz="headers"]').click();
-await win.locator('[data-reset="headers"]').click();
-await p.waitForTimeout(300);
-const after = await tiles();
-ok(before.every(([id, list], i) => after[i][0] === id && after[i][1][0] !== list[0]), "de tegels volgen het thema");
-await win.locator('[data-cz="theme"]').click();
-await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
-await win.locator('[data-cz="headers"]').click();
-await p.waitForTimeout(200);
+const cbW = () => win.locator('[data-preview="edit"] .lane.trk .hd.th > .cb').first().evaluate((e) => e.getBoundingClientRect().width);
+const plain = await cbW();
+await win.locator('[data-setting="look.strip"] .lk-tile[data-v="wide"]').hover();
+await p.waitForTimeout(100);
+ok((await cbW()) === 12 && plain < 12, "aanwijzen Wide: de kleurstrook in het voorbeeld wordt breed", `${plain} -> ${await cbW()}`);
+const pix = () => win.locator('[data-preview="edit"] canvas.czlane').first().evaluate((c) => c.toDataURL());
+const before = await pix();
+await win.locator('[data-setting="look.clips"] .lk-tile[data-v="outline"]').hover();
+await p.waitForTimeout(250);
+ok((await pix()) !== before, "aanwijzen Outline tekent de regions in het voorbeeld anders");
 await win.locator('[data-setting="look.grid"] .lk-tile[data-v="tiles"]').hover();
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", "aanwijzen toont Bar tiles in de studio");
 await win.locator(".cz-head h2").hover();
+await p.waitForTimeout(250);
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "lines", "weggaan zet terug");
+ok((await pix()) === before, "en het voorbeeld ook");
+await win.locator('[data-part="inserts"]').click();
+await p.waitForTimeout(150);
+ok((await win.locator('[data-preview="edit"] .tins').count()) >= 1, "Inserts aan: het voorbeeld toont ze");
+await win.locator('[data-part="inserts"]').click();
+await win.locator('[data-tracks-tab="mixer"]').click();
+await p.waitForTimeout(200);
+ok((await win.locator('[data-preview="mixer"] .mixer .strip').count()) === 4, "Mixer tracks: het echte mengpaneel");
+await win.locator('[data-setting="look.mixWidth"] .lk-tile[data-v="wide"]').hover();
+const stripW = await win.locator('[data-preview="mixer"] .strip:not(.master)').first().evaluate((e) => getComputedStyle(e).width);
+ok(Math.abs(parseFloat(stripW) - 132) < 0.5, "aanwijzen Wide: de strook in het voorbeeld wordt breed", stripW);
+await win.locator(".cz-head h2").hover();
+await win.locator('[data-tracks-tab="edit"]').click();
+// Theme: aanwijzen laat het thema al zien, weggaan zet terug.
+await win.locator('[data-cz="theme"]').click();
+await p.waitForTimeout(200);
+const bg = () => p.evaluate(() => getComputedStyle(document.querySelector(".studio")).getPropertyValue("--lanes").trim() || getComputedStyle(document.querySelector(".studio")).getPropertyValue("--bg15").trim());
+const bg0 = await bg();
+await win.locator(".thm-row", { hasText: "OhMyDAW Light" }).hover();
+await p.waitForTimeout(200);
+ok((await bg()) !== bg0, "aanwijzen OhMyDAW Light kleurt de studio al", `${bg0} -> ${await bg()}`);
+await win.locator(".cz-head h2").hover();
+await p.waitForTimeout(200);
+ok((await bg()) === bg0, "weggaan zet het thema terug");
 
 // Menu's liggen boven Customize (7-12-2026: het View-menu en het titelmenu openden erachter, want .studio is een
 // eigen stapel en de menu's hadden z 50 en 300 tegen 1400 van zwevende vensters).
