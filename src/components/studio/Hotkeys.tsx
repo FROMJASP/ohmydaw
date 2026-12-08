@@ -84,6 +84,8 @@ function read(): Stored {
           if ((parsed.rev ?? 1) < 5 && x.template === "makemusic" && b.gridCycle?.includes("Mod+G") && !b.groupTracks) {
             b.gridCycle = [...b.gridCycle.filter((c) => c !== "Mod+G"), "Mod+Alt+G"];
           }
+          // Ronde 34: het radial menu krijgt W erbij als die toets in deze set nog vrij is.
+          if ((parsed.rev ?? 1) < 34 && b.radialMenu && !Object.values(b).some((v) => v?.includes("W"))) b.radialMenu = ["W", ...b.radialMenu];
           // Een set van voor de laatste ronde krijgt de nieuwe toetsen van zijn template erbij.
           return { ...x, bindings: old ? withNewTemplateKeys(b, templateBindings(x.template, isMac())) : b };
         }),

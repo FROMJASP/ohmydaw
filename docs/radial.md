@@ -5,7 +5,7 @@ Blender: een toets vasthouden, de muis naar een vak bewegen, loslaten voert uit.
 
 ## Bediening
 
-- **Toets**: standaard de toets links van de 1 (`` ` ``, en op een Mac met een ISO-toetsenbord `§`, dat is
+- **Toets**: standaard W vasthouden (sinds 8-12-2026, zoals Jasper het vroeg; bestaande sets krijgen W erbij als die vrij is, en met musical typing open blijft W van het klavier), en ook de toets links van de 1 (`` ` ``, en op een Mac met een ISO-toetsenbord `§`, dat is
   `KeyboardEvent.code` `IntlBackslash`). Het is het commando `radialMenu`, dus per sneltoetsenset in te stellen in
   het sneltoetsenvenster, zoals elke toets. Geen letter: letters zijn sneltoetsen en A tot G typen akkoorden.
 - **Vasthouden, bewegen, loslaten**: voert het vak uit waar de muis naar wijst (acht richtingen van 45 graden,

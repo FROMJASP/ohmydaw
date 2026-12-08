@@ -301,8 +301,9 @@ export type TemplateId = "makemusic" | "protools" | "logic" | "ableton" | "cubas
 type Raw = Partial<Record<CommandId, string | string[]>>;
 /** Wat elke template gemeen heeft: Voorkeuren onder Mod+, en wissen met Delete en Backspace, zoals op elk systeem. */
 const COMMON: Raw = { preferences: "Mod+,", clear: ["Delete", "Backspace"], undo: "Mod+Z", redo: "Mod+Shift+Z", undoHistory: "Mod+Alt+Z", copy: "Mod+C", paste: "Mod+V", mapping: "Mod+K", emoji: "Mod+Alt+E",
-  // Radial menu (RadialMenu.tsx): de toets links van de 1. Op een Mac met een ISO-toetsenbord is dat § (IntlBackslash).
-  radialMenu: ["`", "§"] };
+  // Radial menu (RadialMenu.tsx): W vasthouden (Jasper vroeg erom, 8-12-2026: "geen radial menu als ik w ingedrukt hou"),
+  // plus de toets links van de 1. Op een Mac met een ISO-toetsenbord is dat § (IntlBackslash).
+  radialMenu: ["W", "`", "§"] };
 
 const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
   makemusic: {
@@ -477,7 +478,7 @@ export const TEMPLATES: Record<TemplateId, { name: string; bindings: Bindings }>
  * Hoe vaak de templates toetsen hebben gekregen. Een set die van voor zo'n
  * ronde is, krijgt eenmalig de nieuwe toetsen van zijn template erbij.
  */
-export const TEMPLATE_REV = 33;
+export const TEMPLATE_REV = 34;
 
 /**
  * Toetsen die er in een template bij kwamen, in een bestaande set zetten: alleen

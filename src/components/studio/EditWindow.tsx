@@ -10525,7 +10525,7 @@ tb("grid") && (
           {notesPanel}
           <SessionView
             s={s}
-            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed, midi: !!instrumentOf(t, data) }))}
+            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed }))}
             strips={stripsNow()}
             session={data.session ?? emptySession()}
             launches={launches}
@@ -10952,10 +10952,10 @@ tb("grid") && (
                   {s.addTrack}
                 </button>
               </div>
-              <div className="tl" style={{ width }} />
+              <div className="tl" style={{ width }}><div className="grid" style={{ background: gridBg }} /></div>
             </div>
             <div
-              className={`lanefill ${dropLane === "__new" ? "drop" : ""}`}
+              className={`lane lanefill ${dropLane === "__new" ? "drop" : ""}`}
               onDoubleClick={openAddMenu}
               onContextMenu={openAddMenu}
               title={s.addTrackHint}
@@ -10973,7 +10973,11 @@ tb("grid") && (
                 setDropLane(null);
                 dropOnNewTrack(e.dataTransfer);
               }}
-            />
+            >
+              {/* Zoals elke DAW: de kolom met spoorkoppen en het raster lopen door tot onderaan, ook zonder sporen. */}
+              <div className="hd" />
+              <div className="tl" style={{ width }}><div className="grid" style={{ background: gridBg }} /></div>
+            </div>
             {laneDrag?.side && <div className="tbdrop" style={laneDrag.side} />}
             {(revealHidden || !laneHidden("__master")) && masterLane}
             {rulers.minsec && timeBottom && <div className="rulers bottom">{minsecLaneEl()}</div>}

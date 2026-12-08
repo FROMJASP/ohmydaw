@@ -1760,7 +1760,7 @@ nooit een tweede.
   `.cldot.cap`); slepen en Enter gaan via `clipTakeOf`/`placeTakeAt`, dat met `clipPart` het stuk neemt. Rechtsklik
   "Remove from Clips". Rekenwerk `src/lib/capture.ts` (`verify-capture.ts`), test `tests/e2e/capture.mjs`.
 - **Radial menu** (5-12-2026, Jasper: niet alle handelingen en sneltoetsen hoeven te onthouden; alles in `docs/radial.md`):
-  pie menu zoals Blender. Commando `radialMenu`, standaard `` ` `` en `§` (`IntlBackslash`) in elke set (TEMPLATE_REV 30):
+  pie menu zoals Blender. Commando `radialMenu`, standaard W (sinds TEMPLATE_REV 34, Jasper vroeg om W; bestaande sets krijgen W als die vrij is, `.mtyping` open laat W aan het klavier), `` ` `` en `§` (`IntlBackslash`) in elke set (TEMPLATE_REV 30):
   vasthouden, naar een vak, loslaten voert uit; kort tikken laat het open (pijltjes, Enter, klik); "More" is een tweede
   ring; elk vak toont zijn sneltoets; vast vak onderaan "Turn off radial menu", weer aan in Preferences (ook de zijknop
   van de muis als keuze; de middelste knop blijft schuiven). Inhoud per plek (`placeOf`: piano roll, selectie, region,

@@ -5,7 +5,7 @@
 import { ENGINE, appInit, done, importWav, newProject, ok, open } from "./lib.mjs";
 
 const APP = process.env.APP ? process.env.APP === "1" : ENGINE === "webkit";
-const KEY = "Backquote";
+const KEY = process.env.KEY ?? "KeyW";
 const { ctx, p, errors } = await open({ width: 1600, height: 950 });
 await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
 const { url } = await newProject(p);

@@ -1798,13 +1798,15 @@ body.panning, body.panning * { cursor: var(--cur-grabbing, grabbing) !important;
 
 /* Een spoor toevoegen onder de sporen, en de lege plek eronder (dubbelklik, rechtsklik). */
 .studio .lane.addrow { flex: none; }
-.studio .lane.addrow > .hd { height: 34px; display: flex; align-items: center; padding: 0 10px; background: transparent; border-bottom: 0; position: sticky; left: 0; z-index: 2; }
+.studio .lane.addrow > .hd { height: 34px; display: flex; align-items: center; padding: 0 10px; box-sizing: border-box; border-bottom: 0; position: sticky; left: 0; z-index: 2; }
 .studio .edit.hdr-right .lane.addrow > .hd { left: auto; right: 0; }
-.studio .lane.addrow > .tl { height: 34px; }
+.studio .lane.addrow > .tl { height: 34px; border-bottom: 0; background: var(--lanes, var(--bg15)); }
 .studio .addtrk { all: unset; cursor: var(--cur-pointer); display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 12px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--ink3); border: 1px dashed var(--ln30); }
 .studio .addtrk:hover:not(:disabled) { color: var(--ink); border-color: var(--ln43); background: color-mix(in srgb, var(--ovl) 4%, transparent); }
 .studio .addtrk:disabled { opacity: .4; cursor: var(--cur-default); }
-.studio .lanefill { flex: 1 0 24px; }
+.studio .lanefill { flex: 1 0 24px; display: flex; align-items: stretch; }
+.studio .lane.lanefill > .hd { border-bottom: 0; }
+.studio .lane.lanefill > .tl { border-bottom: 0; background: var(--lanes, var(--bg15)); }
 /* In de mixer: een smalle strook met + aan het eind. */
 .studio .mixer .addstrip { all: unset; cursor: var(--cur-pointer); flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink3); font-size: 11px; font-weight: 600; border-right: 1px solid var(--ln8); border-left: 1px dashed var(--ln24); }
 .studio .mixer .addstrip span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .04em; }
