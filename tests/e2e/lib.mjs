@@ -35,7 +35,8 @@ export async function open({ width = 1500, height = 900, init } = {}) {
 
 /** Een nieuw lokaal project; geeft adres en id. */
 export async function newProject(p) {
-  await p.goto(`${BASE}/studio/`, { waitUntil: "networkidle" });
+  // E2E_WAIT=load voor de dev-server (zijn HMR-verbinding wordt nooit stil).
+  await p.goto(`${BASE}/studio/`, { waitUntil: process.env.E2E_WAIT ?? "networkidle" });
   await p.evaluate(() => { localStorage.removeItem("ohmydaw-layout"); localStorage.removeItem("ohmydaw-workspace"); });
   const nw = p.getByRole("button", { name: /new project/i }).first();
   if (!(await p.getByRole("button", { name: /create/i }).count()) && (await nw.count())) await nw.click().catch(() => {});
@@ -122,6 +123,18 @@ export function appInit() {
       case "plugins_list": case "recordings_list": return [];
       case "engine_capture_peaks": return { sampleRate: SR, hop: 480, total: 0, oldest: 0, first: 0, peaks: [], channels: [], keepSeconds: 0 };
       case "engine_status": return { playing: false, frame: 0, position: { bar: 0, beat: 0, fraction: 0 }, recording: false, peaks: [0, 0], trackPeaks: [], masterPeaks: [0, 0], outputLatencyMs: 6, inputLatencyMs: 6, dropouts: 0, bufferFrames: 256, laps: 0 };
+      // Meters van effecten (fxmeter.rs): window.__fxMeter is de gain reduction per band; null = de motor schrijft niets.
+      case "engine_fx_meter": {
+        const fm = (window.__fxMeterState ??= { gen: 0n, ids: [] });
+        fm.ids = [...args.ids];
+        if (window.__fxMeter) fm.gen++;
+        const out = new ArrayBuffer(args.ids.length * 24), v = new DataView(out);
+        args.ids.forEach((_, k) => {
+          v.setBigUint64(k * 24, fm.gen, true);
+          (window.__fxMeter ?? [0, 0, 0, 0]).forEach((x, i) => v.setFloat32(k * 24 + 8 + i * 4, x, true));
+        });
+        return out;
+      }
       case "engine_input_tap": {
         if (args.channel < 0) return new ArrayBuffer(4);
         const n = args.frames, out = new ArrayBuffer(4 + n * 4);

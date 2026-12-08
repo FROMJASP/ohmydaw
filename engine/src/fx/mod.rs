@@ -251,6 +251,8 @@ pub struct FxPlan {
     pub key: Option<usize>,
     /// Een plug-in van anderen: automation per parameter (id van de plug-in, lijn van 0 tot 1; docs/automation-modes.md).
     pcurves: Vec<(u32, Curve)>,
+    /// Live afspelen: de hash van de insert-id voor de meters naar het scherm (fxmeter.rs), anders 0.
+    pub meter: u64,
 }
 
 impl FxPlan {
@@ -540,6 +542,9 @@ impl Voice {
                     let (a, b) = m.tick(l[i] as f64, r[i] as f64, &v);
                     l[i] = a as f32;
                     r[i] = b as f32;
+                }
+                if crate::fxmeter::wants(p.meter) {
+                    crate::fxmeter::feed(p.meter, &m.gr);
                 }
             }
             Voice::Amp(a) => {
@@ -1332,7 +1337,8 @@ impl FxPass<'_> {
                 } else {
                     vec![]
                 };
-                out.push(FxPlan { slot, kind, vals, curves, moving, sc, key: None, pcurves });
+                let meter = if self.b.realtime && kind == Kind::Multiband { crate::fxmeter::id_hash(&s.id) } else { crate::fxmeter::OFF };
+                out.push(FxPlan { slot, kind, vals, curves, moving, sc, key: None, pcurves, meter });
             }
         }
         out
@@ -1434,6 +1440,39 @@ mod tests {
         let rms = |v: &[f32]| (v.iter().map(|x| (*x as f64).powi(2)).sum::<f64>() / v.len() as f64).sqrt();
         let ratio = rms(&l[n / 2..]) / rms(&x[n / 2..]);
         assert!((ratio - 1.0).abs() < 0.001, "{ratio}");
+    }
+
+    #[test]
+    fn multiband_meldt_zijn_indrukking_alleen_live() {
+        use crate::fxmeter;
+        // Band 1 met drempel -20 en ratio 4 op een constante van 0,5: 10,515 dB eraf (zie mbfx.rs).
+        let params: &[(&str, f64)] = &[("b1ratio", 4.0)];
+        let id = "mb-meter-proef";
+        let run = |realtime: bool| {
+            let mut b = FxBuilder::new(48000);
+            b.realtime = realtime;
+            let mut p = b.pass();
+            let plans = p.chain(&[spec(id, "multiband", params)]);
+            let mut rack: Vec<Option<Box<FxUnit>>> = (0..4).map(|_| None).collect();
+            for (slot, u) in p.finish() {
+                rack[slot] = u;
+            }
+            for _ in 0..40 {
+                let mut l = vec![0.5f32; 2400];
+                let mut r = vec![0.5f32; 2400];
+                run_chain(&plans, &mut rack, 0, &mut l, &mut r, true, None);
+            }
+        };
+        fxmeter::set(7, fxmeter::id_hash(id));
+        let (g0, _) = fxmeter::read(7);
+        run(false);
+        assert_eq!(fxmeter::read(7).0, g0, "een export schrijft geen meter");
+        run(true);
+        let (g1, v) = fxmeter::read(7);
+        assert!(g1 > g0);
+        assert!((v[0] as f64 - 10.515).abs() < 0.1, "{v:?}");
+        assert!(v[1].abs() < 0.01 && v[3] == 0.0, "{v:?}");
+        fxmeter::set(7, fxmeter::OFF);
     }
 
     #[test]

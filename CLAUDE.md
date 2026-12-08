@@ -1193,7 +1193,7 @@ nooit een tweede.
   `mbParamSpecs` is `EFFECTS.multiband`) en regel voor regel `engine/src/fx/mbfx.rs` (`Voice::Mb`, `PARAM_LIST` op dezelfde
   volgorde). Som van de banden vlak (allpasses op de lagere banden). Venster `MultibandEditor.tsx` (grafiek met wissels slepen,
   `NumField` uit EqEditor). Een wijziging in de rekensom: in beide bestanden, `verify-multiband.ts` en `verify:parity` (variant
-  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. Nog niet: gain reduction live uit de motor.
+  `multiband`, -133 dB). Test `tests/e2e/multiband.mjs`. **Gain reduction live** (app 0.249.0): `engine/src/fxmeter.rs` (acht vakken atomics, hash van de insert-id, alleen live), commando `engine_fx_meter`, `watchFxMeter` in `src/lib/fxMeter.ts`, balkje `.mbgr` en vlak in de grafiek; een ander effect met een meter: `FxPlan.meter` en `fxmeter::feed`. Test `tests/e2e/mbmeter.mjs`.
 - **Gitaarversterker** (8-12-2026, alles in `docs/amp.md`; gaten.md "Meer eigen effecten"): effectsoort `amp` (`model` Clean/
   Crunch/High Gain, `gain`, `bass`, `mid`, `treble`, `presence` als knoppen 0 tot 10 met 5 vlak, `master` dB, `cab` Off/1x12
   Open/2x12/4x12 Closed, `mix`), in de inserts, de browser en REGION FX. 4x oversampling met de Kaiser-FIR van de saturatie

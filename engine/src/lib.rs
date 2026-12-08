@@ -14,6 +14,7 @@ pub mod disk;
 pub mod edit;
 pub mod engine;
 pub mod fx;
+pub mod fxmeter;
 pub mod instrument;
 pub mod link;
 pub mod loudness;
