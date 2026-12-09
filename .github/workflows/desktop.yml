@@ -121,6 +121,38 @@ jobs:
           mv OhMyDAW.app.tar.gz "OhMyDAW_${arch}.app.tar.gz"
           mv OhMyDAW.app.tar.gz.sig "OhMyDAW_${arch}.app.tar.gz.sig"
 
+      # Tauri notariseert alleen de .app; de .dmg eromheen ook ondertekenen, laten
+      # controleren en het bewijs erin zetten (stapler), anders twijfelt een Mac
+      # zonder internet bij het eerste openen. Zonder Apple-geheimen slaat hij dit over.
+      - name: Mac-dmg ondertekenen en notariseren
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_PASSWORD" ]; then echo "Geen Apple-geheimen, dmg blijft zoals hij is"; exit 0; fi
+          dmg=$(ls target/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)
+          kc="$RUNNER_TEMP/dmg.keychain-db"; kp=$(openssl rand -hex 16)
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kp" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kp" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kp" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          codesign --force --timestamp --sign "$APPLE_SIGNING_IDENTITY" --keychain "$kc" "$dmg"
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 30m
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl -a -vv -t open --context context:primary-signature "$dmg"
+          security delete-keychain "$kc"; rm -f "$RUNNER_TEMP/cert.p12"
+
       # Laat in de log zien of de app ondertekend en genotariseerd is.
       - name: Mac-ondertekening controleren
         if: runner.os == 'macOS'
