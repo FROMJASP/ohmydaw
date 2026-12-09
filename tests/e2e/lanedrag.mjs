@@ -86,4 +86,46 @@ ok(rest.length === 0, "geen verschuiving over na loslaten");
     ok(stuck === 0, "geen verschuiving over (ook niet op automation-banen)", String(stuck));
   }
 }
+// Vastgezette sporen (bugjacht 9-12-2026: slepen deed niets): een vastgezet spoor schuift tussen de vastgezette, een los
+// spoor tussen de losse; naar boven slepen zet het los spoor direct onder de vastgezette.
+{
+  await p.evaluate(() => window.__ohmydawTest.cmd("showAutomation"));
+  await p.waitForTimeout(400);
+  const ids = await order();
+  const pin = async (i) => {
+    const hb = await lanes().nth(i).locator(".hd").boundingBox();
+    await p.mouse.click(hb.x + 8, hb.y + hb.height - 6);
+    await p.evaluate(() => window.__ohmydawTest.cmd("pinTrack"));
+    await p.waitForTimeout(300);
+  };
+  await pin(2);
+  await pin(3);
+  const pinnedNow = await p.evaluate(() => [...document.querySelectorAll(".lane.trk.pinned[data-track]")].map((e) => e.dataset.track));
+  ok(pinnedNow.join() === [ids[2], ids[3]].join(), "twee sporen vastgezet, bovenaan", pinnedNow.join());
+  const drag = async (from, toY) => {
+    const hb = await lanes().nth(from).locator(".hd").boundingBox();
+    await p.mouse.move(hb.x + 8, hb.y + hb.height - 6);
+    await p.mouse.down();
+    await p.mouse.move(hb.x + 8, toY, { steps: 14 });
+    await p.waitForTimeout(250);
+    await p.mouse.up();
+    await p.waitForTimeout(500);
+  };
+  // Het tweede vastgezette spoor boven het eerste.
+  const top = await lanes().nth(0).boundingBox();
+  await drag(1, top.y + 3);
+  const o1 = await order();
+  ok(o1[0] === ids[3] && o1[1] === ids[2], "vastgezet spoor slepen wisselt de vastgezette", o1.join());
+  const stillPinned = await p.evaluate(() => [...document.querySelectorAll(".lane.trk.pinned[data-track]")].map((e) => e.dataset.track));
+  ok(stillPinned.length === 2, "beide blijven vastgezet", stillPinned.join());
+  // Een los spoor (onderaan) helemaal naar boven: direct onder de vastgezette.
+  const t0 = await lanes().nth(0).boundingBox();
+  await drag(o1.length - 1, t0.y + 3);
+  const o2 = await order();
+  ok(o2[2] === o1[o1.length - 1], "los spoor naar boven: direct onder de vastgezette", o2.join());
+  ok(o2.slice(0, 2).join() === o1.slice(0, 2).join(), "vastgezette blijven bovenaan", o2.join());
+  const stuck = await p.evaluate(() => [...document.querySelectorAll(".lane.trk")].filter((e) => e.style.transform).length);
+  ok(stuck === 0, "geen verschuiving over na slepen met vastgezette", String(stuck));
+  if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/lanedrag-pinned.png` });
+}
 await done(ctx, errors);

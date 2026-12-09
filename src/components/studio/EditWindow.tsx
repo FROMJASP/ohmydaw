@@ -3358,20 +3358,36 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       el.style.zIndex = "";
     }));
     const rest = ordered.filter((o) => !o.hidden && o.tr.id !== id && !(isGroup && o.tr.group === id)).map((o) => o.tr.id);
+    // Vastgezette sporen staan altijd vooraan (pinFirst): een vastgezet spoor schuift tussen de vastgezette, een ander
+    // tussen de andere. Anders zou het in de data verhuizen zonder dat je op het scherm iets ziet veranderen.
+    const pinnedEl = (it: { el: HTMLElement }) => it.el.classList.contains("pinned");
+    const ownPinned = block.length ? pinnedEl(block[0]) : false;
+    const pool = items.filter((it) => !carried.has(it.id) && pinnedEl(it) === ownPinned);
     let on = false;
     let before: string | null = null;
+    /** Waar het voorbeeld het spoor neerzet: vóór dit spoor (null: helemaal achteraan). */
+    let shownBefore: string | null = null;
     const calc = (cy: number) => {
       before = null;
-      let y = items.length ? items[items.length - 1].r.bottom : 0;
-      for (const it of items) {
-        if (carried.has(it.id)) continue;
+      const last = pool[pool.length - 1];
+      let y = last ? last.r.bottom : items.length ? items[items.length - 1].r.bottom : 0;
+      for (const it of pool) {
         if (cy < it.r.top + it.r.height / 2) {
           before = it.id;
           y = it.r.top;
           break;
         }
       }
+      // Achter de laatste van de eigen soort: in beeld vóór het eerstvolgende andere spoor (bij vastgezet: het eerste losse).
+      const lastIx = last ? items.indexOf(last) : -1;
+      shownBefore = before ?? (lastIx >= 0 ? items.slice(lastIx + 1).find((it) => !carried.has(it.id))?.id ?? null : null);
       return y - root.getBoundingClientRect().top + root.scrollTop;
+    };
+    /** Plek in `rest` (de volgorde in de data). */
+    const restIndex = () => {
+      if (before) return rest.indexOf(before);
+      const last = pool[pool.length - 1];
+      return last ? rest.indexOf(last.id) + 1 : ownPinned ? 0 : rest.length;
     };
     const move = (ev: PointerEvent) => {
       if (!on && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
@@ -3380,7 +3396,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const r = sideAt(ev.clientX);
       flip = !!r;
       calc(ev.clientY);
-      preview(r ? null : before);
+      preview(r ? null : shownBefore);
       if (r) clearPreview();
       else carryRows(ev.clientY - y0);
       const side = r ? { left: hdRight ? r.left : r.right - hdW, top: r.top, width: hdW, height: r.height } : undefined;
@@ -3409,9 +3425,9 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       stop();
       if (on && flip) {
         setLayout({ ...layoutNow(), headers: hdRight ? "left" : "right" });
-      } else if (on) {
+      } else if (on && pool.length) {
         calc(ev.clientY);
-        const k = before ? rest.indexOf(before) : rest.length;
+        const k = restIndex();
         update((d) => {
           const cur = tracksOf(d).map((t, i) => (t.color ? t : { ...t, color: TRACK_COLORS[i % TRACK_COLORS.length] }));
           d.tracks = moveTo(cur, id, k < 0 ? rest.length : k);
