@@ -7,9 +7,8 @@ import type { EmbedSettings } from "./embedPartners";
 
 /** Naad van een knip: zo lang overvloeien (gelijk vermogen), zodat er geen tik komt. */
 export const CUT_XFADE = 0.01;
-/** Fade-lengtes in seconden. */
-export const FADES = { off: 0, short: 0.03, long: 0.5 } as const;
-export type FadeKind = keyof typeof FADES;
+/** De fade op begin en eind (s): altijd, kort genoeg om niets af te kappen, lang genoeg tegen een klik. */
+export const EDGE_FADE = 0.03;
 
 /** [van, tot) in seconden eruit; de twee kanten vloeien over in CUT_XFADE. */
 export function cutRange(a: Float32Array, sr: number, from: number, to: number): Float32Array {

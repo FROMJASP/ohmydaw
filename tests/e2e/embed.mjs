@@ -194,8 +194,7 @@ async function recordFor(p, ms) {
   await p.mouse.down();
   await p.mouse.move(g.x + g.width / 2 + box.width * 0.15, g.y + g.height / 2, { steps: 6 });
   await p.mouse.up();
-  await f.getByRole("button", { name: "Lang" }).click();
-  await f.getByRole("button", { name: "Kort" }).click();
+  ok(!(await f.getByRole("button", { name: "Lang" }).count()) && !(await f.locator(".omde-seg").count()), "geen Fade-keuze in de bewerkstand");
   if (SHOT) await p.screenshot({ path: join(SHOT, `phone-3-edit-${ENGINE}.png`) });
   await f.getByRole("button", { name: "Klaar" }).click();
   await p.waitForFunction(() => window.__got, null, { timeout: 60000 });

@@ -12,10 +12,6 @@ export interface EmbedText {
   cut: string;
   undo: string;
   redo: string;
-  fade: string;
-  fadeOff: string;
-  fadeShort: string;
-  fadeLong: string;
   again: string;
   againTitle: string;
   againText: string;
@@ -55,10 +51,6 @@ const NL: EmbedText = {
   cut: "Knip eruit",
   undo: "Ongedaan maken",
   redo: "Opnieuw",
-  fade: "Fade",
-  fadeOff: "Uit",
-  fadeShort: "Kort",
-  fadeLong: "Lang",
   again: "Opnieuw opnemen",
   againTitle: "Opnieuw opnemen?",
   againText: "Je huidige opname gaat weg.",
@@ -106,10 +98,6 @@ const EN: EmbedText = {
   cut: "Cut out",
   undo: "Undo",
   redo: "Redo",
-  fade: "Fade",
-  fadeOff: "Off",
-  fadeShort: "Short",
-  fadeLong: "Long",
   again: "Record again",
   againTitle: "Record again?",
   againText: "Your current recording will be removed.",

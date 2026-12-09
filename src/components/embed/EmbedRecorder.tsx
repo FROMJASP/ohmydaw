@@ -7,7 +7,7 @@ import { EMBED_TEXT } from "@/i18n/embed";
 import { originAllowed, partnerOf, type EmbedSettings } from "@/lib/embedPartners";
 import { browserKind, canRecord, micProblem, newContext, startCapture, type Capture, type MicProblem } from "@/lib/embedCapture";
 import { clearSession, loadSession, markRecorded, putChunk, saveTrim, saveWhole, startSession } from "@/lib/embedStore";
-import { cutRange, FADES, peaksOf, trimFade, type FadeKind, type FinishResult } from "@/lib/embedEdit";
+import { cutRange, EDGE_FADE, peaksOf, trimFade, type FinishResult } from "@/lib/embedEdit";
 import { inkOn } from "@/lib/ink";
 import { SITE_URL } from "@/lib/links";
 
@@ -60,7 +60,6 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
   const [history, setHistory] = useState<Edit[]>([]);
   const [future, setFuture] = useState<Edit[]>([]);
   const [sel, setSel] = useState<[number, number] | null>(null);
-  const [fade, setFade] = useState<FadeKind>("short");
   const [playing, setPlaying] = useState(false);
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(true);
@@ -363,7 +362,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     ctxRef.current = ctx;
     let from = posRef.current;
     if (from < edit.start || from >= edit.end - 0.05) from = edit.start;
-    const data = trimFade(edit.audio, sr, edit.start, edit.end, FADES[fade]);
+    const data = trimFade(edit.audio, sr, edit.start, edit.end, EDGE_FADE);
     const buf = ctx.createBuffer(1, Math.max(1, data.length), sr);
     buf.getChannelData(0).set(data);
     const src = ctx.createBufferSource();
@@ -495,7 +494,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
       const r = await new Promise<FinishResult>((res, rej) => {
         wk.onmessage = (e) => (e.data.ok ? res(e.data.r) : rej(new Error(e.data.error)));
         wk.onerror = (e) => rej(new Error(e.message));
-        wk.postMessage({ audio, sr, start: edit.start, end: edit.end, fade: FADES[fade], settings }, [audio.buffer]);
+        wk.postMessage({ audio, sr, start: edit.start, end: edit.end, fade: EDGE_FADE, settings }, [audio.buffer]);
       });
       const d = new Date();
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
@@ -703,14 +702,6 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
             <button className="omde-icon" onClick={undo} disabled={!history.length} aria-label={t.undo} title={t.undo}>
               <UndoIcon />
             </button>
-            <div className="omde-seg" role="group" aria-label={t.fade}>
-              <span className="omde-seg-l">{t.fade}</span>
-              {(["off", "short", "long"] as FadeKind[]).map((k) => (
-                <button key={k} className={fade === k ? "on" : ""} onClick={() => setFade(k)} aria-pressed={fade === k}>
-                  {k === "off" ? t.fadeOff : k === "short" ? t.fadeShort : t.fadeLong}
-                </button>
-              ))}
-            </div>
           </div>
           <div className="omde-actions">
             <button className="omde-btn" onClick={() => setAsking(true)} disabled={phase === "working"}>

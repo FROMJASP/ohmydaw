@@ -234,8 +234,7 @@ html:has(.omde-page) body::before {
 }
 
 .omde-btn,
-.omde-icon,
-.omde-seg button {
+.omde-icon {
   font: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -275,38 +274,9 @@ html:has(.omde-page) body::before {
 }
 .omde-btn:focus-visible,
 .omde-icon:focus-visible,
-.omde-seg button:focus-visible,
 .omde-big:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
-}
-.omde-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  margin-left: auto;
-}
-.omde-seg-l {
-  font-size: 13px;
-  color: var(--ink2);
-  margin-right: 8px;
-}
-.omde-seg button {
-  border-radius: 0;
-  margin-left: -1px;
-  font-weight: 600;
-  padding: 0 12px;
-}
-.omde-seg button:first-of-type {
-  border-radius: 10px 0 0 10px;
-}
-.omde-seg button:last-of-type {
-  border-radius: 0 10px 10px 0;
-}
-.omde-seg button.on {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
 }
 
 @media (max-width: 480px) {
@@ -314,17 +284,18 @@ html:has(.omde-page) body::before {
     padding: 16px 12px 10px;
     border-radius: 14px;
   }
-  .omde-seg {
-    margin-left: 0;
-    width: 100%;
-  }
-  .omde-seg button {
-    flex: 1;
-    min-width: 0;
-  }
   .omde-actions .omde-btn {
     flex: 1;
     padding: 0 10px;
+  }
+  /* Afspelen, Knip eruit en ongedaan maken altijd op één rij; Knip eruit vult de ruimte ertussen. */
+  .omde-tools {
+    flex-wrap: nowrap;
+  }
+  .omde-tools .omde-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
   }
   .omde-actions .omde-btn svg {
     display: none;
@@ -408,12 +379,20 @@ html:has(.omde-page) body::before {
   white-space: nowrap;
 }
 @media (max-width: 259px) {
-  .omde-seg button {
+  .omde-tools {
+    gap: 6px;
+  }
+  .omde-tools .omde-btn svg {
+    display: none;
+  }
+  .omde-tools .omde-btn {
     padding: 0 4px;
     font-size: 14px;
+    white-space: nowrap;
   }
-  .omde-seg-l {
-    margin-right: 6px;
+  .omde-tools .omde-icon {
+    width: 40px;
+    flex: none;
   }
 }
 /* Smal (Stemacteren op een telefoon: ~208 px): alleen "Gemaakt met OhMyDAW", de app-regel past er niet netjes bij. */

@@ -132,7 +132,9 @@ hetzelfde):
   kan (knop en Cmd/Ctrl+Z). Er moet van het bijgesneden stuk minstens 0,1 s overblijven (`canCut`), anders
   staat de knop uit.
 - **Bijsnijden**: twee grepen, niet-destructief tot Klaar.
-- **Fades** (`trimFade`): Uit, Kort (30 ms) of Lang (0,5 s), kwart sinus, aan begin en eind.
+- **Fades** (`trimFade`): altijd 30 ms (`EDGE_FADE`), kwart sinus, aan begin en eind, zodat er nergens een
+  klik is. Geen keuze in de kaart (Jasper, 9-12-2026: "niet nodig"); de naad van een knip heeft al zijn eigen
+  crossfade van 10 ms.
 - **Klaar** (`finishRecording`, in `embedEncode.worker.ts`): bijsnijden en fades, de samplerate van het
   apparaat (meestal 48 kHz) blijft; alleen mp3 op iets anders dan 32, 44,1 of 48 kHz gaat eerst naar 44,1 (`resampleTo` uit audioOut.ts), luidheid met `loudnessTo` (loudness.ts, dezelfde rekensom als de
   export; `limitPeaks` staat daar nu ook) en daarna het laatste stukje naar het doel als het plafond dat
@@ -171,5 +173,5 @@ kunnen? Download de app" met een ×; weg blijft weg (`ohmydaw-embed-more` in loc
 
 ## Nog niet
 
-- Verder bewerken dan knippen, bijsnijden en fades (geen volume per stuk, geen ruisonderdrukking).
+- Verder bewerken dan knippen en bijsnijden (geen volume per stuk, geen ruisonderdrukking).
 - Een stereo-opname (alles is mono; voor stemwerk is dat de bedoeling).
