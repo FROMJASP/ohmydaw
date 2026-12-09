@@ -148,11 +148,17 @@ html[data-grid="tiles"] .studio { --grid-tile: color-mix(in srgb, var(--shd) 13%
 .studio .mixer :is(.strip, .labels) > .sec.pn { order: var(--mo-pn, 4); }
 .studio .mixer :is(.strip, .labels) > .sec.bt { order: var(--mo-bt, 5); }
 .studio .mixer :is(.strip, .labels) > .sec.fd { order: var(--mo-fd, 6); }
-html[data-mixhide~="ins"] .studio .mixer .sec.ins,
-html[data-mixhide~="snd"] .studio .mixer .sec.snd,
-html[data-mixhide~="io"] .studio .mixer .sec.io,
-html[data-mixhide~="pn"] .studio .mixer .sec.pn,
-html[data-mixhide~="bt"] .studio .mixer .sec.bt { display: none; }
+html:not(.cz-mode)[data-mixhide~="ins"] .studio .mixer .sec.ins,
+html:not(.cz-mode)[data-mixhide~="snd"] .studio .mixer .sec.snd,
+html:not(.cz-mode)[data-mixhide~="io"] .studio .mixer .sec.io,
+html:not(.cz-mode)[data-mixhide~="pn"] .studio .mixer .sec.pn,
+html:not(.cz-mode)[data-mixhide~="bt"] .studio .mixer .sec.bt { display: none; }
+/* In de Customize-stand (customize.css) staan verborgen vakken er gedimd en gestreept: een klik zet ze terug. */
+html.cz-mode[data-mixhide~="ins"] .studio .mixer .sec.ins,
+html.cz-mode[data-mixhide~="snd"] .studio .mixer .sec.snd,
+html.cz-mode[data-mixhide~="io"] .studio .mixer .sec.io,
+html.cz-mode[data-mixhide~="pn"] .studio .mixer .sec.pn,
+html.cz-mode[data-mixhide~="bt"] .studio .mixer .sec.bt { opacity: .35; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ovl) 9%, transparent) 0 3px, transparent 3px 7px); }
 html[data-mixw="narrow"] .studio .mixer .strip:not(.master) { width: 80px; }
 html[data-mixw="narrow"] .studio .mixer .strip.master { width: 92px; }
 html[data-mixw="wide"] .studio .mixer .strip:not(.master) { width: 132px; }

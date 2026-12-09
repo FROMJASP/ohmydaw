@@ -148,8 +148,12 @@ werkelijk is" (pre-roll stond daar op 2 s, in de studio op 1 s).
   knoppen boven de spoorkoppen (`.hdtools`).
 - Een nieuw onderdeel in de balk: `data-tbi` als het binnen een blok zit, en `tb()` geeft in de stand altijd true.
 - Test: `tests/e2e/czmode.mjs`.
-- Nog niet in de stand zelf: spoorkoppen en mixerstroken aanklikken (dat gaat nu via Tracks in het paneel, maar je ziet
-  het meteen in de echte sporen ernaast).
+- Spoorkoppen en mixerstroken (10-12-2026, Jasper: "Ja, doe dat"): in de stand staat elk onderdeel in de echte spoorkop
+  (`parts` is dan alles aan; `czPart` pakt elk slot in een `.czp` met `display: contents`, `data-thp`, `data-off` als het
+  uit staat), en verborgen vakken van de mixerstroken staan er gedimd (`html:not(.cz-mode)` op de verberg-regels in
+  themes.css). Een klik zet het onderdeel (`Layout.parts`) of het vak (`Look.mixHide`, niet de fader) aan of uit; die klik
+  doet verder niets (een window-capture in EditWindow slikt pointerdown, click en contextmenu). `czMode` staat in
+  `laneGen` en `headGen`. Een nieuw onderdeel van de spoorkop: ook via `czPart`.
 
 ## Openen
 

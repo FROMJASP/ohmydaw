@@ -73,7 +73,7 @@ import { setControlHost } from "@/lib/controlHost";
 import { midiStatusNow } from "./MidiControl";
 import { MIDI_CTL } from "@/i18n/midiCtl";
 import { setPrefsAccount } from "@/lib/prefsAccount";
-import { cleanZones, DEFAULT_ZONES, layoutNow, pullLayout, TOOL_ITEMS, setLayout, togglePanel, TOOL_HIDDEN, type PanelId, type ToolBlock, type ToolbarPlace, type ToolItem, type TrackPart } from "@/lib/layout";
+import { cleanZones, DEFAULT_ZONES, layoutNow, pullLayout, TOOL_ITEMS, TRACK_PARTS, setLayout, togglePanel, TOOL_HIDDEN, type PanelId, type ToolBlock, type ToolbarPlace, type ToolItem, type TrackPart } from "@/lib/layout";
 import { MeterFader } from "./MeterFader";
 
 /** Elders (mixer, inspector) staan alle knoppen er altijd. */
@@ -102,6 +102,8 @@ import { engine, stt, hasEngine, type PluginInfo, type EditOp, type ArrangementS
 import { StudioMenus, toggleStudioWindow, useOpenWindow, type Account } from "./StudioMenus";
 import { AutoIcon, EyeIcon, LowLatencyIcon, PatternsIcon, PlusIcon } from "./ToolIcons";
 import { useCustomizeMode } from "./useCustomizeMode";
+import { setLookKey } from "./LookControls";
+import { cleanLook, MIX_SECTIONS } from "@/lib/look";
 import { InlineTuner, tunerMenu } from "./TunerViews";
 import { RemoteButton } from "./RemoteButton";
 import { setTunerInputs, setTunerTrackChannel } from "@/lib/tunerFeed";
@@ -361,6 +363,9 @@ function putClips(d: SongData, tid: string, list: AnyClip[]) {
   if (drums.length || d.drumClips?.[tid]) d.drumClips = { ...(d.drumClips ?? {}), [tid]: drums };
   if (midi.length || d.midiClips?.[tid]) d.midiClips = { ...(d.midiClips ?? {}), [tid]: midi };
 }
+
+/** In de Customize-stand staat elk onderdeel van de spoorkop erin (wat uit staat gedimd). */
+const CZ_ALL_PARTS = Object.fromEntries(TRACK_PARTS.map((k) => [k, true])) as Record<TrackPart, boolean>;
 
 /** Blokken met eigen onderdelen (data-tbi) die elk apart aan en uit gaan; het blok zelf heeft dan geen aan/uit. */
 const CZ_SUBS = new Set<ToolBlock>(["views", "tempo", "transport"]);
@@ -669,7 +674,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   });
   const shownPanel = (p: PanelId) => layout.left.includes(p) || layout.right.includes(p);
   const inspector = shownPanel("inspector");
-  const parts = layout.parts;
+  // De Customize-stand (src/lib/customize.ts): de echte spoorkoppen tonen dan elk onderdeel, wat uit staat gedimd
+  // (`czPart`), en een klik zet het aan of uit (`czPick` hieronder). Ook de vakken van de mixerstroken.
+  const czMode = useCustomizeMode();
+  const partsSaved = layout.parts;
+  const parts = czMode ? CZ_ALL_PARTS : partsSaved;
+  /** Een onderdeel van de spoorkop in de Customize-stand: aanklikbaar, gedimd als het uit staat. */
+  const czPart = (k: TrackPart, node: React.ReactNode) =>
+    czMode && node ? <span className="czp" data-thp={k} data-off={partsSaved[k] ? undefined : true}>{node}</span> : node;
   const [customizing, setCustomizing] = useState(false);
   /** Meer sporen tegelijk: Shift-klik voor een reeks, Ctrl/Cmd-klik om er een bij te doen of weg te halen. */
   const [selTracks, setSelTracks] = useState<ReadonlySet<string>>(new Set());
@@ -7401,7 +7413,6 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const tbVertical = tbPlace === "left" || tbPlace === "right";
   // De Customize-stand (src/lib/customize.ts): de echte balk is dan aan te passen. Alles staat erin, wat uit staat gedimd
   // (`data-off`); een klik zet een onderdeel aan of uit, slepen verplaatst een blok (`czDown`). Zo zie je de echte waarden.
-  const czMode = useCustomizeMode();
   const tbHide = layout.toolbar?.hide ?? TOOL_HIDDEN;
   const tb = (k: ToolItem) => czMode || !tbHide.includes(k);
   const czOff = (k: ToolItem) => (czMode && tbHide.includes(k) ? true : undefined);
@@ -7481,6 +7492,46 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     window.addEventListener("pointerup", up);
     window.addEventListener("keydown", esc, true);
   }
+  // In de Customize-stand: een klik op een onderdeel van een echte spoorkop (`czPart`) of op een vak van een mixerstrook
+  // zet het aan of uit; verder doet die klik niets (niet soloën, geen menu). Het vak met de fader blijft altijd.
+  useEffect(() => {
+    if (!czMode) return;
+    const MIXSEC = ["ins", "snd", "io", "pn", "bt"] as const;
+    const hit = (e: Event): { part: TrackPart } | { sec: (typeof MIXSEC)[number] } | null => {
+      const t = e.target as Element | null;
+      if (!t?.closest || t.closest(".czwin")) return null;
+      const part = t.closest<HTMLElement>("[data-thp]")?.dataset.thp as TrackPart | undefined;
+      if (part) return { part };
+      const sec = t.closest<HTMLElement>(".mixer .strip > .sec, .mixer .labels > .sec");
+      const k = sec ? MIXSEC.find((c) => sec.classList.contains(c)) : undefined;
+      return k ? { sec: k } : null;
+    };
+    const swallow = (e: Event) => {
+      if (!hit(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const down = (e: PointerEvent) => {
+      const h = hit(e);
+      if (!h) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.button !== 0) return;
+      const l = layoutNow();
+      if ("part" in h) setLayout({ ...l, parts: { ...l.parts, [h.part]: !l.parts[h.part] } });
+      else {
+        const hide = cleanLook(l.look).mixHide;
+        setLookKey("mixHide", hide.includes(h.sec) ? hide.filter((x) => x !== h.sec) : MIX_SECTIONS.filter((x) => x === h.sec || hide.includes(x)));
+      }
+    };
+    const kinds = ["mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
+    window.addEventListener("pointerdown", down, true);
+    for (const k of kinds) window.addEventListener(k, swallow, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      for (const k of kinds) window.removeEventListener(k, swallow, true);
+    };
+  }, [czMode]);
   /** In de Customize-stand doet een klik in de balk niets anders dan aanpassen (geen afspelen, geen menu). */
   const czSwallow = (e: React.SyntheticEvent) => {
     const t = e.target as HTMLElement;
@@ -9946,10 +9997,10 @@ tb("grid") && (
   chosenRef.current = chosen;
   const [chosenLive] = useState(() => liveSet(() => chosenRef.current));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De spoorkop hangt niet af van de zoom (`barW`, `viewW`): zoomen tekent alleen de tijdlijn opnieuw (`LanePart`).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De stroken van de Mix en de inspector hangen ook af van de selectie. Vensters die alleen zichzelf tekenen (EQ,
   // sampler, analyzer, modulatoren, pitch, MIDI-effecten, expression map, undo, session, region-FX, export) staan in
   // geen van beide: openen of sluiten bouwt banen en stroken niet opnieuw.
@@ -10169,11 +10220,11 @@ tb("grid") && (
                       </>}
                       slots={{
                         ...((tr.kind ?? "audio") === "audio" && !isAux(data, tr) && !playsKit(tr, data)
-                          ? { rec: parts.rec && recButtons(tr, { rec: true }), monitor: parts.monitor && recButtons(tr, { monitor: true }) }
+                          ? { rec: czPart("rec", parts.rec && recButtons(tr, { rec: true })), monitor: czPart("monitor", parts.monitor && recButtons(tr, { monitor: true })) }
                           : {}),
-                        solo: parts.solo && soloMute(tr.id, { solo: true }),
-                        mute: parts.mute && soloMute(tr.id, { mute: true }),
-                        phase: !folder && !vca && parts.phase && phaseButton(tr),
+                        solo: czPart("solo", parts.solo && soloMute(tr.id, { solo: true })),
+                        mute: czPart("mute", parts.mute && soloMute(tr.id, { mute: true })),
+                        phase: czPart("phase", !folder && !vca && parts.phase && phaseButton(tr)),
                         extra: isGroup ? (
                           <button
                             className={`b lanes ${tr.collapsed ? "" : "on"}`}
@@ -10198,7 +10249,7 @@ tb("grid") && (
                           >
                             <svg className="ico" viewBox="0 0 12 12"><rect x="0.5" y="1" width="11" height="10" rx="1" fill="none" stroke="currentColor" /><path d="M3.5 1v6M6 1v6M8.5 1v6" stroke="currentColor" strokeWidth="1.6" /></svg>
                           </button>
-                        ) : parts.lanes && (
+                        ) : czPart("lanes", parts.lanes && (
                           <button
                             className={`b lanes ${openTakes[tr.id] ? "on" : ""}`}
                             title={s.showTakes}
@@ -10207,9 +10258,9 @@ tb("grid") && (
                           >
                             <svg className="ico" viewBox="0 0 10 10"><path d={openTakes[tr.id] ? "M1 3h8L5 8z" : "M3 1v8l5-4z"} fill="currentColor" /></svg>
                           </button>
-                        ),
-                        input: (tr.kind ?? "audio") === "audio" && parts.input && (isAux(data, tr) ? <span className="th-aux">{SENDS.aux}</span> : instrumentOf(tr, data) ? instrumentButton(tr) : inputSelect(tr, "th-in num")),
-                        takes: (tr.kind ?? "audio") === "audio" && parts.takeCount && !isAux(data, tr) && (
+                        )),
+                        input: czPart("input", (tr.kind ?? "audio") === "audio" && parts.input && (isAux(data, tr) ? <span className="th-aux">{SENDS.aux}</span> : instrumentOf(tr, data) ? instrumentButton(tr) : inputSelect(tr, "th-in num"))),
+                        takes: czPart("takeCount", (tr.kind ?? "audio") === "audio" && parts.takeCount && !isAux(data, tr) && (
                           <TakesChip
                             count={own.length}
                             label={s.takes(own.length)}
@@ -10219,14 +10270,14 @@ tb("grid") && (
                             title={s.showTakes}
                             onClick={(e) => { e.stopPropagation(); setOpenTakes((m) => ({ ...m, [tr.id]: !m[tr.id] })); }}
                           />
-                        ),
-                        pan: !folder && !vca && parts.pan && (
+                        )),
+                        pan: czPart("pan", !folder && !vca && parts.pan && (
                           <div className="th-pan" title={s.panHint2}>
                             <Knob value={tr.pan ?? 0} title={s.panHint2} auto={autoId(tr.id, "pan")} onChange={(v) => updateTrack(tr.id, (x) => void (x.pan = v))} />
                             <AutoNum className="pv" value={tr.pan ?? 0} format={formatPan} auto={autoId(tr.id, "pan")} />
                           </div>
-                        ),
-                        fader: !folder && parts.volume && (
+                        )),
+                        fader: czPart("volume", !folder && parts.volume && (
                           <MeterFader
                             vertical={heightOf(tr) >= 50}
                             db={tr.volumeDb ?? 0}
@@ -10236,8 +10287,8 @@ tb("grid") && (
                             auto={autoId(tr.id, "volume")}
                             onChange={(v) => updateTrack(tr.id, (x) => void (x.volumeDb = v))}
                           />
-                        ),
-                        inserts: !folder && !vca && parts.inserts && <TrackInserts {...insertProps(tr.id)} s={s} />,
+                        )),
+                        inserts: czPart("inserts", !folder && !vca && parts.inserts && <TrackInserts {...insertProps(tr.id)} s={s} />),
                       }}
                     />
                   </div>
@@ -11149,7 +11200,7 @@ tb("grid") && (
         )}
 
         {/* tijdlijn */}
-        <div className={`edit ${timeBottom && rulers.minsec ? "tbottom" : ""} ${layout.headers === "right" ? "hdr-right" : ""} ${layout.parts.inserts ? "with-ins" : ""} ${layout.vertical ? "vertical" : ""}`} ref={editRef} style={{ order: 50 }} {...emptyDrop}>
+        <div className={`edit ${timeBottom && rulers.minsec ? "tbottom" : ""} ${layout.headers === "right" ? "hdr-right" : ""} ${parts.inserts ? "with-ins" : ""} ${layout.vertical ? "vertical" : ""}`} ref={editRef} style={{ order: 50 }} {...emptyDrop}>
           {layout.vertical ? (
             <VerticalEdit
               columns={editRows.map(({ tr, i, depth }, rowIx) => ({

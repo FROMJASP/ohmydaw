@@ -18,7 +18,8 @@ export const DEVLOG: DevlogEntry[] = [
     items: [
       "Customize no longer opens a window over your work. It sits on the right, and the studio moves over and keeps working next to it, so every change shows up in your real session right away.",
       "The toolbar itself is what you edit: click a button to turn it on or off, drag a block to move it. Buttons you turned off stay visible, dimmed, until you press Done.",
-      "Nothing plays or opens while you customize the toolbar, so you can click freely.",
+      "The same goes for your tracks: click a button or the input in a real track header, or a section of a mixer strip, to turn it on or off. Parts that are off show dimmed so you can bring them back.",
+      "Nothing plays, solos or opens while you customize, so you can click freely.",
     ],
     media: [{ src: "/devlog/customize-mode.jpg", alt: "Customize docked on the right, the studio next to it with the toolbar outlined and TAP turned off" }],
   },

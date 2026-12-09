@@ -1733,7 +1733,8 @@ nooit een tweede.
 - **Customize is een stand** (9-12-2026, docs/customize.md ronde 5; Jasper: "het moet gewoon een soort mode zijn ... in
   realtime customisen"): het paneel zit vast rechts, de studio schuift opzij en werkt door (`setCustomizeMode`,
   `html.cz-mode`), de echte balk is aan te passen (klik aan/uit, slepen verplaatst; `czDown` in EditWindow, `data-tbi`,
-  `data-off`). Geen nagebootste voorbeelden meer in het paneel. Test `tests/e2e/czmode.mjs`.
+  `data-off`). Ook de echte spoorkoppen (`czPart`, `data-thp`) en de vakken van de mixerstroken zijn dan aan- en uit te
+  klikken. Geen nagebootste voorbeelden meer in het paneel. Test `tests/e2e/czmode.mjs`.
 - **Eén Customize-venster** (5-12-2026, app 0.224.0, alles in `docs/customize.md`; Jasper: "dit in 1 scherm"): `CustomizeWindow.tsx`
   (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Workspace, Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
   (`TracksCustomizer.tsx`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),

@@ -4,6 +4,7 @@
 import { open, newProject, ok, done } from "./lib.mjs";
 
 const { ctx, p, errors } = await open();
+await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
 await newProject(p);
 const hidden = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").toolbar?.hide ?? []);
 const zones = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").toolbar?.zones ?? null);
@@ -55,11 +56,44 @@ const z = await zones();
 ok(z?.left?.[0] === "tuner" && !z.right.includes("tuner"), "het stemapparaat staat nu vooraan links", JSON.stringify(z));
 ok(!(await hidden()).includes("tuner"), "slepen zet niets aan of uit");
 
+// De echte spoorkop: Solo uit en weer aan, Phase (standaard uit) staat gedimd en gaat aan met een klik.
+const layoutParts = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").parts ?? {});
+const head = p.locator(".workmain .lane.trk .hd.th:has([data-thp])").first();
+const solo = head.locator("[data-thp=solo]");
+const phase = head.locator("[data-thp=phase]");
+ok(await phase.count() === 1 && (await phase.getAttribute("data-off")) !== null, "Phase staat er gedimd (uit)");
+await solo.locator("> *").first().click();
+await p.waitForTimeout(200);
+ok((await layoutParts()).solo === false && (await solo.getAttribute("data-off")) !== null, "klik op S in de spoorkop zet Solo uit");
+ok(await p.locator(".workmain .lane.trk .b.solo.on, .workmain .lane.trk .solo.on").count() === 0, "en soloot het spoor niet");
+await solo.locator("> *").first().click();
+await phase.locator("> *").first().click();
+await p.waitForTimeout(200);
+const pp = await layoutParts();
+ok(pp.solo === true && pp.phase === true, "Solo weer aan, Phase aan", JSON.stringify(pp));
+await phase.locator("> *").first().click();
+await p.waitForTimeout(150);
+
+// De mixer: Sends uit (gedimd zolang de stand aan is) en weer aan.
+await p.evaluate(() => window.__ohmydawTest.cmd("toggleEditMix"));
+await p.waitForTimeout(500);
+const mixHide = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look?.mixHide ?? []);
+const snd = p.locator(".mixer .strip:not(.master) > .sec.snd").first();
+await snd.click();
+await p.waitForTimeout(200);
+ok((await mixHide()).includes("snd") && (await snd.isVisible()), "klik op Sends in een strook zet ze uit (gedimd te zien)");
+await snd.click();
+await p.waitForTimeout(200);
+ok(!(await mixHide()).includes("snd"), "nog een klik zet ze terug");
+await p.evaluate(() => window.__ohmydawTest.cmd("toggleEditMix"));
+await p.waitForTimeout(400);
+
 // Klaar: de stand gaat uit, TAP blijft weg, de studio is weer breed.
 await p.locator(".czwin [data-cz-done]").click();
 await p.waitForTimeout(400);
 ok(!(await p.evaluate(() => document.documentElement.classList.contains("cz-mode"))), "Done zet de stand uit");
 ok(await p.locator(".tools [data-tbi=tap]").count() === 0, "TAP blijft uit de balk");
+ok(await p.locator(".workmain .lane.trk [data-thp]").count() === 0, "buiten de stand geen omlijnde onderdelen");
 const w2 = await p.evaluate(() => document.querySelector(".studio").getBoundingClientRect().width);
 ok(Math.abs(w2 - w0) < 2, "de studio is weer even breed");
 // Esc sluit de stand ook.
