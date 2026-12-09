@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Ondertekend met hardened runtime (Developer ID). Zonder deze uitzonderingen laadt
+       de plug-in-host (dezelfde app met plughost/plugscan) geen plug-ins van anderen:
+       die zijn met een ander team ondertekend, en sommige maken code tijdens het draaien. -->
+  <key>com.apple.security.cs.disable-library-validation</key>
+  <true/>
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+  <!-- Microfoon en audiokaart: zonder dit krijgt de motor onder hardened runtime geen ingang. -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>

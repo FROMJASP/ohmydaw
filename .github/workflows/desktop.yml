@@ -86,7 +86,20 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Mac: ondertekenen met de Developer ID van IAM Studios en laten controleren
+          # door Apple (notariseren). Tauri doet beide zodra deze geheimen er zijn.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          # Lege Apple-geheimen niet doorgeven: dan probeert Tauri toch te ondertekenen en faalt.
+          # Op Windows en Linux doen ze niets.
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!v}" ] || [ "$RUNNER_OS" != "macOS" ]; then unset "$v"; fi
+          done
           features=""
           if [ "$RUNNER_OS" = "Windows" ]; then features="--features asio"; fi
           version=""
@@ -107,6 +120,16 @@ jobs:
           arch="${{ matrix.target }}"; arch="${arch%%-*}"
           mv OhMyDAW.app.tar.gz "OhMyDAW_${arch}.app.tar.gz"
           mv OhMyDAW.app.tar.gz.sig "OhMyDAW_${arch}.app.tar.gz.sig"
+
+      # Laat in de log zien of de app ondertekend en genotariseerd is.
+      - name: Mac-ondertekening controleren
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=target/${{ matrix.target }}/release/bundle/macos/OhMyDAW.app
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E "Authority|TeamIdentifier|flags" || true
+          spctl -a -vv -t exec "$app" || true
+          xcrun stapler validate "$app" || true
 
       # De installatiebestanden en wat de updater nodig heeft (ondertekende
       # pakketjes), niet de hulpbestanden van de bundler.
