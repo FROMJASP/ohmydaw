@@ -12,6 +12,8 @@ export interface EmbedSession {
   state: "recording" | "recorded";
   chunks: number;
   at: number;
+  /** Begin en eind van het bijgesneden stuk in seconden (bewerkstand), zodat herladen ook dat teruggeeft. */
+  trim?: [number, number];
 }
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -63,13 +65,22 @@ export async function putChunk(scope: string, i: number, data: Float32Array) {
 }
 
 /** De hele opname opnieuw bewaren (na knippen), als stukken van een minuut bij 48 kHz. */
-export async function saveWhole(scope: string, sr: number, audio: Float32Array) {
+export async function saveWhole(scope: string, sr: number, audio: Float32Array, trim?: [number, number]) {
   const STEP = 48000 * 60;
   const n = Math.ceil(audio.length / STEP);
   await clearSession(scope);
   await tx(["sessions", "chunks"], "readwrite", (t) => {
     for (let i = 0; i < n; i++) t.objectStore("chunks").put(audio.slice(i * STEP, (i + 1) * STEP), key(scope, i));
-    t.objectStore("sessions").put({ scope, sr, state: "recorded", chunks: n, at: Date.now() } satisfies EmbedSession);
+    t.objectStore("sessions").put({ scope, sr, state: "recorded", chunks: n, at: Date.now(), trim } satisfies EmbedSession);
+  });
+}
+
+/** Begin en eind van het bijgesneden stuk bewaren (alleen als er een opname ligt). */
+export async function saveTrim(scope: string, trim: [number, number]) {
+  await tx(["sessions"], "readwrite", (t) => {
+    const s = t.objectStore("sessions");
+    const g = s.get(scope);
+    g.onsuccess = () => g.result && s.put({ ...g.result, trim });
   });
 }
 

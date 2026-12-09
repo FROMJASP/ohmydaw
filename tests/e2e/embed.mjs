@@ -229,6 +229,42 @@ async function recordFor(p, ms) {
   const [m, s] = (await f.locator(".omde-time").innerText()).trim().split(":").map(Number);
   ok(m * 60 + s >= 2, "het meeste van de opname is er nog", `${m * 60 + s} s`);
   if (SHOT) await p.screenshot({ path: join(SHOT, `desktop-2-edit-${ENGINE}.png`) });
+  // Begin en eind bijsnijden (begin naar 20%, eind naar 50%).
+  const wb = await f.locator(".omde-wave").boundingBox();
+  const wy = wb.y + wb.height / 2;
+  const timeNow = async () => {
+    const [mm, ss] = (await f.locator(".omde-time").innerText()).split("·")[0].trim().split(":").map(Number);
+    return mm * 60 + ss;
+  };
+  const before = await timeNow();
+  const dragGrip = async (which, toFrac) => {
+    const gr = await f.locator(`.omde-grip.${which}`).boundingBox();
+    await p.mouse.move(gr.x + gr.width / 2, gr.y + gr.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(wb.x + wb.width * toFrac, gr.y + gr.height / 2, { steps: 6 });
+    await p.mouse.up();
+  };
+  await dragGrip("end", 0.5);
+  await dragGrip("start", 0.2);
+  const trimmed = await timeNow();
+  ok(trimmed < before, "bijsnijden maakt hem korter", `${before} -> ${trimmed} s`);
+  const grips = async () => [await f.locator(".omde-grip.start").getAttribute("style"), await f.locator(".omde-grip.end").getAttribute("style")].join(" ");
+  const gripsBefore = await grips();
+  // Een stuk kiezen dat het hele bijgesneden stuk bedekt: knippen zou niets overlaten, dus de knop staat uit.
+  await p.mouse.move(wb.x + wb.width * 0.1, wy);
+  await p.mouse.down();
+  await p.mouse.move(wb.x + wb.width * 0.4, wy, { steps: 5 });
+  await p.mouse.move(wb.x + wb.width * 0.7, wy, { steps: 5 });
+  await p.mouse.up();
+  ok(await f.locator(".omde-sel").isVisible(), "een stuk over het hele bijgesneden deel gekozen");
+  ok(await f.getByRole("button", { name: /knip eruit/i }).isDisabled(), "dan staat Knip eruit uit (er zou niets overblijven)");
+  // Bijsnijden overleeft herladen.
+  await p.waitForTimeout(900);
+  await p.reload();
+  await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await f.locator(".omde-wave").waitFor({ timeout: 15000 }).catch(() => {});
+  const gripsAfter = await grips();
+  ok(gripsAfter === gripsBefore && !/left: 0%.*left: 100%/.test(gripsAfter), "herladen houdt het bijgesneden stuk", `${gripsAfter} (was ${gripsBefore})`);
   // Opnieuw opnemen vraagt het in de kaart zelf (nooit browser-UI).
   let dialog = false;
   p.on("dialog", (d) => { dialog = true; void d.dismiss(); });

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EMBED_TEXT } from "@/i18n/embed";
 import { originAllowed, partnerOf, type EmbedSettings } from "@/lib/embedPartners";
 import { browserKind, canRecord, micProblem, newContext, startCapture, type Capture, type MicProblem } from "@/lib/embedCapture";
-import { clearSession, loadSession, markRecorded, putChunk, saveWhole, startSession } from "@/lib/embedStore";
+import { clearSession, loadSession, markRecorded, putChunk, saveTrim, saveWhole, startSession } from "@/lib/embedStore";
 import { cutRange, FADES, peaksOf, trimFade, type FadeKind, type FinishResult } from "@/lib/embedEdit";
 import { inkOn } from "@/lib/ink";
 import { SITE_URL } from "@/lib/links";
@@ -116,7 +116,11 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
         if (!alive || !r || r.audio.length < r.session.sr * 0.1) return;
         srRef.current = r.session.sr;
         setSr(r.session.sr);
-        setEdit({ audio: r.audio, start: 0, end: r.audio.length / r.session.sr });
+        const d = r.audio.length / r.session.sr;
+        const [a, b] = r.session.trim ?? [0, d];
+        // Een bewaard stuk alleen als het nog in de opname past; anders de hele opname.
+        const fits = a >= 0 && b <= d + 0.001 && b - a >= 0.1;
+        setEdit({ audio: r.audio, start: fits ? a : 0, end: fits ? Math.min(b, d) : d });
         setPhase("edit");
         setNote(t.restored);
         if (r.session.state === "recording") void markRecorded(scope);
@@ -324,6 +328,15 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     if (phase === "edit") showHead(Math.min(posRef.current, dur));
   });
 
+  // Bijsnijden bewaren (na een korte rust, niet bij elke beweging van de greep), zodat herladen het teruggeeft.
+  const trimStart = edit?.start;
+  const trimEnd = edit?.end;
+  useEffect(() => {
+    if (phase !== "edit" || trimStart == null || trimEnd == null) return;
+    const id = setTimeout(() => void saveTrim(scope, [trimStart, trimEnd]).catch(() => {}), 400);
+    return () => clearTimeout(id);
+  }, [phase, scope, trimStart, trimEnd]);
+
   function stopPlay() {
     const pl = playRef.current;
     if (!pl) return;
@@ -381,7 +394,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     setHistory((h) => [...h.slice(-30), edit]);
     setFuture([]);
     setEdit(next);
-    if (persist) void saveWhole(scope, sr, next.audio).catch(() => {});
+    if (persist) void saveWhole(scope, sr, next.audio, [next.start, next.end]).catch(() => {});
   };
 
   const undo = () => {
@@ -392,7 +405,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     setFuture((f) => [edit, ...f]);
     setEdit(prev);
     setSel(null);
-    if (prev.audio !== edit.audio) void saveWhole(scope, sr, prev.audio).catch(() => {});
+    if (prev.audio !== edit.audio) void saveWhole(scope, sr, prev.audio, [prev.start, prev.end]).catch(() => {});
   };
   const redo = () => {
     if (!edit || !future.length) return;
@@ -402,13 +415,15 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     setHistory((h) => [...h, edit]);
     setEdit(nx);
     setSel(null);
-    if (nx.audio !== edit.audio) void saveWhole(scope, sr, nx.audio).catch(() => {});
+    if (nx.audio !== edit.audio) void saveWhole(scope, sr, nx.audio, [nx.start, nx.end]).catch(() => {});
   };
 
   const cut = () => {
     if (!edit || !sel) return;
     stopPlay();
     const [a, b] = sel;
+    // Wat overblijft moet een stuk zijn: knippen dat het hele bijgesneden stuk weghaalt doet niets.
+    if (!canCut(edit, sel)) return;
     const len = b - a;
     const audio = cutRange(edit.audio, sr, a, b);
     const shift = (s: number) => (s >= b ? s - len : s > a ? a : s);
@@ -467,15 +482,16 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     if (!edit) return;
     stopPlay();
     setPhase("working");
+    let w: Worker | null = null;
     try {
-      const w = new Worker(new URL("../../lib/embedEncode.worker.ts", import.meta.url));
+      w = new Worker(new URL("../../lib/embedEncode.worker.ts", import.meta.url));
+      const wk = w;
       const audio = edit.audio.slice();
       const r = await new Promise<FinishResult>((res, rej) => {
-        w.onmessage = (e) => (e.data.ok ? res(e.data.r) : rej(new Error(e.data.error)));
-        w.onerror = (e) => rej(new Error(e.message));
-        w.postMessage({ audio, sr, start: edit.start, end: edit.end, fade: FADES[fade], settings }, [audio.buffer]);
+        wk.onmessage = (e) => (e.data.ok ? res(e.data.r) : rej(new Error(e.data.error)));
+        wk.onerror = (e) => rej(new Error(e.message));
+        wk.postMessage({ audio, sr, start: edit.start, end: edit.end, fade: FADES[fade], settings }, [audio.buffer]);
       });
-      w.terminate();
       const d = new Date();
       const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
       const name = `${settings.lang === "nl" ? "opname" : "recording"}-${stamp}.${r.ext}`;
@@ -498,6 +514,8 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     } catch {
       setNote(t.failed);
       setPhase("edit");
+    } finally {
+      w?.terminate();
     }
   };
 
@@ -544,8 +562,10 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
   // Spatie speelt af in de bewerkstand; Esc sluit de vraag.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (asking && e.key === "Escape") setAsking(false);
-      else if (phase === "edit" && e.key === " " && !(e.target instanceof HTMLButtonElement)) {
+      if (asking) {
+        // De vraag ligt over de kaart: alleen Esc, niets erachter.
+        if (e.key === "Escape") setAsking(false);
+      } else if (phase === "edit" && e.key === " " && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         play();
       } else if (phase === "edit" && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
@@ -636,7 +656,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
             <button className="omde-icon" onClick={play} aria-label={playing ? t.pause : t.play} title={playing ? t.pause : t.play}>
               {playing ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <button className="omde-btn" onClick={cut} disabled={!sel} title={t.cut}>
+            <button className="omde-btn" onClick={cut} disabled={!sel || !canCut(edit, sel)} title={t.cut}>
               <ScissorsIcon /> {t.cut}
             </button>
             <button className="omde-icon" onClick={undo} disabled={!history.length} aria-label={t.undo} title={t.undo}>
@@ -714,6 +734,12 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
       </footer>
     </div>
   );
+}
+
+/** Een knip mag alleen als er van het bijgesneden stuk minstens 0,1 s overblijft. */
+function canCut(edit: Edit, sel: [number, number]): boolean {
+  const kept = edit.end - edit.start - Math.max(0, Math.min(sel[1], edit.end) - Math.max(sel[0], edit.start));
+  return kept >= 0.1;
 }
 
 function MicIcon({ small }: { small?: boolean }) {

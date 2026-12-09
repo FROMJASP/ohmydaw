@@ -90,7 +90,8 @@ samplerate van het apparaat (Firefox weigert een andere). `resume` wordt niet ei
 Elke seconde gaat een stuk naar IndexedDB (`src/lib/embedStore.ts`, database `ohmydaw-embed`, per plek:
 partner, oorsprong en `id`). Herladen, een crash of een telefoon die de tab weggooit: bij het openen staat
 de opname er weer, in de bewerkstand, met "Je vorige opname is teruggezet". Na knippen wordt de hele
-opname opnieuw bewaard; na Klaar of Opnieuw opnemen gaat hij weg.
+opname opnieuw bewaard; begin en eind van het bijsnijden staan in de sessie (`trim`, `saveTrim`, 400 ms na
+de laatste beweging). Na Klaar of Opnieuw opnemen gaat hij weg.
 
 Een geweigerde microfoon geeft een eigen scherm met stappen voor de browser waarin je zit (iOS, Safari,
 Firefox, Android, Chrome, Edge; `browserKind`), en Probeer opnieuw. Geen microfoon of een browser zonder
@@ -102,7 +103,8 @@ Firefox, Android, Chrome, Edge; `browserKind`), en Probeer opnieuw. Geen microfo
 hetzelfde):
 
 - **Knippen** (`cutRange`): een stuk eruit, de naad 10 ms overvloeiend met gelijk vermogen. Ongedaan maken
-  kan (knop en Cmd/Ctrl+Z).
+  kan (knop en Cmd/Ctrl+Z). Er moet van het bijgesneden stuk minstens 0,1 s overblijven (`canCut`), anders
+  staat de knop uit.
 - **Bijsnijden**: twee grepen, niet-destructief tot Klaar.
 - **Fades** (`trimFade`): Uit, Kort (30 ms) of Lang (0,5 s), kwart sinus, aan begin en eind.
 - **Klaar** (`finishRecording`, in `embedEncode.worker.ts`): bijsnijden en fades, mp3 op 16/24 kHz eerst
