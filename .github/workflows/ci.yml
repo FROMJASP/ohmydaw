@@ -45,6 +45,28 @@ jobs:
       - run: cargo test -p ohmydaw-stretch
       # Projectmappen: veilig schrijven, versies, audio binnen het project, het slot.
       - run: cargo test -p ohmydaw-project
+      # Kanaalnamen (engine/src/chnames.rs): ALSA-kaarten bouwen en lezen; de runner heeft geen kaart.
+      - run: cargo run -p ohmydaw-engine --example channames
+
+  engine-windows:
+    # De motor met ASIO zoals de desktop-build hem bouwt: linkt ASIOGetChannelInfo uit de SDK (chnames.rs) en
+    # WASAPI-kanaalposities. De runner heeft geen geluidskaart, dus channames print alleen de hosts.
+    name: Audio engine on Windows (ASIO)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: ASIO SDK ophalen
+        shell: bash
+        run: |
+          curl -sSfL -o asiosdk.zip https://www.steinberg.net/asiosdk
+          unzip -q asiosdk.zip -d asiosdk
+          dir=$(ls -d asiosdk/*/ | head -1)
+          echo "CPAL_ASIO_DIR=$(cygpath -w "$PWD/$dir")" >> "$GITHUB_ENV"
+          echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
+      - run: cargo test -p ohmydaw-engine --features asio chnames
+      - run: cargo run -p ohmydaw-engine --features asio --example channames
 
   plugins:
     name: Plug-in host on Linux (Xvfb, Surge XT)

@@ -20,8 +20,14 @@ ohmydaw-stretch = { path = "../stretch" }
 rusty_link = "0.4.9"
 
 [target.'cfg(windows)'.dependencies]
+# Kanaalposities van WASAPI (chnames.rs); dezelfde versie als cpal, dus niets extra te bouwen.
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 # ASIO vraagt de ASIO SDK bij het bouwen; staat achter een feature zodat een
 # gewone Windows-build ook zonder werkt.
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Kanaalkaarten van ALSA (chnames.rs); dezelfde versie als cpal.
+alsa = "0.11"
 
 [features]
 asio = ["cpal/asio"]

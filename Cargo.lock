@@ -3440,6 +3440,7 @@ dependencies = [
 name = "ohmydaw-engine"
 version = "0.1.0"
 dependencies = [
+ "alsa",
  "arc-swap",
  "cpal",
  "hound",
@@ -3452,6 +3453,7 @@ dependencies = [
  "rusty_link",
  "serde",
  "serde_json",
+ "windows",
 ]
 
 [[package]]

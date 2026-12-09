@@ -14,6 +14,15 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-09",
+    version: "0.257.0",
+    title: "Channel names on Windows and Linux",
+    items: [
+      "On Windows with an ASIO driver, input and output choices now show the names your interface gives its channels, like Mic/Line 1, AN 3 or ADAT 5, just like on the Mac.",
+      "With WASAPI and on Linux, surround outputs show their speaker positions (Center, LFE, Side Left). Other channels keep their number, as before.",
+    ],
+  },
+  {
+    date: "2026-12-09",
     title: "A recorder for your own website",
     items: [
       "Schools, courses and studios can now put an OhMyDAW recorder on their own site with a few lines of code. Students record their homework right on the page, no install needed.",
@@ -141,7 +150,7 @@ export const DEVLOG: DevlogEntry[] = [
       "Input and output choices now show the names your audio interface gives its channels, like Mic/Line 1, ADAT 3 or Monitor L/R, with the channel number in small print in front. Pairs read as Mic/Line 1/2 or Phones L/R.",
       "With many inputs the list is grouped (Mic/Line, S/PDIF, ADAT, Virtual) and has a search field: type adat 3 and press Enter.",
       "Cue outputs, sends to an output pair and hardware inserts use the same names, and Tools > Audio lists every channel. Your project still stores the channel number, so it opens fine on another computer with another interface.",
-      "Names come from macOS for now; on Windows and Linux you see the numbers as before.",
+      "Names come from macOS here; Windows (ASIO) and Linux followed in 0.257.0.",
     ],
     media: [{ src: "/devlog/channelnames.jpg", alt: "The input choice of a mixer strip: channels grouped as Mic/Line, S/PDIF and ADAT, each with its number in small print and a search field on top" }],
   },

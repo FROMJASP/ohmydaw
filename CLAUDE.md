@@ -2331,7 +2331,10 @@ nooit een tweede.
   in customize.ts, event `studio:audio`: Customize dicht, Audio open); één venster voor audio. Test: `tests/e2e/setupwin.mjs`.
 - **Kanaalnamen van de kaart** (6-12-2026, app 0.239.0, alles in `docs/channelnames.md`; testronde met een UAD van 32 in):
   `engine/src/chnames.rs` leest op de Mac per kanaal `kAudioObjectPropertyElementName` (eigen FFI, apparaat via de UID),
-  `RunningInfo.inputNames`/`outputNames` (leeg = geen naam; Windows en Linux nog niet). Scherm: `src/lib/channelNames.ts`
+  bij ASIO (app 0.257.0) `ASIOGetChannelInfo` van de geladen driver (symbool van de SDK met zijn MSVC-naam; CI-job
+  `engine-windows` linkt het), bij WASAPI (`dwChannelMask`) en ALSA (`snd_pcm_query_chmaps`) alleen speakerposities en
+  alleen bij meer dan twee kanalen; `says_nothing` gooit "1" en "Input 3" op kanaal 3 weg.
+  `RunningInfo.inputNames`/`outputNames` (leeg = geen naam). Scherm: `src/lib/channelNames.ts`
   (`channelText`, `pairName` "Monitor L/R", `groupChannels` per stam), `ChannelChoices.tsx` (`inputChoices`: nummer klein
   ervoor `.chn`, `optgroup` per stam), `Select searchable` vanaf 17 kanalen, `outLabel(ch, names)`. **Opgeslagen blijft het
   kanaalnummer.** Een nieuwe plek die een kanaal toont: `channelText`/`channelLabel` met de namen. Proef `--example
