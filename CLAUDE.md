@@ -1912,11 +1912,14 @@ nooit een tweede.
   is: bij het openen, elk half uur en bij terugkomen in het venster (hooguit eens per 10 min;
   vanaf 0.52.0, daarvoor alleen bij het openen). Later verbergt alleen die versie; onder Instellingen staat de versie en "Zoek naar updates"
   (`src/components/UpdateCheck.tsx`). De versie van de app komt uit de tag.
-- **Mac zegt "damaged"** (1-12-2026): de Mac-build is nog niet ondertekend met een
-  Apple Developer ID en niet genotariseerd. Tot dan staat op de downloadsectie een blok
-  met `xattr -cr /Applications/OhMyDAW.app` en een kopieerknop
-  (`src/components/site/MacFirstOpen.tsx`, teksten `macFix*` in `src/i18n/site.ts`).
-  Jasper wil later een Apple Developer-account; haal het blok dan weg.
+- **Mac-app ondertekend en genotariseerd** (9-12-2026, vanaf 0.255.0; dmg ook vanaf 0.256.0): Developer ID
+  Application van IAM Studios B.V. (team 6D98L8QTF8), hetzelfde certificaat als 1plek-desktop; sleutel alleen op de
+  Mini in `~/.secrets/apple/`. Geheimen `APPLE_*` in de repo, gezet met
+  `REPO=FROMJASP/ohmydaw ... bash ~/Projects/1plek-desktop/scripts/apple-signing-setup.sh <cer>` (app-specifiek
+  wachtwoord "OhMyDAW" typt Jasper zelf). Tauri ondertekent en notariseert de .app (hardened runtime,
+  `src-tauri/Entitlements.plist`: library validation uit en JIT, want de plug-in-host laadt plug-ins van andere
+  makers; audio-input); de stap "Mac-dmg ondertekenen en notariseren" in desktop.yml doet de .dmg erbij (eigen
+  keychain, notarytool, stapler). De log toont codesign/spctl/stapler. Het xattr-blok op de site is weg.
 - **Een nieuwe versie van het scherm** (na een deploy) meldt zich in een open
   venster: `src/components/NewVersion.tsx` vraagt elke minuut en bij focus
   `/api/version` (de BUILD_ID) op en biedt "Herladen" aan, dat wacht tot de
