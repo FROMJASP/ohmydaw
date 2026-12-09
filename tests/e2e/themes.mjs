@@ -44,7 +44,7 @@ ok((await bgOf(".studio .edit")) === "rgb(18, 52, 86)", "een kleur in de editor 
 for (const [sec, row, btn, attr, val] of [["headers", "Clips", "Title bar", "clips", "bar"], ["headers", "Playhead", "With head", "playhead", "head"], ["prefs", "Scrolling", "Centered", "scroll", "center"], ["headers", "Density", "Compact", "density", "compact"]]) {
   await p.locator(`.czwin [data-cz="${sec}"]`).click();
   if (sec === "headers") await p.locator('.czwin [data-tracks-tab="edit"]').click();
-  await p.locator(".thm-look", { hasText: row }).getByRole("button", { name: btn, exact: true }).click();
+  await p.locator(".lk-row", { hasText: row }).getByRole("button", { name: btn, exact: true }).click();
   ok((await p.evaluate((a) => document.documentElement.dataset[a], attr)) === val, `uiterlijk ${row}: ${btn}`);
 }
 const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look);
