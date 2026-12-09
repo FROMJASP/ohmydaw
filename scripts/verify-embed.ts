@@ -41,7 +41,12 @@ function near(name: string, got: number, want: number, tol: number) {
   check("localhost met poort", originAllowed(st, "http://localhost:3000"), true);
   check("localhost zonder poort", originAllowed(st, "http://localhost"), true);
   check("localhost met rare poort", originAllowed(st, "http://localhost:3000.evil.com"), false);
-  check("127.0.0.1 niet", originAllowed(st, "http://127.0.0.1:3000"), false);
+  check("127.0.0.1 met poort", originAllowed(st, "http://127.0.0.1:3000"), true);
+  check("dev en predev", [originAllowed(st, "https://dev.stemacteren.nl"), originAllowed(st, "https://predev.stemacteren.nl")], [true, true]);
+  check("demo kent 127.0.0.1 niet", originAllowed(partnerOf("demo")!, "http://127.0.0.1:3000"), false);
+  check("1plek-hub is geen ouder (berichten)", originAllowed(st, "https://iam.1plek.com"), false);
+  check("1plek-hub wel in frame-ancestors", ["https://iam.1plek.com", "https://iam.mini.1plek.com", "https://dev.iam.1plek.com", "https://iam.predev.1plek.com"].every((o) => frameAncestors(st).split(" ").includes(o)), true);
+  check("demo heeft geen voorouders erbij", frameAncestors(partnerOf("demo")!).includes("1plek"), false);
   check("leeg", originAllowed(st, null), false);
   check("frame-ancestors onbekend", frameAncestors(null), "'none'");
   check("frame-ancestors bevat localhost", frameAncestors(st).includes("http://localhost:*"), true);

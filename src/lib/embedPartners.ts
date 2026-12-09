@@ -23,6 +23,11 @@ export interface EmbedPartner {
   name: string;
   /** Oorsprongen die de opnemer mogen insluiten: "https://x.nl", of met poort-joker "http://localhost:*". */
   origins: string[];
+  /**
+   * Oorsprongen die hoger in de keten mogen staan (de pagina van de partner zit zelf in een iframe),
+   * alleen voor frame-ancestors: die toetst elke voorouder. Berichten gaan nooit naar deze oorsprongen.
+   */
+  ancestors?: string[];
   defaults: EmbedSettings;
 }
 
@@ -48,8 +53,13 @@ export const EMBED_PARTNERS: EmbedPartner[] = [
       "https://x.stemacteren.nl",
       "https://x.dev.stemacteren.nl",
       "https://mini.stemacteren.nl",
+      "https://dev.stemacteren.nl",
+      "https://predev.stemacteren.nl",
+      "http://127.0.0.1:*",
       ...LOCAL,
     ],
+    // De app van Stemacteren draait ook in de 1plek-hub (iframe naar x.stemacteren.nl).
+    ancestors: ["https://iam.1plek.com", "https://iam.mini.1plek.com", "https://dev.iam.1plek.com", "https://iam.predev.1plek.com"],
     // Mp3 zodat hun servers niet vollopen (Jasper, 9-12-2026); stem op -16 LUFS zoals een podcast.
     defaults: { ...BASE, accent: "#0ea5e9", lang: "nl" },
   },
@@ -80,7 +90,7 @@ export function originAllowed(p: EmbedPartner, origin: string | null | undefined
 
 /** De waarde voor `Content-Security-Policy: frame-ancestors` (onbekende partner: niemand). */
 export function frameAncestors(p: EmbedPartner | null): string {
-  return p ? p.origins.join(" ") : "'none'";
+  return p ? [...p.origins, ...(p.ancestors ?? [])].join(" ") : "'none'";
 }
 
 const BITRATES = [64, 96, 128, 160, 192, 256, 320];

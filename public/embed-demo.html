@@ -39,6 +39,9 @@
       body.append("audio", file);
       fetch("/your/upload", { method: "POST", body });
     },
+    onReset() {
+      // The visitor starts over: drop the file you got from onDone.
+    },
   });
 &lt;/script&gt;</pre>
 </main>
@@ -59,6 +62,10 @@
       dl.textContent = "Download " + file.name;
       document.getElementById("meta").textContent = file.name + " · " + file.type + " · " + Math.round(file.size / 1024) + " KB · " + info.duration.toFixed(1) + " s · " + info.lufs + " LUFS · peak " + info.peak + " dBTP";
       document.getElementById("out").classList.add("show");
+    },
+    onReset: function () {
+      document.getElementById("out").classList.remove("show");
+      document.getElementById("player").removeAttribute("src");
     },
   });
 </script>

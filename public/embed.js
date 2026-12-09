@@ -12,7 +12,15 @@
  *   </script>
  *
  * Or as an element: <ohmydaw-recorder partner="stemacteren"></ohmydaw-recorder>
- * (events "done" with detail { file, info }, and "cancel").
+ * (events "done" with detail { file, info }, and "reset").
+ *
+ * onReset() / event "reset": the visitor starts over ("New recording" or "Record again"). Any file you
+ * got from onDone is no longer valid; drop it. onDone can come more than once (Done, Edit, Done): the
+ * last file wins. onCancel / "cancel" is the old name of onReset and still fires.
+ *
+ * Inside another iframe (your page is itself framed): every iframe on the way down needs
+ * allow="microphone", or the browser blocks the microphone. This script sets it on its own iframe;
+ * the frame around your page must set it too, and its origin must be in the partner's ancestors.
  *
  * The audio never passes through an OhMyDAW server: it is recorded and encoded in the browser and
  * handed to this page with postMessage. Docs: docs/embed.md in the repository.
@@ -86,7 +94,8 @@
           file.name = String(info.name);
         }
         if (o.onDone) o.onDone(file, info);
-      } else if (d.type === "cancel") {
+      } else if (d.type === "reset" || d.type === "cancel") {
+        if (o.onReset) o.onReset();
         if (o.onCancel) o.onCancel();
       }
     }
@@ -116,7 +125,10 @@
           theme: a("theme"),
           id: a("record-id"),
           onDone: (file, info) => this.dispatchEvent(new CustomEvent("done", { detail: { file, info } })),
-          onCancel: () => this.dispatchEvent(new CustomEvent("cancel")),
+          onReset: () => {
+            this.dispatchEvent(new CustomEvent("reset"));
+            this.dispatchEvent(new CustomEvent("cancel"));
+          },
         });
         this.reset = this._rec.reset;
       }

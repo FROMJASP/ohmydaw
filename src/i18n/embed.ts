@@ -23,7 +23,8 @@ export interface EmbedText {
   cancel: string;
   done: string;
   working: string;
-  sent: string;
+  finished: string;
+  editAgain: string;
   newOne: string;
   restored: string;
   maxReached: string;
@@ -65,7 +66,8 @@ const NL: EmbedText = {
   cancel: "Annuleren",
   done: "Klaar",
   working: "Bezig…",
-  sent: "Verstuurd",
+  finished: "Klaar",
+  editAgain: "Bewerken",
   newOne: "Nieuwe opname",
   restored: "Je vorige opname is teruggezet.",
   maxReached: "Maximale lengte bereikt.",
@@ -115,7 +117,8 @@ const EN: EmbedText = {
   cancel: "Cancel",
   done: "Done",
   working: "Working…",
-  sent: "Sent",
+  finished: "Done",
+  editAgain: "Edit",
   newOne: "New recording",
   restored: "Your previous recording was restored.",
   maxReached: "Maximum length reached.",

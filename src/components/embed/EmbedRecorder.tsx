@@ -20,7 +20,7 @@ interface Props {
   id: string | null;
 }
 
-type Phase = "idle" | "starting" | "recording" | "edit" | "working" | "sent" | "mic" | "unsupported" | "bad";
+type Phase = "idle" | "starting" | "recording" | "edit" | "working" | "done" | "mic" | "unsupported" | "bad";
 
 interface Edit {
   audio: Float32Array;
@@ -64,7 +64,9 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
   const [playing, setPlaying] = useState(false);
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(true);
+  // Het laatste bestand van Klaar: terugluisteren in de kaart, en buiten een iframe downloaden.
   const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [hearing, setHearing] = useState(false);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const capRef = useRef<Capture | null>(null);
@@ -81,6 +83,9 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
   const headRef = useRef<HTMLDivElement | null>(null);
   const posRef = useRef(0);
   const srRef = useRef(48000);
+  const doneAudio = useRef<HTMLAudioElement | null>(null);
+  /** Kreeg de pagina een bestand (done) dat nog geldt? */
+  const delivered = useRef(false);
 
   const post = useCallback(
     (msg: Record<string, unknown>, transfer: Transferable[] = []) => {
@@ -507,10 +512,16 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
         channels: 1,
       };
       const buf = r.bytes.buffer.slice(r.bytes.byteOffset, r.bytes.byteOffset + r.bytes.byteLength) as ArrayBuffer;
-      if (target) post({ type: "done", data: buf, info }, [buf]);
-      else setResult({ url: URL.createObjectURL(new Blob([buf], { type: r.mime })), name });
-      void clearSession(scope).catch(() => {});
-      setPhase("sent");
+      // Eerst een eigen kopie (Blob kopieert), dan gaat de buffer naar de pagina.
+      stopDone();
+      if (result) URL.revokeObjectURL(result.url);
+      setResult({ url: URL.createObjectURL(new Blob([buf], { type: r.mime })), name });
+      if (target) {
+        post({ type: "done", data: buf, info }, [buf]);
+        delivered.current = true;
+      }
+      // De sessie blijft: terug naar Bewerken of herladen geeft de opname terug. Nieuwe opname wist hem.
+      setPhase("done");
     } catch {
       setNote(t.failed);
       setPhase("edit");
@@ -519,8 +530,40 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
     }
   };
 
-  const reset = async () => {
+  function stopDone() {
+    const a = doneAudio.current;
+    if (a) {
+      a.pause();
+      a.onended = null;
+    }
+    doneAudio.current = null;
+    setHearing(false);
+  }
+
+  /** Het bestand van Klaar terugluisteren: precies wat de pagina kreeg. */
+  const hearDone = () => {
+    if (doneAudio.current) return stopDone();
+    if (!result) return;
+    const a = new Audio(result.url);
+    doneAudio.current = a;
+    a.onended = () => stopDone();
+    setHearing(true);
+    a.play().catch(() => stopDone());
+  };
+
+  const backToEdit = () => {
+    stopDone();
+    setPhase("edit");
+  };
+
+  /** Alles leeg voor een nieuwe opname. `fromPage`: de pagina vroeg het zelf, dan geen bericht terug. */
+  const reset = async (fromPage = false) => {
     stopPlay();
+    stopDone();
+    // De pagina laat zijn bestand los (onReset); ook als er nog niets af was, zodat hij weet dat er
+    // opnieuw begonnen wordt.
+    if (!fromPage) post({ type: "reset", delivered: delivered.current });
+    delivered.current = false;
     if (capRef.current) {
       const c = capRef.current;
       capRef.current = null;
@@ -545,7 +588,7 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
       if (e.source !== window.parent || e.origin !== target) return;
       const d = e.data as { source?: string; type?: string };
       if (d?.source !== "ohmydaw-host") return;
-      if (d.type === "reset") void reset();
+      if (d.type === "reset") void reset(true);
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
@@ -553,8 +596,6 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
 
   const again = async () => {
     setAsking(false);
-    // De vorige opname is weggegooid: de pagina mag wat hij ervoor klaar had leegmaken.
-    post({ type: "cancel" });
     await reset();
     void record();
   };
@@ -682,18 +723,28 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
         </div>
       )}
 
-      {phase === "sent" && (
+      {phase === "done" && (
         <div className="omde-sent">
           <CheckIcon />
-          <div className="omde-hint">{t.sent}</div>
-          {result && (
+          <div className="omde-hint">{t.finished}</div>
+          <div className="omde-actions">
+            {result && (
+              <button className="omde-icon" onClick={hearDone} aria-label={hearing ? t.pause : t.play} title={hearing ? t.pause : t.play}>
+                {hearing ? <PauseIcon /> : <PlayIcon />}
+              </button>
+            )}
+            <button className="omde-btn" onClick={backToEdit}>
+              {t.editAgain}
+            </button>
+            <button className="omde-btn" onClick={() => void reset()}>
+              <MicIcon small /> {t.newOne}
+            </button>
+          </div>
+          {result && !target && (
             <a className="omde-btn" href={result.url} download={result.name}>
               {result.name}
             </a>
           )}
-          <button className="omde-btn" onClick={() => void reset()}>
-            {t.newOne}
-          </button>
         </div>
       )}
 

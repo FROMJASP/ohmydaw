@@ -72,13 +72,16 @@ const FAKE_MIC = `(() => {
 const DENY = `window.__denyMic = true;` + (ENGINE === "chromium" ? `MediaDevices.prototype.getUserMedia = async function () { const e = new Error("denied"); e.name = "NotAllowedError"; throw e; };` : "");
 
 // De pagina van de "partner": een eigen server op een andere oorsprong dan de opnemer.
-const parentHtml = (extra = "") => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const parentHtml = (extra = "", partner = "stemacteren") => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="margin:0;padding:12px;background:#eef0f3;font-family:system-ui"><h3 style="margin:4px 0 12px">Opdracht 3: lees de tekst voor</h3><div id="rec"></div>
 <script src="${BASE}/embed.js"></script><script>
-window.__msgs = []; window.__ready = false;
-OhMyDAW.recorder({ el: "#rec", partner: "stemacteren", lang: "nl", format: "mp3", bitrate: 128, id: "opdracht-3"${extra},
+window.__msgs = []; window.__ready = false; window.__dones = 0; window.__resets = 0; window.__cancels = 0;
+OhMyDAW.recorder({ el: "#rec", partner: "${partner}", lang: "nl", format: "mp3", bitrate: 128, id: "opdracht-3"${extra},
   onReady() { window.__ready = true; },
+  onReset() { window.__resets++; window.__got = null; },
+  onCancel() { window.__cancels++; },
   async onDone(file, info) {
+    window.__dones++;
     const b = new Uint8Array(await file.arrayBuffer());
     let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
     window.__got = { b64: btoa(s), name: file.name, type: file.type, isFile: file instanceof File, info };
@@ -86,19 +89,27 @@ OhMyDAW.recorder({ el: "#rec", partner: "stemacteren", lang: "nl", format: "mp3"
 });
 </script></body>`;
 
-function serve(port) {
+// /nest?src=<url>: een pagina die de partnerpagina zelf in een iframe zet (zoals de 1plek-hub).
+function serve(port, { partner = "stemacteren", host = "127.0.0.1" } = {}) {
   const srv = createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end(parentHtml());
+    const u = new URL(req.url, "http://x");
+    if (u.pathname === "/nest") {
+      res.end(`<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe src="${u.searchParams.get("src")}" allow="microphone" style="width:100%;height:600px;border:0"></iframe></body>`);
+    } else res.end(parentHtml("", partner));
   });
-  return new Promise((r) => srv.listen(port, "127.0.0.1", () => r(srv)));
+  return new Promise((r) => srv.listen(port, host, () => r(srv)));
 }
 
 const OK_PORT = 4141;
 const BAD_PORT = 4142;
+const NEST_PORT = 4143;
 const okSrv = await serve(OK_PORT);
-const badSrv = await serve(BAD_PORT);
-// Toegestaan: http://localhost:* (partner stemacteren). Niet toegestaan: 127.0.0.1 op een andere poort.
+// De vreemde pagina vraagt partner "demo", die 127.0.0.1 niet kent (stemacteren wel, voor hun eigen ontwikkelen).
+const badSrv = await serve(BAD_PORT, { partner: "demo" });
+// Een voorouder die niet in de lijst staat: [::1].
+const nestSrv = await serve(NEST_PORT, { host: "::1" });
+// Toegestaan: http://localhost:* (partner stemacteren). Niet toegestaan voor demo: 127.0.0.1.
 const PARENT = `http://localhost:${OK_PORT}/`;
 const STRANGER = `http://127.0.0.1:${BAD_PORT}/`;
 
@@ -206,10 +217,35 @@ async function recordFor(p, ms) {
   ok(Math.abs(I - -16) <= 0.5, "ffmpeg: luidheid binnen 0,5 LU van -16", `${I} LUFS (info ${got.info.lufs})`);
   ok(TP <= -0.5, "ffmpeg: true peak onder het plafond (met marge voor mp3)", `${TP} dBTP`);
   ok(!errors.length, "geen fouten op de pagina", errors.join(" | "));
-  // Na Klaar is de opname uit IndexedDB: herladen begint leeg.
+  // Na Klaar: "Klaar" (niet "Verstuurd"), terugluisteren, en terug naar bewerken.
+  const doneTxt = await f.locator(".omde-sent").innerText();
+  ok(/Klaar/.test(doneTxt) && !/Verstuurd/.test(doneTxt), "na Klaar staat er Klaar", doneTxt.replace(/\s+/g, " "));
+  await f.getByRole("button", { name: "Afspelen" }).click();
+  await f.getByRole("button", { name: "Pauze" }).waitFor({ timeout: 5000 }).catch(() => {});
+  ok(await f.getByRole("button", { name: "Pauze" }).isVisible(), "na Klaar kun je terugluisteren");
+  await f.getByRole("button", { name: "Pauze" }).click();
+  await f.getByRole("button", { name: "Bewerken" }).click();
+  ok(await f.locator(".omde-wave").isVisible(), "Bewerken gaat terug naar de bewerkstand");
+  await f.getByRole("button", { name: "Klaar" }).click();
+  await p.waitForFunction(() => window.__dones === 2, null, { timeout: 60000 });
+  ok(true, "opnieuw Klaar geeft de pagina een nieuw bestand (onDone twee keer)");
+  // Herladen na Klaar zet de opname terug in de bewerkstand (de pagina was hem kwijt).
   await p.reload();
   await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
-  ok(await rec(p).locator(".omde-big").isVisible(), "na Klaar begint herladen met een lege opnemer");
+  await f.locator(".omde-wave").waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await f.locator(".omde-wave").isVisible(), "herladen na Klaar geeft de opname terug om opnieuw Klaar te drukken");
+  await f.getByRole("button", { name: "Klaar" }).click();
+  await p.waitForFunction(() => window.__got, null, { timeout: 60000 });
+  // Nieuwe opname: de pagina laat het bestand los (onReset, en onCancel als oude naam).
+  await f.getByRole("button", { name: "Nieuwe opname" }).click();
+  await p.waitForFunction(() => window.__resets === 1, null, { timeout: 10000 }).catch(() => {});
+  const ev = await p.evaluate(() => [window.__resets, window.__cancels, window.__got]);
+  ok(ev[0] === 1 && ev[1] === 1 && ev[2] === null, "Nieuwe opname stuurt onReset (en onCancel)", JSON.stringify(ev));
+  ok(await f.locator(".omde-big").isVisible(), "en de opnemer is leeg");
+  await p.reload();
+  await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+  await p.waitForTimeout(800);
+  ok(await f.locator(".omde-big").isVisible() && !(await f.locator(".omde-wave").count()), "na Nieuwe opname begint herladen leeg");
   await ctx.close();
 }
 
@@ -307,6 +343,35 @@ async function recordFor(p, ms) {
   await ctx.close();
 }
 
+// ---------------------------------------------------------------- 4b. twee iframes diep (zoals de 1plek-hub)
+{
+  const { ctx, p } = await launch({ width: 800, height: 700 });
+  // Voorouder 127.0.0.1 staat bij stemacteren in de lijst: de opnemer opent en de microfoon werkt door twee iframes.
+  await p.goto(`http://127.0.0.1:${BAD_PORT}/nest?src=${encodeURIComponent(PARENT)}`);
+  const partnerFrame = async () => {
+    for (let i = 0; i < 100; i++) {
+      const fr = p.frames().find((x) => x.url().startsWith(PARENT));
+      if (fr) return fr;
+      await p.waitForTimeout(100);
+    }
+    return null;
+  };
+  let pf = await partnerFrame();
+  await pf.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {});
+  ok(await pf.evaluate(() => window.__ready), "twee iframes diep met een toegestane voorouder: de opnemer staat klaar");
+  const nf = pf.frameLocator("iframe");
+  await nf.locator(".omde-big").click();
+  await nf.locator(".omde-big.on").waitFor({ timeout: 15000 }).catch(() => {});
+  ok(await nf.locator(".omde-big.on").isVisible(), "en de microfoon werkt door beide iframes (allow=microphone)");
+  await nf.locator(".omde-big").click();
+  // Een voorouder die niet in de lijst staat: de browser houdt de opnemer tegen.
+  await p.goto(`http://[::1]:${NEST_PORT}/nest?src=${encodeURIComponent(PARENT)}`);
+  pf = await partnerFrame();
+  await p.waitForTimeout(6000);
+  ok(pf && !(await pf.evaluate(() => window.__ready)), "een voorouder buiten de lijst: geen opnemer (frame-ancestors toetst elke voorouder)");
+  await ctx.close();
+}
+
 // ---------------------------------------------------------------- 5. de voorbeeldpagina (Engels), beeld voor de devlog
 if (SHOT) {
   const { ctx, p } = await launch({ width: 900, height: 900 });
@@ -333,5 +398,6 @@ if (SHOT) {
 
 okSrv.close();
 badSrv.close();
+nestSrv.close();
 console.log(fails ? `\n${ENGINE}: ${fails} FOUT` : `\n${ENGINE}: alles goed`);
 process.exit(fails ? 1 : 0);
