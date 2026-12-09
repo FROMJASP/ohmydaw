@@ -25,7 +25,7 @@ import { useHotkeys } from "./Hotkeys";
 import { useDragWindow } from "./useDragWindow";
 import { CustomizeWindow } from "./CustomizeWindow";
 import { ExplainBar } from "./Explain";
-import { lastSection, openCustomize, type CustomizeSection } from "@/lib/customize";
+import { lastSection, openCustomize, setCustomizeMode, type CustomizeSection } from "@/lib/customize";
 import { comboOf, type CommandId } from "@/lib/hotkeys";
 
 type WindowId = "tuner" | "triads" | "engine" | "prefs" | "hotkeys" | "remote";
@@ -97,6 +97,12 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
     window.addEventListener("studio:customize", on);
     return () => window.removeEventListener("studio:customize", on);
   }, []);
+  // Customize open = de Customize-stand: de studio schuift opzij en is live aan te passen (src/lib/customize.ts).
+  const czOpen = cz !== null;
+  useEffect(() => {
+    setCustomizeMode(czOpen);
+    return () => setCustomizeMode(false);
+  }, [czOpen]);
   const bar = useRef<HTMLSpanElement>(null);
   const hot = useHotkeys();
 

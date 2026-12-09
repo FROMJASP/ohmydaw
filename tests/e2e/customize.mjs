@@ -18,16 +18,17 @@ ok((await win.count()) === 1, "Customize gaat open");
 ok((await win.locator(".cz-nav button").count()) === 8, "acht onderdelen", await win.locator(".cz-nav button").count());
 ok((await section()) === "workspace", "eerste keer op Workspace", await section());
 
-// Toolbar: het stemapparaat uit en weer aan, de echte balk volgt.
+// Toolbar: in de Customize-stand (ronde 5) zet een klik in de echte balk het stemapparaat uit en weer aan.
 await win.locator('[data-cz="toolbar"]').click();
-const tunerReal = () => p.locator(".tools:not(.tbc-demo) .tnblock, .tools:not(.tbc-demo) .tunerbtn").count();
-ok((await tunerReal()) === 1, "stemapparaat staat in de balk");
-await win.locator(".tbc-demo .tunerbtn").click();
+const tunerBlk = p.locator(".tools.cz-live [data-czb=tuner]");
+const tunerOff = async () => (await tunerBlk.getAttribute("data-off")) !== null;
+ok((await tunerBlk.count()) === 1 && !(await tunerOff()), "stemapparaat staat in de balk");
+await tunerBlk.click();
 await p.waitForTimeout(200);
-ok((await tunerReal()) === 0, "uitzetten in Customize haalt hem uit de balk");
-await win.locator(".tbc-demo .tunerbtn").click();
+ok(await tunerOff(), "een klik in de balk zet hem uit (gedimd zolang Customize open is)");
+await tunerBlk.click();
 await p.waitForTimeout(200);
-ok((await tunerReal()) === 1, "en weer aan");
+ok(!(await tunerOff()), "en weer aan");
 
 // Esc sluit; het onderdeel blijft onthouden.
 await p.keyboard.press("Escape");
@@ -186,38 +187,26 @@ await win.locator('[data-cz="theme"]').click();
 ok((await win.locator("[data-use-look]").count()) === 1, "na Reset biedt Theme de Pro Tools-sporen weer aan");
 await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
 
-// Het voorbeeld volgt wat je aanwijst en kiest: het is dezelfde CSS en hetzelfde canvas als de studio.
+// De studio ernaast is het voorbeeld (Customize-stand, ronde 5): aanwijzen en kiezen zie je in de echte sporen.
 await win.locator('[data-cz="headers"]').click();
 await win.locator('[data-tracks-tab="edit"]').click();
 await p.waitForTimeout(200);
-const cbW = () => win.locator('[data-preview="edit"] .lane.trk .hd.th > .cb').first().evaluate((e) => e.getBoundingClientRect().width);
-const plain = await cbW();
+ok((await win.locator("[data-preview]").first().isHidden().catch(() => true)), "geen nagebootst voorbeeld in het paneel");
+const realCb = () => p.locator(".workmain .lane.trk .hd.th > .cb").first().evaluate((e) => e.getBoundingClientRect().width);
+const plain = await realCb();
 await win.locator('[data-setting="look.strip"] .lk-tile[data-v="wide"]').hover();
 await p.waitForTimeout(100);
-ok((await cbW()) === 12 && plain < 12, "aanwijzen Wide: de kleurstrook in het voorbeeld wordt breed", `${plain} -> ${await cbW()}`);
-const pix = () => win.locator('[data-preview="edit"] canvas.czlane').first().evaluate((c) => c.toDataURL());
-const before = await pix();
-await win.locator('[data-setting="look.clips"] .lk-tile[data-v="outline"]').hover();
-await p.waitForTimeout(250);
-ok((await pix()) !== before, "aanwijzen Outline tekent de regions in het voorbeeld anders");
+ok((await realCb()) === 12 && plain < 12, "aanwijzen Wide: de kleurstrook in de echte spoorkop wordt breed", `${plain} -> ${await realCb()}`);
 await win.locator('[data-setting="look.grid"] .lk-tile[data-v="tiles"]').hover();
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", "aanwijzen toont Bar tiles in de studio");
 await win.locator(".cz-head h2").hover();
 await p.waitForTimeout(250);
 ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "lines", "weggaan zet terug");
-ok((await pix()) === before, "en het voorbeeld ook");
+ok((await realCb()) === plain, "en de kleurstrook ook");
 await win.locator('[data-part="inserts"]').click();
 await p.waitForTimeout(150);
-ok((await win.locator('[data-preview="edit"] .tins').count()) >= 1, "Inserts aan: het voorbeeld toont ze");
+ok((await p.locator(".workmain .tins").count()) >= 1, "Inserts aan: de echte spoorkoppen tonen ze");
 await win.locator('[data-part="inserts"]').click();
-await win.locator('[data-tracks-tab="mixer"]').click();
-await p.waitForTimeout(200);
-ok((await win.locator('[data-preview="mixer"] .mixer .strip').count()) === 4, "Mixer tracks: het echte mengpaneel");
-await win.locator('[data-setting="look.mixWidth"] .lk-tile[data-v="wide"]').hover();
-const stripW = await win.locator('[data-preview="mixer"] .strip:not(.master)').first().evaluate((e) => getComputedStyle(e).width);
-ok(Math.abs(parseFloat(stripW) - 132) < 0.5, "aanwijzen Wide: de strook in het voorbeeld wordt breed", stripW);
-await win.locator(".cz-head h2").hover();
-await win.locator('[data-tracks-tab="edit"]').click();
 // Theme: aanwijzen laat het thema al zien, weggaan zet terug.
 await win.locator('[data-cz="theme"]').click();
 await p.waitForTimeout(200);

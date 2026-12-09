@@ -73,7 +73,7 @@ import { setControlHost } from "@/lib/controlHost";
 import { midiStatusNow } from "./MidiControl";
 import { MIDI_CTL } from "@/i18n/midiCtl";
 import { setPrefsAccount } from "@/lib/prefsAccount";
-import { DEFAULT_ZONES, layoutNow, pullLayout, setLayout, togglePanel, TOOL_HIDDEN, type PanelId, type ToolBlock, type ToolbarPlace, type ToolItem, type TrackPart } from "@/lib/layout";
+import { cleanZones, DEFAULT_ZONES, layoutNow, pullLayout, TOOL_ITEMS, setLayout, togglePanel, TOOL_HIDDEN, type PanelId, type ToolBlock, type ToolbarPlace, type ToolItem, type TrackPart } from "@/lib/layout";
 import { MeterFader } from "./MeterFader";
 
 /** Elders (mixer, inspector) staan alle knoppen er altijd. */
@@ -101,6 +101,7 @@ import { rememberProject } from "@/lib/lastProject";
 import { engine, stt, hasEngine, type PluginInfo, type EditOp, type ArrangementSpec, type MidiPort, type MidiTake, type MonitorSpec, type PluginStatus, type Recording as EngineRecording } from "@/lib/engine";
 import { StudioMenus, toggleStudioWindow, useOpenWindow, type Account } from "./StudioMenus";
 import { AutoIcon, EyeIcon, LowLatencyIcon, PatternsIcon, PlusIcon } from "./ToolIcons";
+import { useCustomizeMode } from "./useCustomizeMode";
 import { InlineTuner, tunerMenu } from "./TunerViews";
 import { RemoteButton } from "./RemoteButton";
 import { setTunerInputs, setTunerTrackChannel } from "@/lib/tunerFeed";
@@ -360,6 +361,9 @@ function putClips(d: SongData, tid: string, list: AnyClip[]) {
   if (drums.length || d.drumClips?.[tid]) d.drumClips = { ...(d.drumClips ?? {}), [tid]: drums };
   if (midi.length || d.midiClips?.[tid]) d.midiClips = { ...(d.midiClips ?? {}), [tid]: midi };
 }
+
+/** Blokken met eigen onderdelen (data-tbi) die elk apart aan en uit gaan; het blok zelf heeft dan geen aan/uit. */
+const CZ_SUBS = new Set<ToolBlock>(["views", "tempo", "transport"]);
 
 export function EditWindow({ song, takes: initialTakes, lang, challenge, account, local = false, backend, follower = null, followInit }: { song: Song; takes: Take[]; lang: Lang; challenge: ChallengeInfo | null; account: Account | null; local?: boolean; backend?: ProjectBackend; /** Een extra venster (docs/vensters.md): het hoofdvenster is de baas. */ follower?: FollowerConn | null; followInit?: WinFull }) {
   const s = STUDIO[lang];
@@ -7395,12 +7399,94 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // Slepen aan een lege plek: naar boven, onder, links of rechts (de plek licht op waar hij landt).
   const tbPlace: ToolbarPlace = layout.toolbar?.place ?? "top";
   const tbVertical = tbPlace === "left" || tbPlace === "right";
-  const tb = (k: ToolItem) => !(layout.toolbar?.hide ?? TOOL_HIDDEN).includes(k);
+  // De Customize-stand (src/lib/customize.ts): de echte balk is dan aan te passen. Alles staat erin, wat uit staat gedimd
+  // (`data-off`); een klik zet een onderdeel aan of uit, slepen verplaatst een blok (`czDown`). Zo zie je de echte waarden.
+  const czMode = useCustomizeMode();
+  const tbHide = layout.toolbar?.hide ?? TOOL_HIDDEN;
+  const tb = (k: ToolItem) => czMode || !tbHide.includes(k);
+  const czOff = (k: ToolItem) => (czMode && tbHide.includes(k) ? true : undefined);
   const openWin = useOpenWindow();
   const tbZones = layout.toolbar?.zones ?? DEFAULT_ZONES;
   const setToolbar = (fn: (t: { place: ToolbarPlace; hide: ToolItem[] }) => { place: ToolbarPlace; hide: ToolItem[] }) => {
     const l = layoutNow();
     setLayout({ ...l, toolbar: fn(l.toolbar ?? { place: "top", hide: [...TOOL_HIDDEN] }) });
+  };
+  const czToggle = (k: ToolItem) => setToolbar((t) => ({ ...t, hide: t.hide.includes(k) ? t.hide.filter((x) => x !== k) : [...t.hide, k] }));
+  /** Waar een blok landt dat in de Customize-stand gesleept wordt: voor `before`, of achteraan de zone. */
+  const [czDrop, setCzDrop] = useState<{ block: ToolBlock; zone: "left" | "mid" | "right"; before: ToolBlock | null } | null>(null);
+  /** Indrukken in de balk in de Customize-stand: loslaten zonder te bewegen zet aan of uit, slepen verplaatst het blok. */
+  function czDown(e: React.PointerEvent) {
+    if (e.button !== 0) return;
+    const t = e.target as HTMLElement;
+    const blkEl = t.closest<HTMLElement>("[data-czb]");
+    const subEl = t.closest<HTMLElement>("[data-tbi]");
+    // Een lege plek: de hele balk slepen (startToolbarDrag) blijft werken.
+    if (!blkEl && !subEl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const block = blkEl?.dataset.czb as ToolBlock | undefined;
+    const bar = (e.currentTarget as HTMLElement).closest(".tools");
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    let last: { block: ToolBlock; zone: "left" | "mid" | "right"; before: ToolBlock | null } | null = null;
+    const vert = tbVertical;
+    const move = (ev: PointerEvent) => {
+      if (!block || !bar || (!last && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5)) return;
+      let zone: "left" | "mid" | "right" = "left";
+      let best = Infinity;
+      for (const z of ["left", "mid", "right"] as const) {
+        const r = bar.querySelector(`.tgroup.${z}`)?.getBoundingClientRect();
+        if (!r) continue;
+        const d = vert ? (ev.clientY < r.top ? r.top - ev.clientY : ev.clientY > r.bottom ? ev.clientY - r.bottom : 0) : ev.clientX < r.left ? r.left - ev.clientX : ev.clientX > r.right ? ev.clientX - r.right : 0;
+        if (d < best) { best = d; zone = z; }
+      }
+      const kids = [...bar.querySelectorAll<HTMLElement>(`.tgroup.${zone} > [data-czb]`)].filter((k) => k.dataset.czb !== block);
+      const after = kids.find((k) => {
+        const r = k.getBoundingClientRect();
+        return vert ? r.top + r.height / 2 > ev.clientY : r.left + r.width / 2 > ev.clientX;
+      });
+      last = { block, zone, before: (after?.dataset.czb as ToolBlock | undefined) ?? null };
+      setCzDrop(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("keydown", esc, true);
+      setCzDrop(null);
+      const d = last;
+      if (!d) {
+        // Een klik: het onderdeel onder de muis, of het blok zelf (transport heeft geen eigen aan/uit).
+        const item = (subEl?.dataset.tbi ?? block) as ToolItem | undefined;
+        if (item && (TOOL_ITEMS as readonly string[]).includes(item)) czToggle(item);
+        return;
+      }
+      const z = cleanZones(layoutNow().toolbar?.zones);
+      for (const k of ["left", "mid", "right"] as const) z[k] = z[k].filter((b) => b !== d.block);
+      const i = d.before ? z[d.zone].indexOf(d.before) : -1;
+      if (i >= 0) z[d.zone].splice(i, 0, d.block);
+      else z[d.zone].push(d.block);
+      const l = layoutNow();
+      setLayout({ ...l, toolbar: { ...(l.toolbar ?? { place: "top", hide: [...TOOL_HIDDEN] }), zones: z } });
+    };
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.stopPropagation();
+      last = null;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("keydown", esc, true);
+      setCzDrop(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("keydown", esc, true);
+  }
+  /** In de Customize-stand doet een klik in de balk niets anders dan aanpassen (geen afspelen, geen menu). */
+  const czSwallow = (e: React.SyntheticEvent) => {
+    const t = e.target as HTMLElement;
+    if (!t.closest("[data-czb],[data-tbi]")) return;
+    e.preventDefault();
+    e.stopPropagation();
   };
   const emptyToolbarSpot = (el: EventTarget) => el instanceof Element && (el.classList.contains("tools") || el.classList.contains("tgroup") || el.classList.contains("col"));
   const toolsMenu = (e: React.MouseEvent) => {
@@ -7607,8 +7693,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // Een eigen balkje (3-12-2026): welke knoppen erin staan kies je in Customize toolbar (rechtsklik hier).
   const hdTools = (
     <div
-      className="hdtools"
+      className={`hdtools ${czMode ? "cz-live" : ""}`}
       style={{ top: -hdPad, height: rulersH + hdPad }}
+      onPointerDownCapture={czMode ? czDown : undefined}
+      onClickCapture={czMode ? czSwallow : undefined}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -7616,19 +7704,19 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       }}
     >
       {tb("addTrack") && (
-        <button className="b dark ico" title={s.addTrack} disabled={recording} onClick={openAddMenu}>
+        <button className="b dark ico" title={s.addTrack} disabled={recording && !czMode} data-tbi="addTrack" data-off={czOff("addTrack")} onClick={openAddMenu}>
           <PlusIcon />
         </button>
       )}
       {tb("showHidden") && (
-        <button className={`b dark ico hidtog ${revealHidden ? "on" : ""}`} {...hot.hk("showHidden")}
+        <button className={`b dark ico hidtog ${revealHidden ? "on" : ""}`} {...hot.hk("showHidden")} data-tbi="showHidden" data-off={czOff("showHidden")}
           title={revealHidden ? s.hideHiddenHint : s.showHiddenHint} onClick={() => setRevealHidden((v) => !v)}>
           <EyeIcon />
           {hiddenCount > 0 && <span className="cnt">{hiddenCount}</span>}
         </button>
       )}
       {tb("automation") && (
-        <button className={`b dark ico autotog ${autoShown ? "on" : ""}${autoFocusSt ? " focus" : ""}`} {...hot.hk("showAutomation")} title={s.automationLanes} onClick={() => toggleAllAuto()}>
+        <button className={`b dark ico autotog ${autoShown ? "on" : ""}${autoFocusSt ? " focus" : ""}`} {...hot.hk("showAutomation")} data-tbi="automation" data-off={czOff("automation")} title={s.automationLanes} onClick={() => toggleAllAuto()}>
           <AutoIcon />
         </button>
       )}
@@ -9527,10 +9615,12 @@ tb("views") && (
           }}
           title={s.viewsHint}
         >
-          <button className={`b dark ${view === "edit" ? "on" : ""}`} {...hot.hk("showEdit")} onClick={() => setView("edit")}>{s.edit}</button>
+          <button className={`b dark ${view === "edit" ? "on" : ""}`} {...hot.hk("showEdit")} data-tbi="views" data-off={czOff("views")} onClick={() => setView("edit")}>{s.edit}</button>
           <button
             className={`b dark ${view === "mix" || mixAway ? "on" : ""} ${mixAway ? "away" : ""}`}
             {...hot.hk("showMix")}
+            data-tbi="views"
+            data-off={czOff("views")}
             title={mixAway ? s.mixFocus : undefined}
             onClick={() => (mixAway ? showMixWin() : setView("mix"))}
           >
@@ -9541,7 +9631,7 @@ tb("views") && (
           </button>
           {/* Session (Ableton): de derde weergave. Starten loopt via de motor van het hoofdvenster, dus niet in een extra venster. */}
           {tb("session") && !follower && (
-            <button className={`b dark sessbtn ${view === "session" ? "on" : ""}`} {...hot.hk("sessionView")} aria-pressed={view === "session"} onClick={() => setView((v) => (v === "session" ? viewBack.current : "session"))}>
+            <button className={`b dark sessbtn ${view === "session" ? "on" : ""}`} {...hot.hk("sessionView")} data-tbi="session" data-off={czOff("session")} aria-pressed={view === "session"} onClick={() => setView((v) => (v === "session" ? viewBack.current : "session"))}>
               {s.toolItems.session}
             </button>
           )}
@@ -9612,6 +9702,8 @@ tb("grid") && (
           ) : (
             <span
               className="tempowrap"
+              data-tbi="tempo"
+              data-off={czOff("tempo")}
               onContextMenu={(e) =>
                 ctx.open(e, [
                   { kind: "title", label: s.tempoSettings },
@@ -9638,6 +9730,8 @@ tb("grid") && (
             <button
               className={`tapin ${tapMode ? "on" : ""}`}
               {...hot.hk("tapTempo")}
+              data-tbi="tap"
+              data-off={czOff("tap")}
               title={tapMode ? s.tapMode : s.tapHint}
               disabled={recording}
               // Elke klik is een tik (bij het indrukken, voor de timing); stoppen zet het tempo.
@@ -9688,7 +9782,7 @@ tb("grid") && (
           </button>
 {tb("record") && (
           <button
-            className={`b rec ${recording ? "on" : ""}`} {...hot.hk("record")} title={`${s.record}. ${s.rightClickHint}`} onClick={toggleRecord}
+            className={`b rec ${recording ? "on" : ""}`} {...hot.hk("record")} data-tbi="record" data-off={czOff("record")} title={`${s.record}. ${s.rightClickHint}`} onClick={toggleRecord}
             onContextMenu={(e) =>
               ctx.open(e, recordMenu(), undefined, "record")
             }
@@ -9698,7 +9792,7 @@ tb("grid") && (
 )}
 {tb("loop") && (
           <button
-            className={`b loop ${loop ? "on" : ""}`} {...hot.hk("loop")} title={`${s.loop}. ${s.rightClickHint}`} onClick={() => setLoop((v) => !v)}
+            className={`b loop ${loop ? "on" : ""}`} {...hot.hk("loop")} data-tbi="loop" data-off={czOff("loop")} title={`${s.loop}. ${s.rightClickHint}`} onClick={() => setLoop((v) => !v)}
             onContextMenu={(e) =>
               ctx.open(e, [
                 { kind: "title", label: s.loopSettings },
@@ -10797,10 +10891,32 @@ tb("grid") && (
 
       <div className={`work tb-${tbPlace}`}>
       {/* gereedschapsbalk: rechtsklik op een lege plek kiest wat erin staat en waar; slepen aan een lege plek verplaatst hem */}
-      <div className={`tools ${tbVertical ? "vert" : ""}`} onContextMenu={toolsMenu} onPointerDown={startToolbarDrag}>
+      <div
+        className={`tools ${tbVertical ? "vert" : ""} ${czMode ? "cz-live" : ""}`}
+        onContextMenu={toolsMenu}
+        onPointerDown={startToolbarDrag}
+        onPointerDownCapture={czMode ? czDown : undefined}
+        onClickCapture={czMode ? czSwallow : undefined}
+        onContextMenuCapture={czMode ? czSwallow : undefined}
+        onKeyDownCapture={czMode ? czSwallow : undefined}
+      >
         {(["left", "mid", "right"] as const).map((z) => (
           <div key={z} className={`tgroup ${z}`}>
-            {tbZones[z].map((k) => <Fragment key={k}>{toolBlocks[k]}</Fragment>)}
+            {tbZones[z].map((k) =>
+              czMode ? (
+                toolBlocks[k] ? (
+                  <Fragment key={k}>
+                    {czDrop?.zone === z && czDrop.before === k && <span className="czdrop" />}
+                    <div className={`czb ${czDrop?.block === k ? "lifted" : ""}`} data-czb={k} data-off={CZ_SUBS.has(k) ? undefined : czOff(k as ToolItem)}>
+                      {toolBlocks[k]}
+                    </div>
+                  </Fragment>
+                ) : null
+              ) : (
+                <Fragment key={k}>{toolBlocks[k]}</Fragment>
+              ),
+            )}
+            {czMode && czDrop?.zone === z && czDrop.before === null && <span className="czdrop" />}
             {z === "right" && (lat !== null && (
           <div className="lcdbox mini num" style={{ marginLeft: "auto" }}>
             <span className="k">Round trip</span>

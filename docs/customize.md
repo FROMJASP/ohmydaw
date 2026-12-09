@@ -128,6 +128,29 @@ Weg: `MiniStudio`, `MiniMixer`, `MiniScroll`, `MiniVelocity` (LookPreview.tsx ho
 `HeaderCustomizerBody`. Beelden voor en na (donker en licht, elk onderdeel): `.qa-out/designs/customize-6/voor` en `na`,
 gemaakt met `node .qa-out/site/czshots.mjs` (`OUT=<map>`, `E2E_BASE` zoals de e2e-tests).
 
+## Ronde 5: de Customize-stand (9-12-2026)
+
+Jasper: "het moet niet in een scherm zijn maar het moet gewoon een soort mode zijn waarin je gaat als je customize
+ergens klikt en in die mode kan je in realtime customisen zoals jij het wil dan kan je ook gelijk echt ervaren wat de
+impact van iets is". En over het nagebootste toolbar-voorbeeld: "logischer om toch te tonen hoe het in de toolbar
+werkelijk is" (pre-roll stond daar op 2 s, in de studio op 1 s).
+
+- Customize open is een stand: `setCustomizeMode` (src/lib/customize.ts, `useCustomizeMode`), gezet door StudioMenus
+  zolang het paneel open is; `html.cz-mode`.
+- Het paneel zit vast aan de rechterkant (`.czwin.docked`, breedte `--czw`), de studio schuift opzij (`.studio
+  { right: var(--czw) }`) en blijft gewoon werken. Onderdelen als een rij knoppen bovenin, zoeken erboven, Done sluit
+  (Esc ook). Geen nagebootste voorbeelden meer in het paneel (RealPreview en de nep-balk zijn in de stand verborgen):
+  de echte studio ernaast is het voorbeeld.
+- De echte balk is in de stand aan te passen (EditWindow `czDown`, `czSwallow`): elk blok omlijnd (`.czb`), wat uit staat
+  wordt toch getekend, gedimd en gestreept (`data-off`), een klik zet een onderdeel aan of uit (`data-tbi` voor
+  onderdelen binnen een blok: Edit/Mix, Session, tempo, TAP, opnemen, lus; anders het blok zelf), slepen verplaatst een
+  blok tussen zones (streep `.czdrop`). Klikken doen in de stand niets anders: geen afspelen, tikken of menu. Ook de
+  knoppen boven de spoorkoppen (`.hdtools`).
+- Een nieuw onderdeel in de balk: `data-tbi` als het binnen een blok zit, en `tb()` geeft in de stand altijd true.
+- Test: `tests/e2e/czmode.mjs`.
+- Nog niet in de stand zelf: spoorkoppen en mixerstroken aanklikken (dat gaat nu via Tracks in het paneel, maar je ziet
+  het meteen in de echte sporen ernaast).
+
 ## Openen
 
 `openCustomize(onderdeel?, toggle?)` (`src/lib/customize.ts`, event `studio:customize`). Zonder onderdeel: waar je het

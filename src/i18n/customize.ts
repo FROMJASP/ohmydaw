@@ -3,6 +3,8 @@ import type { CustomizeSection } from "@/lib/customize";
 
 export const CZ = {
   title: "Customize",
+  done: "Done",
+  liveToolbar: "Click a button in the toolbar to turn it on or off. Drag a block to move it.",
   sections: {
     workspace: "Workspace",
     layout: "Layout",

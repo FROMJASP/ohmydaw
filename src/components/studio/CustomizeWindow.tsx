@@ -33,7 +33,6 @@ import { Field, LookRow, Seg } from "./LookControls";
 import { Group } from "./TracksCustomizer";
 import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
-import { useDragWindow } from "./useDragWindow";
 import { useEscClose } from "./useEscClose";
 import { ExplainToggle } from "./Explain";
 import "./customize.css";
@@ -112,8 +111,8 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   onClose(): void;
   account: boolean;
 }) {
-  const width = typeof window === "undefined" ? 1300 : Math.min(1300, window.innerWidth - 40);
-  const win = useDragWindow("customize", width, () => ({ x: Math.round((window.innerWidth - width) / 2), y: 70 }));
+  // Geen zwevend venster meer maar een paneel vast aan de rechterkant (de Customize-stand, 9-12-2026): de studio schuift
+  // opzij en blijft werken, dus je ziet elke keuze meteen in het echte scherm.
   useEscClose(onClose);
   useEffect(() => rememberSection(section), [section]);
   useLayout(); // Reset kijkt naar de indeling
@@ -146,10 +145,10 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   const isDefault = reset ? reset.isDefault() : true;
 
   return (
-    <div className="thc tbwin czwin" role="dialog" aria-label={CZ.title} style={{ ...win.style, width }} data-section={section}>
-      <div className="thc-h tbwin-h" {...win.handle}>
+    <div className="thc tbwin czwin docked" role="dialog" aria-label={CZ.title} data-section={section}>
+      <div className="thc-h tbwin-h">
         <b>{CZ.title}</b>
-        <button className="x" title={s.close} aria-label={s.close} onClick={onClose}>×</button>
+        <button className="b cz-done" data-cz-done onClick={onClose}>{CZ.done}</button>
       </div>
       <div className="cz-body">
         <nav className="cz-nav">
@@ -200,7 +199,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
           </div>
           {section === "workspace" && <WorkspaceSection s={s} />}
           {section === "layout" && <LayoutSection s={s} account={account} onClose={onClose} />}
-          {section === "toolbar" && <div data-setting="toolbar"><ToolbarCustomizerBody s={s} /></div>}
+          {section === "toolbar" && <div data-setting="toolbar"><p className="cz-note cz-livehint">{CZ.liveToolbar}</p><ToolbarCustomizerBody s={s} /></div>}
           {section === "headers" && <TracksSection s={s} />}
           {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
           {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}

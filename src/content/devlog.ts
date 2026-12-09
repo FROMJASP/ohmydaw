@@ -14,6 +14,16 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-09",
+    title: "Customize right in the studio",
+    items: [
+      "Customize no longer opens a window over your work. It sits on the right, and the studio moves over and keeps working next to it, so every change shows up in your real session right away.",
+      "The toolbar itself is what you edit: click a button to turn it on or off, drag a block to move it. Buttons you turned off stay visible, dimmed, until you press Done.",
+      "Nothing plays or opens while you customize the toolbar, so you can click freely.",
+    ],
+    media: [{ src: "/devlog/customize-mode.jpg", alt: "Customize docked on the right, the studio next to it with the toolbar outlined and TAP turned off" }],
+  },
+  {
+    date: "2026-12-09",
     title: "Patterns and genres in the step sequencer",
     items: [
       "A Patterns button in the toolbar opens the step sequencer of your drum track. No drum track yet? It makes one, with a first pattern across the song.",

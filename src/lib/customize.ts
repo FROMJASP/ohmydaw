@@ -51,3 +51,23 @@ export const customizeHost = () => host;
 export function openAudioSetup() {
   window.dispatchEvent(new Event("studio:audio"));
 }
+
+/**
+ * De Customize-stand (Jasper, 9-12-2026: "het moet niet in een scherm zijn maar het moet gewoon een soort mode zijn
+ * ... dan kan je ook gelijk echt ervaren wat de impact van iets is"). Zolang Customize open is staat de studio in
+ * deze stand: het paneel zit vast aan de rechterkant, de studio schuift opzij en blijft werken, en de echte balk is
+ * aan te passen (klik zet een knop aan of uit, slepen verplaatst een blok). `html.cz-mode` voor de CSS.
+ */
+let mode = false;
+const modeListeners = new Set<() => void>();
+export function setCustomizeMode(on: boolean) {
+  if (mode === on) return;
+  mode = on;
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("cz-mode", on);
+  for (const l of modeListeners) l();
+}
+export const customizeModeNow = () => mode;
+export function onCustomizeMode(l: () => void) {
+  modeListeners.add(l);
+  return () => void modeListeners.delete(l);
+}
