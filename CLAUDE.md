@@ -331,7 +331,7 @@ nooit een tweede.
   Stemacteren): `src/lib/workspace.ts`. Een workspace is indeling (Layout), linialen, raster, Click (aan,
   verborgen), Always recording (`captureSettings`) en de sporen waarmee een nieuw project begint (`starter`,
   via een verborgen veld `starter` in het formulier, `projectFromForm`). Ingebouwd: Default en Voice-over
-  (balk zonder grid/tempo/tap/countIn/loop, alleen tijd bovenaan, raster uit, Click uit en verborgen, masterbaan
+  (balk zonder grid/tempo/tap/countIn/loop/Link/Low Latency, alleen tijd bovenaan, raster uit, Click uit en verborgen, masterbaan
   verborgen (`WorkspaceStudio.hideMaster`, `__master` in `hiddenLanes`; de mixer houdt hem), geen oogje en Automation
   boven de koppen, Always recording uit, spoor "VO"). Eigen workspaces per computer (`ohmydaw-workspace`, `ohmydaw-workspaces`) en met een
   account in `users.prefs.workspaces` (3-12-2026): `pullWorkspaces` bij openen van Projects en de studio, elke
