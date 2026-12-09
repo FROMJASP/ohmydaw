@@ -126,13 +126,6 @@ body:has(.site)::after { display: none; }
 .site .file.off { background: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); opacity: .6; }
 .site .unsigned { margin-top: 28px; max-width: 680px; font-size: 13.5px; color: var(--ink2); }
 .site .unsigned b { color: var(--ink); }
-.site .macfix { margin-top: 18px; padding: 14px 16px; border-radius: 8px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
-.site .macfix p { margin: 6px 0 0; }
-.site .macfix ol { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; list-style: decimal; }
-.site .macfix .cmd { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 6px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-.site .macfix code { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: var(--ink); user-select: all; overflow-x: auto; white-space: nowrap; }
-.site .macfix button { flex: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.08); border: 0; border-radius: 5px; padding: 5px 10px; cursor: var(--cur-pointer); }
-.site .macfix button:hover { background: rgba(255,255,255,.14); }
 
 .site .foot { position: relative; display: flex; align-items: center; gap: 12px; padding-top: 32px; padding-bottom: 32px; color: var(--ink3); font-size: 13px; }
 .site .foot::before { content: ""; position: absolute; inset: 0 24px auto; height: 1px; background: var(--rule); }
@@ -205,7 +198,6 @@ html:has(.site) { background: #0b0b0c; }
 .site .dlbtn.primary .t > span { color: #555; }
 .site .dlbtn.off { opacity: .5; flex-direction: column; align-items: flex-start; gap: 0; }
 .site .dlown .first { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.07); font-size: 13.5px; color: var(--ink2); max-width: 680px; }
-.site .dlown .first .macfix { margin-top: 0; }
 .site .dlother { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 28px; margin-top: 22px; font-size: 13.5px; color: var(--ink3); }
 .site .dlother .lbl { color: var(--ink3); }
 .site .dlother .grp { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
@@ -228,5 +220,5 @@ html:has(.site) { background: #0b0b0c; }
 .site .firsthelp summary::after { content: " ›"; }
 .site .firsthelp[open] summary::after { content: " ⌄"; }
 .site .firsthelp summary:hover { color: var(--ink); }
-.site .firsthelp > p, .site .firsthelp > .macfix { margin-top: 12px; }
+.site .firsthelp > p { margin-top: 12px; }
 .site .dlcenter .dlother { justify-content: center; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--rule); }

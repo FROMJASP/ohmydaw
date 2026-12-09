@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { OmdMeter } from "@/components/site/OmdMeter";
-import { MacFirstOpen } from "@/components/site/MacFirstOpen";
 import { CONTRIBUTING_URL, DISCORD_URL, SOURCE_URL } from "@/lib/links";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
@@ -145,14 +144,13 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
               <DownloadCard key={k} os={k} title={groups[k].title} highlight={k === own} mine={s.yourSystem} items={groups[k].items} note={groups[k].note} release={release} notYet={s.notYet} />
             ))}
           </div>
-          <details className="firsthelp">
-            <summary>{own === "mac" || !own ? s.macFixTitle : s.unsignedTitle}</summary>
-            {own === "mac" || !own ? (
-              <MacFirstOpen title={s.macFixTitle} why={s.macFixWhy} steps={s.macFixSteps} copy={s.macFixCopy} copied={s.macFixCopied} />
-            ) : (
+          {/* De Mac-app is ondertekend en door Apple gecontroleerd (0.255.0); alleen Windows en Linux vragen nog iets bij de eerste keer. */}
+          {(own === "windows" || own === "linux") && (
+            <details className="firsthelp">
+              <summary>{s.unsignedTitle}</summary>
               <p>{own === "windows" ? s.winFirstOpen : s.linuxFirstOpen}</p>
-            )}
-          </details>
+            </details>
+          )}
         </div>
       </section>
 

@@ -57,14 +57,6 @@ const nl = {
   unsignedTitle: "Eerste keer openen",
   unsignedBody:
     "De app is nog niet ondertekend, dus je systeem waarschuwt. Op Windows: Meer informatie, dan Toch uitvoeren. Op de Mac: zie de stappen hieronder.",
-  macFixTitle: "Zegt je Mac \"OhMyDAW is damaged and can't be opened\"?",
-  macFixWhy: "Er is niets mis met het bestand: macOS blokkeert gedownloade apps die Apple nog niet heeft gecontroleerd. Daar werken we aan.",
-  macFixSteps: [
-    "Sleep OhMyDAW uit het gedownloade bestand naar Apps en klik bij de waarschuwing op Annuleer.",
-    "Open Terminal (Cmd+spatie, typ Terminal), plak dit commando en druk op Enter. Daarna opent OhMyDAW gewoon.",
-  ],
-  macFixCopy: "Kopieer",
-  macFixCopied: "Gekopieerd",
   footer: "Gratis en open source",
   source: "Broncode (AGPLv3)",
   contribute: "Meebouwen",
@@ -128,14 +120,6 @@ const en: SiteDict = {
   unsignedTitle: "Opening it the first time",
   unsignedBody:
     "The app isn't signed yet, so your system will warn you. On Windows: More info, then Run anyway. On a Mac, see the steps below.",
-  macFixTitle: "Mac says \"OhMyDAW is damaged and can't be opened\"?",
-  macFixWhy: "Nothing is wrong with the file: macOS blocks downloaded apps that aren't notarized by Apple yet. We're working on that.",
-  macFixSteps: [
-    "Drag OhMyDAW from the downloaded file into Applications, and click Cancel on the warning.",
-    "Open Terminal (Cmd+Space, type Terminal), paste this command and press Enter. After that OhMyDAW opens normally.",
-  ],
-  macFixCopy: "Copy",
-  macFixCopied: "Copied",
   footer: "Free and open source",
   source: "Source code (AGPLv3)",
   contribute: "Contribute",
