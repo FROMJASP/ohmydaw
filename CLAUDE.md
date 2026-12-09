@@ -1873,7 +1873,7 @@ nooit een tweede.
   zachter zetten van LAME op (0,45 dB tot 160 kbps, `lameScale`). Teksten `src/i18n/embed.ts` (nl en en, alleen hier).
   "Gemaakt met OhMyDAW" blijft staan (AGPL). Testen: `verify-embed.ts`, `tests/e2e/embed.mjs` tegen een Next-server.
   Een partner erbij: een regel in `EMBED_PARTNERS` en deployen. Na Klaar (9-12-2026, opvolging): de kaart zegt "Klaar"
-  (niet "Verstuurd": inleveren doet de partner), terugluisteren, Bewerken, Nieuwe opname; `onDone` kan vaker komen,
+  (niet "Verstuurd": inleveren doet de partner), terugluisteren, Bewerken (bericht `edit`, `onEdit`), Nieuwe opname; `onDone` kan vaker komen,
   Nieuwe opname en Opnieuw opnemen sturen bericht `reset` (`onReset`, event `reset`; `onCancel`/`cancel` blijven als
   oude naam). Partnerpagina zelf in een iframe (1plek-hub): `ancestors` per partner (alleen frame-ancestors), en elk
   iframe op de weg moet `allow="microphone"` hebben.

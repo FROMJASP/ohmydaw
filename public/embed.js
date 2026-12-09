@@ -17,6 +17,8 @@
  * onReset() / event "reset": the visitor starts over ("New recording" or "Record again"). Any file you
  * got from onDone is no longer valid; drop it. onDone can come more than once (Done, Edit, Done): the
  * last file wins. onCancel / "cancel" is the old name of onReset and still fires.
+ * onEdit() / event "edit": after Done the visitor went back to editing; the file from onDone may change,
+ * so hold off on handing it in until the next onDone.
  *
  * Inside another iframe (your page is itself framed): every iframe on the way down needs
  * allow="microphone", or the browser blocks the microphone. This script sets it on its own iframe;
@@ -94,6 +96,8 @@
           file.name = String(info.name);
         }
         if (o.onDone) o.onDone(file, info);
+      } else if (d.type === "edit") {
+        if (o.onEdit) o.onEdit();
       } else if (d.type === "reset" || d.type === "cancel") {
         if (o.onReset) o.onReset();
         if (o.onCancel) o.onCancel();
@@ -125,6 +129,7 @@
           theme: a("theme"),
           id: a("record-id"),
           onDone: (file, info) => this.dispatchEvent(new CustomEvent("done", { detail: { file, info } })),
+          onEdit: () => this.dispatchEvent(new CustomEvent("edit")),
           onReset: () => {
             this.dispatchEvent(new CustomEvent("reset"));
             this.dispatchEvent(new CustomEvent("cancel"));

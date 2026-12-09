@@ -75,9 +75,10 @@ const DENY = `window.__denyMic = true;` + (ENGINE === "chromium" ? `MediaDevices
 const parentHtml = (extra = "", partner = "stemacteren") => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="margin:0;padding:12px;background:#eef0f3;font-family:system-ui"><h3 style="margin:4px 0 12px">Opdracht 3: lees de tekst voor</h3><div id="rec"></div>
 <script src="${BASE}/embed.js"></script><script>
-window.__msgs = []; window.__ready = false; window.__dones = 0; window.__resets = 0; window.__cancels = 0;
+window.__msgs = []; window.__ready = false; window.__dones = 0; window.__edits = 0; window.__resets = 0; window.__cancels = 0;
 OhMyDAW.recorder({ el: "#rec", partner: "${partner}", lang: "nl", format: "mp3", bitrate: 128, id: "opdracht-3"${extra},
   onReady() { window.__ready = true; },
+  onEdit() { window.__edits++; },
   onReset() { window.__resets++; window.__got = null; },
   onCancel() { window.__cancels++; },
   async onDone(file, info) {
@@ -225,6 +226,8 @@ async function recordFor(p, ms) {
   await f.getByRole("button", { name: "Pauze" }).click();
   await f.getByRole("button", { name: "Bewerken" }).click();
   ok(await f.locator(".omde-wave").isVisible(), "Bewerken gaat terug naar de bewerkstand");
+  await p.waitForFunction(() => window.__edits === 1, null, { timeout: 5000 }).catch(() => {});
+  ok(await p.evaluate(() => window.__edits === 1), "Bewerken na Klaar stuurt onEdit");
   await f.getByRole("button", { name: "Klaar" }).click();
   await p.waitForFunction(() => window.__dones === 2, null, { timeout: 60000 });
   ok(true, "opnieuw Klaar geeft de pagina een nieuw bestand (onDone twee keer)");
@@ -240,6 +243,7 @@ async function recordFor(p, ms) {
   await p.waitForFunction(() => window.__resets === 1, null, { timeout: 10000 }).catch(() => {});
   const ev = await p.evaluate(() => [window.__resets, window.__cancels, window.__got]);
   ok(ev[0] === 1 && ev[1] === 1 && ev[2] === null, "Nieuwe opname stuurt onReset (en onCancel)", JSON.stringify(ev));
+  await f.locator(".omde-big").waitFor({ timeout: 10000 }).catch(() => {});
   ok(await f.locator(".omde-big").isVisible(), "en de opnemer is leeg");
   await p.reload();
   await p.waitForFunction(() => window.__ready, null, { timeout: 60000 });

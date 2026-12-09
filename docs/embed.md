@@ -33,7 +33,7 @@ bestand gaat met `postMessage` naar de pagina van de partner.
 ```
 
 Of als element: `<ohmydaw-recorder partner="stemacteren" record-id="opdracht-12"></ohmydaw-recorder>` met
-de events `done` (`detail: { file, info }`) en `reset` (plus `cancel`, de oude naam).
+de events `done` (`detail: { file, info }`), `edit` en `reset` (plus `cancel`, de oude naam).
 
 ### Opties van `OhMyDAW.recorder`
 
@@ -51,6 +51,7 @@ de events `done` (`detail: { file, info }`) en `reset` (plus `cancel`, de oude n
 | `height` | vaste hoogte in px; zonder groeit het iframe mee | meegroeien |
 | `onDone(file, info)` | het bestand is klaar | |
 | `onReset()` | de bezoeker begint opnieuw (Nieuwe opname na Klaar, of Opnieuw opnemen); een bestand van `onDone` geldt niet meer, laat het los | |
+| `onEdit()` | na Klaar terug naar Bewerken; het bestand van `onDone` kan nog veranderen, wacht met inleveren tot de volgende `onDone` | |
 | `onCancel()` | oude naam van `onReset`, komt op hetzelfde moment; luister naar één van de twee | |
 | `onReady(api)`, `onRecording()` | de opnemer staat klaar, de opname loopt | |
 
@@ -63,8 +64,8 @@ terug; `reset()` maakt de opnemer leeg voor een nieuwe opname (dan komt er geen 
 ### Na Klaar
 
 De kaart toont "Klaar" (Engels "Done"): bij de partner is er dan nog niets ingeleverd, dat doet zijn eigen
-pagina. Daaronder afspelen (precies het bestand dat de pagina kreeg), Bewerken (terug naar de bewerkstand)
-en Nieuwe opname. `onDone` kan dus vaker komen (Klaar, Bewerken, Klaar): het laatste bestand geldt. Nieuwe
+pagina. Daaronder afspelen (precies het bestand dat de pagina kreeg), Bewerken (terug naar de bewerkstand,
+stuurt `onEdit`) en Nieuwe opname. `onDone` kan dus vaker komen (Klaar, Bewerken, Klaar): het laatste bestand geldt. Nieuwe
 opname stuurt `onReset`. De opname blijft na Klaar in IndexedDB, dus herladen zet hem terug in de
 bewerkstand (de pagina was het bestand dan kwijt); pas Nieuwe opname of Opnieuw opnemen wist hem.
 

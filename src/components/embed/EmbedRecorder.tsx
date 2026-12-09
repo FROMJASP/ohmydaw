@@ -552,6 +552,8 @@ export function EmbedRecorder({ partner, settings, origin, id }: Props) {
 
   const backToEdit = () => {
     stopDone();
+    // Het bestand van de vorige Klaar kan zo veranderen: de pagina kan inleveren op slot zetten tot de volgende done.
+    if (delivered.current) post({ type: "edit" });
     setPhase("edit");
   };
 
