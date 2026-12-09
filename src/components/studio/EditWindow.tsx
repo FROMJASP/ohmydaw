@@ -6726,12 +6726,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     <div data-panel="browser" className={`bpanel lpanel ${panelAt("browser")} ${panelDrag.dragging === "browser" ? "lifted" : ""}`} style={{ order: panelOrder("browser"), width: layout.widths?.browser }}>
       <PanelResizer p="browser" side={panelAt("browser") === "at-left" ? "left" : "right"} s={s} />
       {customizing && <PanelOverlay p="browser" s={s} />}
-      <div className="ph" onPointerDown={panelDrag.start("browser")} title={s.dragPanelHint}>
-        <span className="pt">{BROWSER.title}</span>
-        <button className="b dark hidep" title={BROWSER.hide} {...hot.hk("toggleBrowser")} onClick={() => setLayout(togglePanel(layout, "browser"))}>×</button>
-      </div>
       <Browser
         s={s}
+        head={{
+          title: BROWSER.title,
+          dragTitle: s.dragPanelHint,
+          onPointerDown: panelDrag.start("browser"),
+          close: <button className="b dark hidep" title={BROWSER.hide} {...hot.hk("toggleBrowser")} onClick={() => setLayout(togglePanel(layout, "browser"))}>×</button>,
+        }}
         clipsList={{
           rows: clipRows,
           regions: regionRows,

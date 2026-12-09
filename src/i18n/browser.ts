@@ -13,6 +13,10 @@ export const BROWSER = {
   reveal: typeof navigator !== "undefined" && !/Mac/i.test(navigator.platform) ? "Show in Explorer" : "Show in Finder",
   rescan: "Rescan",
   labels: "LABELS",
+  // Kopjes in de plekkenlijst, zoals de browser van Ableton.
+  collections: "Collections",
+  categories: "Categories",
+  places: "Places",
   renameLabel: "Rename label",
   rename: "Rename",
   allow: "Allow access",

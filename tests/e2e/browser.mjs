@@ -64,7 +64,27 @@ await p.waitForTimeout(300);
 ok((await p.locator(".brw .blist .br.device").count()) === 1, "plek van label 3 toont het effect");
 await p.locator('.brw .pl[data-place="col:1"]').click();
 await p.waitForTimeout(300);
-ok((await p.locator(".brw .blist .br.clip", { hasText: "Bass DI" }).count()) === 1, "plek van label 1 toont de clip");
+ok((await p.locator(".brw .blist .br.bclip", { hasText: "Bass DI" }).count()) === 1, "plek van label 1 toont de clip");
+// En hij staat ook echt in de lijst (Jasper, 9-12-2026: de rij hing als chipje in de kop, want `.clip` is een region).
+const inList = await p.evaluate(() => {
+  const r = document.querySelector(".brw .blist .br.bclip")?.getBoundingClientRect();
+  const l = document.querySelector(".brw .blist")?.getBoundingClientRect();
+  return !!r && !!l && r.top >= l.top && r.bottom <= l.bottom && r.left >= l.left;
+});
+ok(inList, "de clip staat in de lijst, niet in de kop");
+// Alle zeven collecties staan er, onder een kopje, met de categorieën en Places eronder.
+ok((await p.locator('.brw .pl[data-place^="col:"]').count()) === 7, "zeven collecties");
+ok((await p.locator(".brw .places .plh").allTextContents()).join(",") === "Collections,Categories,Places", "kopjes in de plekkenlijst");
+// De speler staat er op elke plek, even hoog.
+const heights = [];
+for (const pl of ["clips", "instruments", "col:1"]) {
+  await p.locator(`.brw .pl[data-place="${pl}"]`).click();
+  await p.waitForTimeout(200);
+  heights.push(Math.round((await p.locator(".brw .bprev").boundingBox())?.height ?? 0));
+}
+ok(heights.every((h) => h > 40 && h === heights[0]), "speler overal even hoog", heights.join(","));
+// Het zoekveld staat in de kop van het paneel.
+ok((await p.locator('[data-panel="browser"] .ph.bph .bq input').count()) === 1, "zoekveld in de kop");
 
 // Label hernoemen via rechtsklik op de plek.
 await p.locator('.brw .pl[data-place="col:1"]').click({ button: "right" });

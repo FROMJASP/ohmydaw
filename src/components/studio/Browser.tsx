@@ -11,7 +11,7 @@
 
 import { CHAIN } from "@/i18n/rack";
 import { useChains } from "@/lib/presets";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Take } from "@/db/schema";
 import type { StudioDict } from "@/i18n/studio";
 import { BROWSER as B } from "@/i18n/browser";
@@ -81,6 +81,9 @@ export function browserGoTo(place: "clips") {
 }
 
 type Item = Omit<CollItem, "labels" | "t">;
+
+/** De klasse van een rij: een clip heet `bclip`, want `.clip` is een region op de tijdlijn (position absolute). */
+const rowClass = (kind: string) => (kind === "clip" ? "bclip" : kind);
 
 /** Een rij met de zeven labels als bolletjes, voor het rechtsklikmenu (sneltoetsen 1 tot 7). */
 function LabelPick({ item }: { item: Item }) {
@@ -200,8 +203,10 @@ const VOICE_FX = ["deesser", "gate", "denoise", "tune"] as const;
 
 // ---------------------------------------------------------------- de browser
 
-export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevice, openMenu, onNote }: {
+export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevice, openMenu, onNote, head }: {
   s: StudioDict;
+  /** De kop van het paneel (titel, slepen, sluiten): het zoekveld staat erin, zoals in Ableton. */
+  head?: { title: string; dragTitle?: string; onPointerDown?(e: React.PointerEvent): void; close: React.ReactNode };
   /** De Clips van dit project: de hele lijst (hernoemen, stukken, Capture), sinds 0.210.0 alleen hier. */
   clipsList: ClipsListProps;
   openMenu(e: React.MouseEvent, items: MenuItem[]): void;
@@ -256,7 +261,7 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
   const usedLabels = coll.labels.filter((l) => coll.items.some((i) => i.labels.includes(l.id)));
   const place: Place =
     (prefs.place.startsWith("root:") && !roots.some((r) => `root:${r.id}` === prefs.place)) ||
-    (prefs.place.startsWith("col:") && !usedLabels.some((l) => `col:${l.id}` === prefs.place)) ||
+    (prefs.place.startsWith("col:") && !coll.labels.some((l) => `col:${l.id}` === prefs.place)) ||
     (prefs.place === "plugins" && !plugins)
       ? "clips"
       : prefs.place;
@@ -696,8 +701,9 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
     } else if (e.key === "Enter") void add(row);
   }
 
-  const placeList: { id: Place; name: string; icon: React.ReactNode }[] = [
-    ...usedLabels.map((l) => ({ id: `col:${l.id}` as Place, name: l.name, icon: <i className="lbldot" style={{ background: l.color }} /> })),
+  const placeList: { id: Place; name: string; icon: React.ReactNode; empty?: boolean }[] = [
+    // Alle zeven collecties met hun kleur, zoals Ableton; een lege staat er gedimd.
+    ...coll.labels.map((l) => ({ id: `col:${l.id}` as Place, name: l.name, icon: <i className="lbldot" style={{ background: l.color }} />, empty: !usedLabels.includes(l) })),
     { id: "clips", name: B.clips, icon: Ico.clips },
     { id: "instruments", name: B.instruments, icon: Ico.inst },
     { id: "effects", name: B.effects, icon: Ico.fx },
@@ -737,7 +743,16 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
   }
 
   // ---------------------------------------------------------------- golfvorm onderin
-  const selInfo = selRow ? info[selRow.key] : undefined;
+  const selInfo = selRow && sound(selRow) ? info[selRow.key] : undefined;
+  // De Clips-lijst kiest zelf; de speler onderin volgt (de rij van die clip in `clipRows`).
+  const latest = useRef({ look, clips });
+  // eslint-disable-next-line react-hooks/refs
+  latest.current = { look, clips };
+  const [clipSel] = useState(() => (id: string | null) => {
+    setSel(id ? `c:${id}` : null);
+    const c = id ? latest.current.clips.find((x) => x.take.id === id) : null;
+    if (c) void latest.current.look({ key: `c:${id}`, kind: "clip", name: c.take.name, depth: 0, take: c.take });
+  });
   const wave = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = wave.current;
@@ -775,49 +790,63 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
   }
 
   const blocked = rootId && perm[rootId] && perm[rootId] !== "granted" ? rootId : null;
+  /** Het zoekveld (in de kop van het paneel als die er is: zoals in Ableton). */
+  const searchBox = (
+    <label className="bq" onPointerDown={(e) => e.stopPropagation()}>
+    {Ico.q}
+    <input
+      ref={qRef}
+      type="text"
+      placeholder={B.search}
+      value={query}
+      spellCheck={false}
+      onChange={(e) => setQuery(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowDown" && pickable.length) {
+          e.preventDefault();
+          e.stopPropagation();
+          choose(pickable[0], prefs.auto);
+          listRef.current?.focus();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          setQuery("");
+          listRef.current?.focus();
+        } else if (e.key === "Enter" && pickable[0]) {
+          e.preventDefault();
+          e.stopPropagation();
+          void add(pickable[0]);
+        }
+        e.stopPropagation();
+      }}
+    />
+    {query && (
+      <button className="qx" aria-label="Clear" onClick={() => (setQuery(""), qRef.current?.focus())}>{Ico.x}</button>
+    )}
+    </label>
+  );
 
   return (
     <div className="brw">
-      <label className="bq">
-        {Ico.q}
-        <input
-          ref={qRef}
-          type="text"
-          placeholder={B.search}
-          value={query}
-          spellCheck={false}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && pickable.length) {
-              e.preventDefault();
-              e.stopPropagation();
-              choose(pickable[0], prefs.auto);
-              listRef.current?.focus();
-            } else if (e.key === "Escape") {
-              e.preventDefault();
-              e.stopPropagation();
-              setQuery("");
-              listRef.current?.focus();
-            } else if (e.key === "Enter" && pickable[0]) {
-              e.preventDefault();
-              e.stopPropagation();
-              void add(pickable[0]);
-            }
-            e.stopPropagation();
-          }}
-        />
-        {query && (
-          <button className="qx" aria-label="Clear" onClick={() => (setQuery(""), qRef.current?.focus())}>{Ico.x}</button>
-        )}
-      </label>
+      {head && (
+        <div className="ph bph" onPointerDown={head.onPointerDown} title={head.dragTitle}>
+          <span className="pt">{head.title}</span>
+          {searchBox}
+          {head.close}
+        </div>
+      )}
+      {!head && searchBox}
 
       <div className="bbody">
         <div className="places" ref={placesRef} tabIndex={0} onKeyDown={onPlacesKey}>
           {placeList.map((p, i) => {
             const root = p.id.startsWith("root:") ? roots.find((r) => `root:${r.id}` === p.id) : null;
-            const firstAfterLabels = p.id === "clips" && usedLabels.length > 0;
+            const group = (id: Place) => (id.startsWith("col:") ? "col" : id.startsWith("root:") ? "root" : "cat");
+            const head = i === 0 || group(placeList[i - 1].id) !== group(p.id) ? { col: B.collections, cat: B.categories, root: B.places }[group(p.id)] : null;
             return (
-              <div key={p.id} className={`pl ${place === p.id && !searching ? "on" : ""} ${(root && i > 0 && !placeList[i - 1].id.startsWith("root:")) || firstAfterLabels ? "first" : ""}`}
+              <Fragment key={p.id}>
+              {head && <div className="plh">{head}</div>}
+              <div className={`pl ${place === p.id && !searching ? "on" : ""} ${p.empty ? "empty" : ""}`}
                 data-place={p.id}
                 title={root?.kind === "list" ? `${p.name} (${B.sessionOnly})` : p.name}
                 onContextMenu={(e) => placeMenu(e, p.id)}
@@ -830,9 +859,11 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
                 {p.icon}
                 <span>{p.name}</span>
               </div>
+              </Fragment>
             );
           })}
-          <button className="pl add" title={B.addFolder} onClick={() => void addFolder()}>{Ico.plus}</button>
+          {!roots.length && <div className="plh">{B.places}</div>}
+          <button className="pl add" onClick={() => void addFolder()}>{Ico.plus}<span>{B.addFolder}</span></button>
         </div>
 
         {clipsHere ? (
@@ -847,6 +878,7 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
                 qRef.current?.focus();
               }}
               dots={(id) => <LabelDots k={`c:${id}`} />}
+              onSel={clipSel}
               menuExtra={(id) => {
                 const item = clipItem(id);
                 return item ? [{ kind: "sep" }, { kind: "title", label: B.labels }, labelRow(item)] : [];
@@ -867,7 +899,7 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
               <div
                 key={r.key}
                 data-key={r.key}
-                className={`br ${r.kind} ${sel === r.key ? "s" : ""} ${playing === r.key ? "play" : ""} ${r.dim ? "dim" : ""} ${open.has(r.key) ? "open" : ""}`}
+                className={`br ${rowClass(r.kind)} ${sel === r.key ? "s" : ""} ${playing === r.key ? "play" : ""} ${r.dim ? "dim" : ""} ${open.has(r.key) ? "open" : ""}`}
                 style={{ paddingLeft: 6 + r.depth * 14 }}
                 draggable={r.kind !== "dir"}
                 onDragStart={(e) => dragStart(e, r)}
@@ -891,14 +923,12 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
         )}
       </div>
 
-      {!clipsHere && (
+      {/* De speler staat er altijd, even hoog: hij toont wat gekozen is, en speelt het als het geluid is. */}
       <div className={`bprev ${selRow?.kind === "device" ? "dev" : ""}`}>
-        {selRow?.kind !== "device" && (
-          <div className={`bwave ${playing && playing === sel ? "playing" : ""}`} onClick={() => selRow && sound(selRow) && void (playing === selRow.key ? stop() : preview(selRow))}>
-            <canvas ref={wave} />
-            <div className="bprog" ref={progress} />
-          </div>
-        )}
+        <div className={`bwave ${playing && playing === sel ? "playing" : ""} ${sound(selRow) ? "" : "none"}`} onClick={() => selRow && sound(selRow) && void (playing === selRow.key ? stop() : preview(selRow))}>
+          <canvas ref={wave} />
+          <div className="bprog" ref={progress} />
+        </div>
         <div className="bctl">
           {selRow?.kind === "device" ? (
             <>
@@ -930,7 +960,6 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
           )}
         </div>
       </div>
-      )}
 
       <input
         ref={listInput}

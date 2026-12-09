@@ -50,7 +50,7 @@ await p.waitForTimeout(500);
 const box = await p.locator(".bpanel").boundingBox();
 ok(box && box.x < 60, `browser staat links (x=${box?.x})`);
 ok(await p.locator(".brw .pl.on", { hasText: "Clips" }).count() === 1, "Clips is de eerste plek");
-const clipNames = await p.locator(".brw .br.clip .n").allTextContents();
+const clipNames = await p.locator(".brw .br.bclip .n").allTextContents();
 ok(clipNames.length === 2, `twee clips: ${clipNames}`);
 // Regions per spoor uit het bewaarde project (het scherm tekent ze op een canvas).
 const regions = async () => {
@@ -116,7 +116,7 @@ ok(/Keys/.test(head0), "Keys slepen op een spoor zet het instrument");
 await p.locator(".brw .pl", { hasText: "Clips" }).click();
 await p.waitForTimeout(200);
 const r1 = await regions();
-const lined = await drag(".brw .br.clip", "Outro", lane0);
+const lined = await drag(".brw .br.bclip", "Outro", lane0);
 await p.waitForTimeout(600);
 ok(lined, "tijdens slepen een lijn waar het landt");
 ok((await regions())[0] === r1[0] + 1, "clip slepen legt een region");

@@ -56,7 +56,9 @@ export interface ClipsListProps {
   openMenu(e: React.MouseEvent, items: MenuItem[]): void;
 }
 
-export function ClipsList({ s, rows, regions, onPlace, onRename, onRenameMany, onGo, openMenu, onRemove, query, onType, menuExtra, dots }: ClipsListProps & {
+export function ClipsList({ s, rows, regions, onPlace, onRename, onRenameMany, onGo, openMenu, onRemove, query, onType, menuExtra, dots, onSel }: ClipsListProps & {
+  /** De gekozen clip (de speler onderin de browser). */
+  onSel?(id: string | null): void;
   s: StudioDict;
   /** Zoeken van buiten (de browser): dan geen eigen zoekveld. */
   query?: string;
@@ -74,6 +76,7 @@ export function ClipsList({ s, rows, regions, onPlace, onRename, onRenameMany, o
   const [ownQ, setQ] = useState("");
   const q = query ?? ownQ;
   const [sel, setSel] = useState<string | null>(null);
+  useEffect(() => onSel?.(sel), [sel, onSel]);
   /** Meer clips gekozen (Shift: reeks, Cmd/Ctrl: erbij); leeg of één is gewoon `sel`. */
   const [multi, setMulti] = useState<string[]>([]);
   const [playing, setPlaying] = useState<string | null>(null);

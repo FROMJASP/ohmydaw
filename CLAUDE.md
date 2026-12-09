@@ -1717,6 +1717,12 @@ nooit een tweede.
   (`src-tauri/src/samples.rs`, `samples_*`, `sample-roots.json`, alleen binnen gekozen mappen); Chrome/Edge onthouden de
   map (File System Access, vak `folders`), elders een gewoon mapvenster voor deze sessie. Files staat niet meer in het
   zijpaneel (een bewaard tabblad `files` opent Clips). Test: `.qa-out/site/browser.mjs` (`BASE=` voor een andere server).
+- **Browser, ronde 3 en de paneelkop** (9-12-2026, alles in `docs/browser.md`; Jasper: label-plek zonder uitleg, speler
+  "soms wel en soms niet", paneelkop met × "echt heel lelijk"): plekken onder kopjes Collections (alle zeven), Categories,
+  Places met "Add folder"; zoekveld in de paneelkop (`head` van `Browser`, `.bph`); de speler staat er altijd. Een rij van
+  een clip heet `bclip`: **nooit de klasse `clip` buiten de tijdlijn** (`.studio .clip` is een region, `position: absolute`).
+  Elke paneelkop (`[data-panel] > .ph`, `.dtab`) is vlak met een kaal × dat bij aanwijzen verschijnt (blok "Paneelkop"
+  onderaan studio.css). Bord `ba ?set=browser-2`.
 - **Eén Customize-venster** (5-12-2026, app 0.224.0, alles in `docs/customize.md`; Jasper: "dit in 1 scherm"): `CustomizeWindow.tsx`
   (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Workspace, Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
   (`TracksCustomizer.tsx`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),

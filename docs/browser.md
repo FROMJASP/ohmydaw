@@ -15,7 +15,7 @@ panelen weg en neemt geen nieuwe op). Het template Ableton zet de browser links.
 
 | Plek | Inhoud | Erin zetten |
 |---|---|---|
-| labels | favorieten met dat label (zie Favorieten), alleen labels die iets hebben | zoals de plek waar het vandaan kwam |
+| Collections | de zeven labels met hun kleur (zie Favorieten); een lege staat er gedimd | zoals de plek waar het vandaan kwam |
 | Clips | de hele Clips-lijst (`ClipsList`): hernoemen, voorluisteren, filter "niet op de tijdlijn", stand "stukken", Capture-clips, meer kiezen | `placeTakeAt` op het gekozen spoor bij de cursor |
 | Instruments | de eigen synth-presets en de drumkit | `setInstrument` / `takeKit` |
 | Audio Effects | EQ, Compressor, Reverb, Delay, Limiter, en onder Voice de-esser, gate, ruisonderdrukking, stemketen | `editInserts` |
@@ -24,6 +24,16 @@ panelen weg en neemt geen nieuwe op). Het template Ableton zet de browser links.
 
 Zoeken (vanaf twee tekens) kijkt overal tegelijk en toont kopjes per bron. Een letter typen in de lijst of bij de
 plekken begint het zoeken.
+
+**Indeling zoals Ableton** (9-12-2026, Jasper: "als ik nu een clip rood label geef komt die clip als tab bovenaan maar het is
+me niet duidelijk waarom"): de plekkenlijst heeft kopjes Collections (alle zeven, met hun kleur), Categories (Clips,
+Instruments, Audio Effects, Plug-ins, Chains) en Places (de mappen en "Add folder"). Het zoekveld staat in de kop van het
+paneel (`head` van `Browser`, klasse `bph`). Een rij van een clip heet `bclip`, nooit `clip`: `.studio .clip` is een region
+op de tijdlijn (`position: absolute`) en zette de rij als zwevend chipje in de kop, waardoor een collectie leeg leek.
+
+**De speler staat er altijd** (Jasper: "soms wel onderaan waveform speler en soms niet"): op elke plek even hoog, ook bij
+Clips (de Clips-lijst meldt haar keuze met `onSel`) en bij een instrument of effect (dan een leeg vak met naam en soort).
+Hij toont wat gekozen is en speelt het als het geluid is.
 
 ## Clips (sinds 0.210.0 alleen hier)
 
@@ -80,6 +90,10 @@ de plekken; bij de plekken kiezen pijltjes een plek en rechts of Enter gaat de l
 luistert of stopt, Esc stopt of wist het zoeken. Tonen en verbergen: commando `toggleBrowser`.
 
 ## Testen
+
+`tests/e2e/browser.mjs` controleert ook dat een collectierij in de lijst staat, de zeven collecties en de kopjes, de
+speler op elke plek even hoog en het zoekveld in de kop. Beelden voor en na: `.qa-out/site/brwshots.mjs` (`OUT=<map>`),
+bord `ba ?set=browser-2`.
 
 `.qa-out/site/browser.mjs` (32 controles: oude indeling, View-menu, Clips, toetsenbord, zoeken, slepen naar spoor,
 lege plek en strook, Mix, sneltoets, rand, map, plekken, paneel verslepen, herladen). `BASE=http://localhost:4031` voor

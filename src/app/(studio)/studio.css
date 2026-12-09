@@ -2577,3 +2577,36 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .lane.take:not(.cs-ohmydaw) > .hd .tname.tag { margin-right: auto; }
 .studio .lane.take:not(.cs-ohmydaw) > .hd .promote + .tname { padding-left: 2px; margin-left: 2px; }
 .studio .lane.take.compbar:not(.cs-ohmydaw) > .hd .compsel { flex: 1; }
+
+/* Paneelkop (9-12-2026, Jasper: de kop met het ×-knopje "echt heel lelijk"; naar de browser van Ableton). Eén rustige kop
+   voor elk paneel: vlak, kleine titel, sluiten als kaal icoon dat bij aanwijzen verschijnt (ook via View en de rand).
+   De specificiteit (:is + .hidep.hidep) wint van de oude regels per paneel. */
+.studio [data-panel] > :is(.ph, .dtab), .studio [data-panel] .bph { background: var(--bg15); border-bottom: 1px solid var(--ln5); }
+.studio [data-panel] > .ph, .studio [data-panel] .bph { height: 30px; gap: 8px; padding: 0 6px 0 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--ink3); }
+.studio [data-panel] :is(.ph, .dtab) button.hidep.hidep { all: unset; box-sizing: border-box; flex: none; width: 20px; height: 20px; margin-left: auto; display: grid; place-items: center; border-radius: 4px;
+  color: var(--ink3); font-size: 14px; line-height: 1; opacity: 0; transition: opacity 0.12s; cursor: var(--cur-pointer); }
+.studio [data-panel] :is(.ph, .dtab):hover button.hidep.hidep, .studio [data-panel] :is(.ph, .dtab) button.hidep.hidep:focus-visible { opacity: 1; }
+.studio [data-panel] :is(.ph, .dtab) button.hidep.hidep:hover { background: var(--hi); color: var(--ink); }
+.studio .side .ph .addw { margin-left: auto; }
+.studio .side .ph .addw button.hidep.hidep { margin-left: 0; }
+
+/* Zoekveld: vlak, in het paneel verzonken, vergrootglas ervoor (browser in de kop, Tracks eronder). */
+.studio :is(.brw .bq, .tsearch) { height: 22px; border: 0; border-radius: 5px; background: var(--well); box-shadow: none; color: var(--ink3); padding: 0 4px 0 7px; gap: 6px; }
+.studio :is(.brw .bq, .tsearch):focus-within { box-shadow: inset 0 0 0 1px var(--ln34); }
+.studio .bph { cursor: var(--cur-grab); }
+.studio .bph .pt { flex: none; }
+.studio .bph .bq { flex: 1; min-width: 0; margin: 0; cursor: var(--cur-text); }
+.studio .bph button.hidep.hidep { margin-left: 0; }
+.studio .bpanel .brw .bbody { border-top: 0; }
+
+/* Plekken met kopjes, zoals Ableton: Collections, Categories, Places. */
+.studio .brw .places { padding-top: 2px; }
+.studio .brw .plh { flex: none; padding: 10px 9px 3px; font-size: 10px; font-weight: 600; color: var(--ink3); white-space: nowrap; }
+.studio .brw .plh:first-child { padding-top: 6px; }
+.studio .brw .pl.empty { color: var(--ink3); }
+.studio .brw .pl.add { margin-top: 0; gap: 7px; color: var(--ink3); }
+.studio .brw .pl.add span { flex: 1; }
+
+/* De speler staat er altijd; zonder geluid een rustig leeg vak. */
+.studio .brw .bwave.none { cursor: var(--cur-default); }
+.studio .brw .bwave.none .bprog { display: none; }
