@@ -6,6 +6,8 @@ import {
   brushDab, brushStroke, cleanAreas, hzOfY, lutFrom, paint, readSpectrum, rectArea, rowOfHz, scrollTime, secOfX, spanOf,
   xOfSec, yOfHz, zoomFreq, zoomTime, type SpecView,
 } from "../src/lib/spectral";
+import { fitsEdited, onEditedTake } from "../src/lib/editedRegion";
+import type { Region } from "../src/lib/regions";
 
 let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
@@ -92,6 +94,21 @@ check("tekenen", [out[0], out[4], out[8], out[12]], [20, 40, 10, 30]);
 const low = new Uint8ClampedArray(2 * 2 * 4);
 paint(s, { ...v, f0: 1, f1: 10 }, 2, grey, low);
 check("onder fmin stil", [low[0], low[8]], [0, 0]);
+
+// Apply na bijsnijden (bugjacht 9-12-2026): het venster rekende region `base` (bestand 1 tot 4 s); de region van nu is
+// links 1,5 s ingekort (bestand 2,5 tot 4 s). Op de nieuwe take (die bij 1 s begint) wordt dat offset 1,5, niet 0.
+const base = { id: "r", takeId: "t", start: 1, offset: 1, length: 3 } as Region;
+const trimmed = { ...base, start: 1.75, offset: 2.5, length: 1.5 };
+check("bijgesneden past", fitsEdited(base, trimmed), true);
+check("weggegooid past niet", fitsEdited(base, undefined), false);
+check("verder uitgerekt past niet", fitsEdited(base, { ...base, offset: 0.5, length: 3.5 }), false);
+check("andere take past niet", fitsEdited(base, { ...base, takeId: "u" }), false);
+const moved = onEditedTake(base, trimmed, "new");
+check("bijgesneden op de nieuwe take", [moved.takeId, moved.offset, moved.length, moved.start], ["new", 1.5, 1.5, 1.75]);
+check("ongewijzigd: offset 0", onEditedTake(base, base, "new").offset, 0);
+// Een volumelijn in seconden van het oude bestand: punt op 3 s komt op 2 s van de nieuwe take.
+const withLine = onEditedTake(base, { ...trimmed, gainLine: [{ at: 3, db: -6 }] }, "new");
+check("volumelijn verschoven", withLine.gainLine?.map((p) => [Math.round(p.at * 1e6) / 1e6, p.db]), [[0, -6], [2, -6], [3, -6]]);
 
 if (failures) {
   console.log(`\n${failures} controle(s) mislukt (spectraal bewerken).`);

@@ -41,3 +41,9 @@ export function useEscClose(onClose: () => void): void {
     };
   }, []);
 }
+
+/** Esc alleen zolang dit getekend wordt: voor een paneel dat soms los zweeft (piano roll, drum- en audio-editor). */
+export function EscClose({ onClose }: { onClose(): void }): null {
+  useEscClose(onClose);
+  return null;
+}

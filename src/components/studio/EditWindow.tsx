@@ -86,6 +86,7 @@ import { keepStorage } from "@/lib/takeStore";
 import { localBackend, serverBackend, type ProjectBackend } from "@/lib/projectStore";
 import { diff as songDiff, apply as songApply } from "@/lib/songPatch";
 import { clearUnsaved, stashUnsaved, unsavedFor } from "@/lib/saveRescue";
+import { fitsEdited, onEditedTake } from "@/lib/editedRegion";
 import { engineCatch } from "@/lib/engineOff";
 import { engineBounce, engineOffline, enginePlugins, engineFx, engineStatus, engineMasterSources, enginePeakSource, engineTrackSources, ensureEngine, setEngineArrangement, setProjectRate, stemsFor, syncTakes, useEngineEpoch, useLowLatency, useNativePlayback, runningSampleRate, watchEngine, setTrackOrder, trackOrderNow } from "@/lib/nativePlayback";
 import { LowLatencyTag, lowLatencyNow } from "./LowLatency";
@@ -518,12 +519,16 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   useEffect(() => {
     titleRef.current = title;
   }, [title]);
+  // De studiostand gaat pas na 400 ms in het project (zie "studiostand bewaren"); herladen daarvoor neemt hem toch mee.
+  const studioPending = useRef<((prev: SongData) => SongData) | null>(null);
   useEffect(() => {
     const flush = () => {
-      if (follower || (!dirty.current && !window.__makemusicSaving)) return;
+      const pend = studioPending.current;
+      if (follower || (!pend && !dirty.current && !window.__makemusicSaving)) return;
+      const data = pend ? pend(dataRef.current) : dataRef.current;
       const t = titleRef.current.trim() || s.untitled;
-      stashUnsaved({ id: song.id, ops: songDiff(savedRef.current, dataRef.current), title: t });
-      store.flush?.(song.id, song.challengeId, t, dataRef.current);
+      stashUnsaved({ id: song.id, ops: songDiff(savedRef.current, data), title: t });
+      store.flush?.(song.id, song.challengeId, t, data);
     };
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
@@ -612,7 +617,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
 
   // ---------------------------------------------------------------- weergave
   // Alles hieronder begint zoals het in het project bewaard is (SongData.studio).
-  const saved0 = song.data.studio ?? {};
+  // De studiostand waarmee het venster opent: met wat saveRescue na een snelle herlaad terugzette (zie `data`).
+  const [saved0] = useState(() => data.studio ?? {});
   const [barW, setBarW] = useState(saved0.zoom ?? 72);
   const [cursor, setCursor] = useState(saved0.cursor ?? 0); // in maten, vanaf nul
   /** De cursor voor wie hem buiten een render nodig heeft (het anker van de zoom). */
@@ -2138,6 +2144,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
             { kind: "sep" as const },
           ]
         : []),
+      // De sampler van dit spoor: het venster weer openen (een sampler maak je door een sample op de kop te slepen).
+      ...(cur.type === "sampler" ? [{ label: SMP.menu, checked: true, onClick: () => setSamplerOpen(tr.id) }, { kind: "sep" as const }] : []),
       { kind: "title" as const, label: s.builtInSynth.toUpperCase() },
       ...SYNTH_PRESETS.map((p) => ({ label: PRESET_NAMES[p], checked: cur.type === "synth" && cur.preset === p, onClick: () => setInstrument(tr.id, { type: "synth", preset: p }) })),
       { label: instrumentName(DRUM_KIT), checked: cur.type === "drums", onClick: () => takeKit(tr.id) },
@@ -2248,7 +2256,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       <button
         className={`instbtn ${tr.instrument ? "" : "auto"}`}
         title={s.instrumentWord}
-        onClick={(e) => (layered(tr) ? (e.stopPropagation(), setLayersWin((w) => (w === tr.id ? null : tr.id))) : tr.instrument?.type === "plugin" && native && enginePlugins() ? (e.stopPropagation(), openInsert(tr.id, `inst:${tr.id}`)) : openInstrumentMenu(e, tr))} onContextMenu={(e) => { e.preventDefault(); openInstrumentMenu(e, tr); }}>
+        onClick={(e) => (layered(tr) ? (e.stopPropagation(), setLayersWin((w) => (w === tr.id ? null : tr.id))) : tr.instrument?.type === "plugin" && native && enginePlugins() ? (e.stopPropagation(), openInsert(tr.id, `inst:${tr.id}`)) : tr.instrument?.type === "sampler" ? (e.stopPropagation(), setSamplerOpen(tr.id)) : openInstrumentMenu(e, tr))} onContextMenu={(e) => { e.preventDefault(); openInstrumentMenu(e, tr); }}>
         <svg className="ico" viewBox="0 0 12 12" width="11" height="11"><rect x="0.5" y="2" width="11" height="8" rx="1" fill="none" stroke="currentColor" /><path d="M3.5 2v5M6 2v5M8.5 2v5" stroke="currentColor" strokeWidth="1.4" /></svg>
         {instrumentName(instrumentOf(tr, data) ?? undefined)}
         {layered(tr) && <span className="laycount" title={LAYERS.count(layersOf(tr).length)}>{layersOf(tr).length}</span>}
@@ -3304,7 +3312,18 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const far = hdRight ? cx < r.left + r.width * 0.35 : cx > r.right - r.width * 0.35;
       return far && Math.abs(cx - x0) > 120 ? r : null;
     };
-    const items = [...root.querySelectorAll<HTMLElement>(".lane.trk[data-track]")].map((el) => ({ id: el.dataset.track!, r: el.getBoundingClientRect(), el }));
+    // Een spoor met de rijen die eronder aan hem hangen (automation, takes): die schuiven mee.
+    const followers = (el: HTMLElement) => {
+      const out: HTMLElement[] = [];
+      for (let n = el.nextElementSibling as HTMLElement | null; n?.matches(".lane.trk:not([data-track]):not(.special):not(.masterlane)"); n = n.nextElementSibling as HTMLElement | null) out.push(n);
+      return out;
+    };
+    const items = [...root.querySelectorAll<HTMLElement>(".lane.trk[data-track]")].map((el) => {
+      const els = [el, ...followers(el)];
+      const a = el.getBoundingClientRect();
+      const b = els[els.length - 1].getBoundingClientRect();
+      return { id: el.dataset.track!, r: new DOMRect(a.left, a.top, a.width, b.bottom - a.top), el, els };
+    });
     const isGroup = isBox(tracks.find((t) => t.id === id));
     // Wat meegaat met de sleep: het spoor en, bij een groep of map, zijn leden.
     const carried = new Set([id, ...(isGroup ? tracks.filter((t) => t.group === id).map((t) => t.id) : [])]);
@@ -3318,11 +3337,26 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       others.forEach((it, j) => {
         const oldIx = items.indexOf(it);
         const shift = j >= k && oldIx < firstIx ? blockH : j < k && oldIx > firstIx ? -blockH : 0;
-        it.el.style.transition = "transform .14s ease";
-        it.el.style.transform = shift ? `translateY(${shift}px)` : "";
+        for (const el of it.els) {
+          el.style.transition = "transform .14s ease";
+          el.style.transform = shift ? `translateY(${shift}px)` : "";
+        }
       });
     };
-    const clearPreview = () => items.forEach((it) => { if (!carried.has(it.id)) { it.el.style.transition = "none"; it.el.style.transform = ""; } });
+    /** De rijen onder het gesleepte spoor (en zijn leden) gaan met de muis mee; het spoor zelf tekent laneDrag. */
+    const carryRows = (dy: number) => block.forEach((it) => it.els.slice(1).forEach((el) => {
+      el.style.transition = "none";
+      el.style.transform = dy ? `translateY(${dy}px)` : "";
+      el.style.position = dy ? "relative" : "";
+      el.style.zIndex = dy ? "5" : "";
+    }));
+    const clearPreview = () => items.forEach((it) => it.els.forEach((el, k) => {
+      if (carried.has(it.id) && k === 0) return;
+      el.style.transition = "none";
+      el.style.transform = "";
+      el.style.position = "";
+      el.style.zIndex = "";
+    }));
     const rest = ordered.filter((o) => !o.hidden && o.tr.id !== id && !(isGroup && o.tr.group === id)).map((o) => o.tr.id);
     let on = false;
     let before: string | null = null;
@@ -3348,14 +3382,31 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       calc(ev.clientY);
       preview(r ? null : before);
       if (r) clearPreview();
+      else carryRows(ev.clientY - y0);
       const side = r ? { left: hdRight ? r.left : r.right - hdW, top: r.top, width: hdW, height: r.height } : undefined;
       setLaneDrag({ id, dy: r ? 0 : ev.clientY - y0, line: calc(ev.clientY), side });
     };
-    const up = (ev: PointerEvent) => {
+    const stop = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", esc, true);
       document.body.classList.remove("lane-dragging");
       clearPreview();
+    };
+    // Esc (of een afgebroken aanraking) breekt de sleep af: niets verplaatst, de koppen blijven aan hun kant.
+    const cancel = () => {
+      stop();
+      setLaneDrag(null);
+    };
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      cancel();
+    };
+    const up = (ev: PointerEvent) => {
+      stop();
       if (on && flip) {
         setLayout({ ...layoutNow(), headers: hdRight ? "left" : "right" });
       } else if (on) {
@@ -3370,6 +3421,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", esc, true);
   }
   /** Een spoor verslepen vanuit de mixer: vóór een ander spoor, of achteraan. */
   function reorderTrack(id: string, before: string | null) {
@@ -6311,11 +6364,22 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   async function applyPitch(hop: number, ratios: number[]) {
     const w = pitchWin;
     if (!w) return;
+    // Weggegooid of buiten het uitgerekende stuk bijgesneden: niets doen (geen losse take, geen lege undo-stap).
+    const gone = () => !fitsEdited(w.region, regionsOf(dataRef.current, takesRef.current, w.trackId, firstTrackId).find((x) => x.id === w.region.id));
+    if (gone()) {
+      setPitchWin(null);
+      return setNotice(PE.changed);
+    }
     setPitchWin({ ...w, busy: true });
     const name = OFFLINE.editedName(takesRef.current.find((t) => t.id === w.region.takeId)?.name ?? "", PE.name);
     const take = await offlineRun(OFFLINE.processing(PE.title), () => editRegionAudio(offlineCtx(), w.region, [{ type: "pitchCurve", hop, ratios }], name));
     if (!take) return setPitchWin((x) => (x ? { ...x, busy: false } : x));
-    editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id ? { ...x, takeId: take.id, offset: 0, gainLine: lineFrom(x.gainLine, x.offset, x.length) } : x)), [take], "Edit pitch");
+    if (gone()) {
+      setPitchWin(null);
+      return setNotice(PE.changed);
+    }
+    // Bijgesneden terwijl het venster open stond: de region houdt zijn stuk, nu in de nieuwe take.
+    editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id && fitsEdited(w.region, x) ? onEditedTake(w.region, x, take.id) : x)), [take], "Edit pitch");
     await refreshTakes();
     setPitchWin(null);
   }
@@ -6341,11 +6405,22 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   async function applySpectrum(areas: SpecArea[], mode: SpecMode, db: number) {
     const w = specWin;
     if (!w) return;
+    // Weggegooid of buiten het uitgerekende stuk bijgesneden: niets doen (geen losse take, geen lege undo-stap).
+    const gone = () => !fitsEdited(w.region, regionsOf(dataRef.current, takesRef.current, w.trackId, firstTrackId).find((x) => x.id === w.region.id));
+    if (gone()) {
+      setSpecWin(null);
+      return setNotice(SPEC.changed);
+    }
     setSpecWin({ ...w, busy: true });
     const name = OFFLINE.editedName(takesRef.current.find((t) => t.id === w.region.takeId)?.name ?? "", SPEC.name);
     const take = await offlineRun(OFFLINE.processing(SPEC.title), () => editRegionAudio(offlineCtx(), w.region, [{ type: "spectral", areas, mode, db }], name));
     if (!take) return setSpecWin((x) => (x ? { ...x, busy: false } : x));
-    editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id ? { ...x, takeId: take.id, offset: 0, gainLine: lineFrom(x.gainLine, x.offset, x.length) } : x)), [take], "Edit spectrum");
+    if (gone()) {
+      setSpecWin(null);
+      return setNotice(SPEC.changed);
+    }
+    // Bijgesneden terwijl het venster open stond: de region houdt zijn stuk, nu in de nieuwe take.
+    editRegions(w.trackId, (l) => l.map((x) => (x.id === w.region.id && fitsEdited(w.region, x) ? onEditedTake(w.region, x, take.id) : x)), [take], "Edit spectrum");
     await refreshTakes();
     setSpecWin(null);
   }
@@ -7588,18 +7663,23 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const firstStudio = useRef(studioState);
   useEffect(() => {
     // Alleen openen is geen wijziging: dan niet opslaan. Een extra venster bewaart zijn weergave niet.
+    studioPending.current = null;
     if (follower || (!dataRef.current.studio && studioState === firstStudio.current)) return;
+    if (JSON.stringify(dataRef.current.studio ?? null) === studioState) return;
+    const next = JSON.parse(studioState) as StudioState;
+    const apply = (prev: SongData): SongData => ({
+      ...prev,
+      studio: next,
+      // De lus ook in de oude vorm, maat tot en met maat.
+      loop: next.loop && next.sel ? { from: Math.floor(next.sel.from), to: Math.ceil(next.sel.to - 1e-9) - 1 } : null,
+    });
+    studioPending.current = apply;
     const timer = setTimeout(() => {
+      studioPending.current = null;
       if (JSON.stringify(dataRef.current.studio ?? null) === studioState) return;
-      const next = JSON.parse(studioState) as StudioState;
       dirty.current = true;
       setPending(true);
-      setData((prev) => ({
-        ...prev,
-        studio: next,
-        // De lus ook in de oude vorm, maat tot en met maat.
-        loop: next.loop && next.sel ? { from: Math.floor(next.sel.from), to: Math.ceil(next.sel.to - 1e-9) - 1 } : null,
-      }));
+      setData(apply);
     }, 400);
     return () => clearTimeout(timer);
   }, [studioState]);
@@ -10620,7 +10700,7 @@ tb("grid") && (
           {notesPanel}
           <SessionView
             s={s}
-            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed }))}
+            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed, midi: !!instrumentOf(t, data) }))}
             strips={stripsNow()}
             session={data.session ?? emptySession()}
             launches={launches}

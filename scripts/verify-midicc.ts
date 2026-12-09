@@ -92,6 +92,22 @@ const pressed = readSmf(
 check(".mid druk per noot", pressed.notes, [{ pitch: 60, start: 0, length: 1, vel: 100, expr: { press: [{ at: 0, v: 40 }, { at: 0.53125, v: 100 }] } }]);
 check(".mid druk is geen baan", pressed.cc, undefined);
 
+// Druk die in het bestand vóór de note-on staat (zelfde tick) hoort niet bij die noot; twee keer op één tick: de laatste.
+const smfBytes = (events: number[]) => {
+  const trk = [...events, 0x00, 0xff, 0x2f, 0x00];
+  const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  return new Uint8Array([0x4d, 0x54, 0x68, 0x64, ...u32(6), 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, ...u32(trk.length), ...trk]);
+};
+const order = readSmf(smfBytes([
+  0x00, 0x90, 60, 100, 0x00, 0xa0, 60, 50,
+  0x60, 0xa0, 60, 99, 0x00, 0x80, 60, 64, 0x00, 0x90, 60, 100, 0x00, 0xa0, 60, 20, 0x00, 0xa0, 60, 30,
+  0x60, 0x80, 60, 64,
+])).tracks[0];
+check(".mid druk per noot op volgorde", order.notes, [
+  { pitch: 60, start: 0, length: 1, vel: 100, expr: { press: [{ at: 0, v: 50 }] } },
+  { pitch: 60, start: 1, length: 1, vel: 100, expr: { press: [{ at: 0, v: 30 }] } },
+]);
+
 if (failures) {
   console.log(`\n${failures} controle(s) mislukt`);
   process.exit(1);

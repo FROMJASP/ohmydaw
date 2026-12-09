@@ -11,6 +11,7 @@ import { SMP } from "@/i18n/sampler";
 import { DEFAULT_ADSR, layerVelocity, MAX_VEL_FADE, noteName, OPEN, PRESS_CUTOFF, SAMPLER_MODES, SAMPLER_PRESS, SLICE_BASE, spreadKeys, withZones, zonesOf, type SamplerInstrument, type SamplerPress, type SamplerZone } from "@/lib/sampler";
 import { SAMPLE_DRAG } from "@/lib/sampleLibrary";
 import { rangePeaks } from "@/lib/wavePeaks";
+import { onThemeChange, themeColor } from "@/lib/theme";
 import { TAKE_DRAG } from "./ClipsList";
 import { useDragWindow } from "./useDragWindow";
 import "./sampler.css";
@@ -58,7 +59,10 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
     return () => void (alive = false);
   }, [take, dur]);
 
-  // Golfvorm en streepjes.
+  const [themeGen, setThemeGen] = useState(0);
+  useEffect(() => onThemeChange(() => setThemeGen((n) => n + 1)), []);
+
+  // Golfvorm en streepjes, in de kleuren van het thema.
   useEffect(() => {
     const c = cv.current;
     if (!c) return;
@@ -69,15 +73,15 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
     g.scale(dpr, dpr);
     g.clearRect(0, 0, w, h);
     const x = (t: number) => (t / dur) * w;
-    g.fillStyle = "rgba(255,255,255,.04)";
+    g.fillStyle = themeColor("--bg17");
     g.fillRect(x(start), 0, x(end) - x(start), h);
     if (inst.mode === "classic" && loop.on) {
-      g.fillStyle = "rgba(74,222,128,.12)";
+      g.fillStyle = themeColor("--green13");
       g.fillRect(x(loop.start), 0, x(loop.end) - x(loop.start), h);
     }
     const ch = peaks?.[0];
     if (ch) {
-      g.fillStyle = "#7a8a9a";
+      g.fillStyle = themeColor("--tx54");
       const n = ch.length;
       for (let i = 0; i < n; i++) {
         const v = Math.min(1, Math.abs(ch[i])) * (h / 2 - 4);
@@ -88,21 +92,22 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
       g.fillStyle = color;
       g.fillRect(Math.round(x(t)) - 1, 0, 2, h);
     };
-    line(start, "#e5e5e5");
-    line(end, "#e5e5e5");
+    const edge = themeColor("--tx89"), green = themeColor("--green64"), slice = themeColor("--yellow61");
+    line(start, edge);
+    line(end, edge);
     if (inst.mode === "classic" && loop.on) {
-      line(loop.start, "#4ade80");
-      line(loop.end, "#4ade80");
+      line(loop.start, green);
+      line(loop.end, green);
     }
     if (inst.mode === "slice") {
       g.font = "10px system-ui";
       (inst.slices ?? [start]).forEach((t, i) => {
-        line(t, "#f5c542");
-        g.fillStyle = "#f5c542";
+        line(t, slice);
+        g.fillStyle = slice;
         g.fillText(noteName(36 + i), x(t) + 3, 11);
       });
     }
-  }, [peaks, start, end, loop.on, loop.start, loop.end, inst.mode, inst.slices, dur]);
+  }, [peaks, start, end, loop.on, loop.start, loop.end, inst.mode, inst.slices, dur, themeGen]);
 
   const markers = (): [Marker, number][] => {
     const m: [Marker, number][] = [["start", start], ["end", end]];
@@ -150,9 +155,9 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
   const range = (label: string, lo: number, hi: number, set: (lo: number, hi: number) => void, names: boolean) => (
     <span className="smprange">
       <span>{label}</span>
-      <input type="number" min={0} max={127} value={lo} onChange={(e) => set(clamp7(e.target.value), hi)} />
+      <Num7 value={lo} fits={(v) => v <= hi} onCommit={(v) => set(v, hi)} />
       <i>–</i>
-      <input type="number" min={0} max={127} value={hi} onChange={(e) => set(lo, clamp7(e.target.value))} />
+      <Num7 value={hi} fits={(v) => v >= lo} onCommit={(v) => set(lo, v)} />
       {names && <em>{noteName(lo)}–{noteName(hi)}</em>}
     </span>
   );
@@ -354,6 +359,42 @@ export function SamplerWindow({ inst, takeOf, secondsOf, onChange, onDetect, onA
 }
 
 const clamp7 = (v: string) => Math.max(0, Math.min(127, Math.round(Number(v)) || 0));
+
+/**
+ * Een grens 0 tot 127. Past de waarde (onder blijft onder boven), dan geldt hij meteen; anders pas bij Enter of blur,
+ * zodat onder en boven niet omwisselen terwijl je nog typt ("1", "10", "100").
+ */
+function Num7({ value, fits, onCommit }: { value: number; fits(v: number): boolean; onCommit(v: number): void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null && draft.trim() !== "") onCommit(clamp7(draft));
+    setDraft(null);
+  };
+  return (
+    <input
+      type="number"
+      min={0}
+      max={127}
+      value={draft ?? value}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v.trim() !== "" && fits(clamp7(v))) {
+          setDraft(null);
+          return onCommit(clamp7(v));
+        }
+        setDraft(v);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+        if (e.key === "Escape" && draft !== null) {
+          e.stopPropagation();
+          setDraft(null);
+        }
+      }}
+    />
+  );
+}
 
 /** De zones als vakken: noten van links naar rechts, aanslag van onder naar boven. Klik kiest de bovenste onder de muis. */
 function ZoneMap({ zones, pick, onPick }: { zones: SamplerZone[]; pick: number; onPick(k: number): void }) {

@@ -33,4 +33,57 @@ ok(after[0] === before[before.length - 1], "laatste spoor staat nu bovenaan");
 ok(after.slice(1).join() === before.slice(0, -1).join(), "de rest in dezelfde volgorde");
 const rest = await lanes().evaluateAll((els) => els.map((e) => e.style.transform).filter(Boolean));
 ok(rest.length === 0, "geen verschuiving over na loslaten");
+// Esc tijdens slepen breekt af: niets verplaatst, geen verschuiving over (bugjacht 9-12-2026).
+{
+  const b2 = await lanes().nth(after.length - 1).locator(".hd").boundingBox();
+  const t2 = await lanes().nth(0).boundingBox();
+  await p.mouse.move(b2.x + 8, b2.y + b2.height - 6);
+  await p.mouse.down();
+  await p.mouse.move(b2.x + 8, t2.y + 4, { steps: 12 });
+  await p.waitForTimeout(200);
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(150);
+  await p.mouse.up();
+  await p.waitForTimeout(400);
+  ok((await order()).join() === after.join(), "Esc tijdens slepen: volgorde blijft");
+  const left = await p.evaluate(() => [...document.querySelectorAll(".lane.trk")].filter((e) => e.style.transform || e.classList.contains("lifted")).length);
+  ok(left === 0, "Esc tijdens slepen: geen verschuiving over", String(left));
+}
+
+// Een spoor met een open automation-baan: de baan gaat mee, en het spoor eronder schuift ook over de baan heen.
+{
+  const ids = await order();
+  await p.evaluate(() => window.__ohmydawTest.cmd("showAutomation"));
+  await p.waitForTimeout(500);
+  const autos = await p.locator(".lane.trk:not([data-track]):not(.special):not(.masterlane)").count();
+  if (!autos) console.log("INFO geen automation-banen, rest overgeslagen");
+  else {
+    const top = lanes().nth(0);
+    const tb = await top.locator(".hd").boundingBox();
+    // Onderkant van het laatste spoor met zijn automation-baan eronder.
+    const lastB = await p.evaluate((id) => {
+      let el = document.querySelector(`.lane.trk[data-track="${id}"]`);
+      while (el?.nextElementSibling?.matches(".lane.trk:not([data-track]):not(.special):not(.masterlane)")) el = el.nextElementSibling;
+      const r = el.getBoundingClientRect();
+      return { y: r.y, height: r.height };
+    }, ids[ids.length - 1]);
+    await p.mouse.move(tb.x + 8, tb.y + tb.height - 6);
+    await p.mouse.down();
+    await p.mouse.move(tb.x + 8, lastB.y + lastB.height - 4, { steps: 16 });
+    await p.waitForTimeout(250);
+    // De automation-baan direct onder het bovenste spoor beweegt mee.
+    const follow = await p.evaluate((id) => {
+      const el = document.querySelector(`.lane.trk[data-track="${id}"]`);
+      const nx = el?.nextElementSibling;
+      return nx && !nx.hasAttribute("data-track") ? nx.style.transform : null;
+    }, ids[0]);
+    ok(!!follow && follow.includes("translateY("), "automation-baan van het gesleepte spoor gaat mee", String(follow));
+    await p.mouse.up();
+    await p.waitForTimeout(500);
+    const now = await order();
+    ok(now[now.length - 1] === ids[0], "bovenste spoor staat onderaan", now.join());
+    const stuck = await p.evaluate(() => [...document.querySelectorAll(".lane.trk")].filter((e) => e.style.transform).length);
+    ok(stuck === 0, "geen verschuiving over (ook niet op automation-banen)", String(stuck));
+  }
+}
 await done(ctx, errors);

@@ -86,7 +86,7 @@ export function RadialMenu({ s, hot, where, onRegion, onNotice }: { s: StudioDic
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return true;
       if (L().hot.mapping || L().hot.listening) return true;
       // Musical typing (.mtyping) speelt op de lettertoetsen, ook W: dan is de toets van het klavier.
-      return !!document.querySelector(".win-overlay, .askover, .cpal-back, .ctxmenu, .mtyping");
+      return !!document.querySelector(".win-overlay, .askover, .cpal-back, .ctxmenu, .selmenu, .drop, .mtyping");
     };
     const show = (x: number, y: number, held: boolean, by: string | null) => {
       const vw = window.innerWidth;

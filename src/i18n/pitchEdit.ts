@@ -13,6 +13,7 @@ export const PE = {
   measuring: "Listening…",
   notes: (n: number, s: number) => (s ? `${s} of ${n} notes` : `${n} notes`),
   appOnly: "Edit pitch works in the desktop app",
+  changed: "The region changed while this window was open. Open it again to edit it.",
   failed: "The pitch could not be measured",
   name: "pitch",
 };

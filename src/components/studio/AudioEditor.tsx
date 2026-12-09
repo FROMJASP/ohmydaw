@@ -8,6 +8,7 @@
 // Alles op één canvas zo breed als het beeld (sticky in een scrollvlak), getekend buiten React: tijdens slepen tekent het
 // venster zelf, pas bij loslaten gaat er één wijziging naar het project (één stap voor undo).
 
+import { EscClose } from "./useEscClose";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Take } from "@/db/schema";
 import type { StudioDict } from "@/i18n/studio";
@@ -543,6 +544,8 @@ export function AudioEditor({
       style={float ? { left: float.x, top: float.y, width: float.w, height: float.h } : undefined}
       onPointerUp={keepSize}
     >
+      {/* Los zwevend sluit Esc het venster; een lopende sleep breekt eerst af. */}
+      {float && <EscClose onClose={() => (live.current.drag ? ((live.current.drag = null), drawRef.current()) : onClose())} />}
       <div
         className="dh"
         onPointerDown={(e) => {

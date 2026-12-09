@@ -20,6 +20,7 @@ export const SPEC = {
   applying: "Applying…",
   loading: "Analyzing…",
   appOnly: "Edit spectrum works in the desktop app",
+  changed: "The region changed while this window was open. Open it again to edit it.",
   failed: "The spectrum could not be read",
   name: "spectral",
 };

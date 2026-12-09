@@ -9,6 +9,7 @@
 // gereedschappen), of een controller van het blok (CcLane.tsx). Alt is los van het raster. Tijdens slepen tekent het venster zelf; pas
 // bij loslaten gaat er één wijziging naar het project (één stap voor undo).
 
+import { EscClose } from "./useEscClose";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dropMenuOwner, setMenuOwner } from "@/lib/appMenu";
 import type { StudioDict } from "@/i18n/studio";
@@ -396,7 +397,9 @@ export function PianoRoll({
   const setExpr = (pts: CcPoint[] | undefined) => {
     if (!exprKind || !exprNote) return;
     const n = exprNote;
-    const back = (pts ?? []).map((p) => ({ at: Math.max(0, Math.min(n.length, p.at - n.start)), v: exprKind === "bend" ? ((p.v - 8192) / 8192) * MPE_BEND : p.v }));
+    // Een klik naast de noot doet niets (de lijn hoort bij de noot); geen punt op zijn rand vastgeklemd.
+    const EDGE = 1 / 64;
+    const back = (pts ?? []).filter((p) => p.at >= n.start - EDGE && p.at <= n.start + n.length + EDGE).map((p) => ({ at: Math.max(0, Math.min(n.length, p.at - n.start)), v: exprKind === "bend" ? ((p.v - 8192) / 8192) * MPE_BEND : p.v }));
     const line = cleanExpr(exprKind, back, n.length);
     const expr = { ...n.expr, [exprKind]: line };
     if (!line) delete expr[exprKind];
@@ -827,6 +830,8 @@ export function PianoRoll({
       style={float ? { left: float.x, top: float.y, width: float.w, height: float.h } : undefined}
       onPointerUp={keepSize}
     >
+      {/* Los zwevend sluit Esc het venster, zoals elk zwevend venster; eerst stapinvoer en dan de keuze. */}
+      {float && <EscClose onClose={() => (stepAt !== null ? setStepAt(null) : sel.size ? setSel(new Set()) : onClose())} />}
       <div
         className="dh"
         onPointerDown={(e) => {

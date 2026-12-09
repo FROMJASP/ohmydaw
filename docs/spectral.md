@@ -30,6 +30,10 @@ Regionmenu > **Edit spectrum…** opent een zwevend venster (`SpectralEditor.tsx
   motor heeft nog geen voorluisteren van een take; het resultaat hoor je na Apply (en Undo zet terug).
 - **Apply** (of Enter): `EditOp` `spectral` via `editRegionAudio`, zoals PROCESS en Edit pitch: een nieuwe take, de region
   wijst ernaar, één undo-stap "Edit spectrum". Clip gain gaat mee (`lineFrom`).
+  Het venster rekent met de region zoals hij bij openen was. Is hij intussen bijgesneden, dan houdt hij zijn stuk in de
+  nieuwe take (`onEditedTake` in `src/lib/editedRegion.ts`, ook voor Edit pitch); is hij weggegooid, verplaatst naar een
+  andere take of verder uitgerekt dan het stuk, dan doet Apply niets en zegt dat (`fitsEdited`; geen losse take, geen lege
+  undo-stap). Bugjacht 9-12-2026: daarvoor speelde een bijgesneden region na Apply het begin van het bestand.
 
 Alleen in de app (de motor rekent); in de browser zegt het menu dat.
 

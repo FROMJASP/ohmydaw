@@ -44,6 +44,26 @@ let lastOpen: { anchor: Element; at: number; onDouble: () => void } | null = nul
 /** Wanneer het laatste menu openging: een blur van het venster vlak daarna (WKWebView bij een rechtsklik) sluit het niet. */
 let openedAt = 0;
 
+/**
+ * Waar het menu komt: op de klikplek, binnen het venster. Opende een knop het (klik, niet rechts), dan bedekt het
+ * die knop nooit: moest het omhoog schuiven over de knop (onderaan het scherm, zoals de baanknop van de piano
+ * roll), dan komt het boven of onder de knop. Anders landt de tweede klik in het menu en sluit hij het niet.
+ */
+export function placeMenu(menu: Pick<MenuState, "x" | "y" | "anchor">, w: number, h: number, vw = window.innerWidth, vh = window.innerHeight) {
+  const x = Math.min(menu.x, vw - w - 6);
+  let y = Math.max(6, Math.min(menu.y, vh - h - 6));
+  const a = menu.anchor?.getBoundingClientRect();
+  // Alleen een knop: een grote plek (een baan, een liniaal) mag onder het menu liggen.
+  if (a && a.height < 120 && a.width < 320 && a.width > 0) {
+    const covers = x < a.right && x + w > a.left && y < a.bottom && y + h > a.top;
+    if (covers) {
+      if (a.top - h - 4 >= 6) y = a.top - h - 4;
+      else if (a.bottom + 4 + h <= vh - 6) y = a.bottom + 4;
+    }
+  }
+  return { x, y };
+}
+
 export function useContextMenu() {
   const [menu, setMenu] = useState<MenuState | null>(null);
   return {
@@ -95,7 +115,7 @@ export function ContextMenu({ menu, onClose, live }: { menu: MenuState | null; o
     const id = requestAnimationFrame(() => {
       // Hier staat hij goed: een eerdere verschuiving van keepInView (gemeten op de oude plek) eraf.
       if (el) el.style.translate = "";
-      setPos({ x: Math.min(menu.x, window.innerWidth - w - 6), y: Math.max(6, Math.min(menu.y, window.innerHeight - h - 6)) });
+      setPos(placeMenu(menu, w, h));
     });
     const close = (e: Event) => {
       if (e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") return;

@@ -9,6 +9,7 @@
 .studio .smpwin .smprow .seg .b { border-radius: 0; }
 .studio .smpwin .smprow .seg .b:first-child { border-radius: 4px 0 0 4px; }
 .studio .smpwin .smprow .seg .b:last-child { border-radius: 0 4px 4px 0; }
+.studio .smpwin input[type=number] { background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; padding: 2px 4px; font: inherit; }
 .studio .smpwin .smprow input[type=number] { width: 48px; }
 .studio .smpwin .smpgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin-top: 8px; font-size: 11px; color: var(--ink3); }
 .studio .smpwin .smpgrid label { display: grid; grid-template-columns: 34px minmax(0, 1fr) 56px; align-items: center; gap: 6px; }

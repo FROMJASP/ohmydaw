@@ -86,7 +86,9 @@ export function readSmf(data: Uint8Array): Smf {
     let tick = 0;
     let status = 0;
     let name: string | null = null;
-    const open = new Map<number, { start: number; vel: number }[]>();
+    const open = new Map<number, { start: number; vel: number; seq: number }[]>();
+    // Volgnummer van elk event: druk op dezelfde tick hoort alleen bij een noot als hij na diens note-on in het bestand staat.
+    let seq = 0;
     const notes: SmfTrack["notes"] = [];
     const lanes = new Map<CcLane, CcPoint[]>();
     const point = (k: string, v: number) => {
@@ -96,18 +98,21 @@ export function readSmf(data: Uint8Array): Smf {
       lanes.set(k, list);
     };
     // Aftertouch per toets (kanaal * 128 + toets): tick en druk, voor de noot die daar klinkt.
-    const poly = new Map<number, [number, number][]>();
+    const poly = new Map<number, [number, number, number][]>();
     const close = (key: number, at: number, rel = 0) => {
       const list = open.get(key);
       const on = list?.shift();
       if (!on) return;
       const length = Math.max(1, at - on.start) / division;
-      const pts = (poly.get(key) ?? []).filter(([t]) => t >= on.start && t < at).map(([t, v]) => ({ at: (t - on.start) / division, v }));
+      const mine = (poly.get(key) ?? []).filter(([t, , q]) => q > on.seq && t < at);
+      // Twee keer druk op dezelfde tick: de laatste geldt.
+      const pts = mine.filter(([t], i) => mine[i + 1]?.[0] !== t).map(([t, v]) => ({ at: (t - on.start) / division, v }));
       const press = cleanExpr("press", pts, length);
       notes.push({ pitch: key & 0x7f, start: on.start / division, length, vel: on.vel, ...(rel ? { rel } : {}), ...(press ? { expr: { press } } : {}) });
     };
     while (!tr.done) {
       tick += tr.vlq();
+      seq++;
       let b = tr.u8();
       if (b === 0xff) {
         const type = tr.u8();
@@ -139,7 +144,7 @@ export function readSmf(data: Uint8Array): Smf {
       const key = chan * 128 + d1;
       if (kind === 0x90 && d2 > 0) {
         const list = open.get(key) ?? [];
-        list.push({ start: tick, vel: d2 });
+        list.push({ start: tick, vel: d2, seq });
         open.set(key, list);
       } else if (kind === 0x80 || (kind === 0x90 && d2 === 0)) {
         close(key, tick, kind === 0x80 && d2 !== 64 ? d2 : 0);
@@ -148,7 +153,7 @@ export function readSmf(data: Uint8Array): Smf {
       else if (kind === 0xd0) point("pressure", d1);
       else if (kind === 0xa0) {
         const list = poly.get(key) ?? [];
-        list.push([tick, d2]);
+        list.push([tick, d2, seq]);
         poly.set(key, list);
       }
       else if (kind === 0xc0) point("program", d1);

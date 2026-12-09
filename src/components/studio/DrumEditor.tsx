@@ -9,6 +9,7 @@
 // kan los zweven (en groter); tijdens het afspelen van het stuk loopt de
 // playhead mee over de stappen.
 
+import { EscClose } from "./useEscClose";
 import { constantMap } from "@/lib/tempoMap";
 import { Select } from "./Select";
 import { askConfirm } from "./Dialog";
@@ -275,6 +276,7 @@ export function DrumEditor({
       style={float ? { left: float.x, top: float.y, width: float.w, height: float.h } : undefined}
       onPointerUp={keepSize}
     >
+      {float && <EscClose onClose={onClose} />}
       <div
         className="dh"
         onPointerDown={(e) => {
