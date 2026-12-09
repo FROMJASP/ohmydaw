@@ -21,6 +21,9 @@ import {
   emptyHits,
   padNote,
   grooveHits,
+  grooveSteps,
+  CLASSIC_GROOVES,
+  GENRES,
   GROOVES,
   patternBars,
   stepTime,
@@ -45,8 +48,10 @@ import { getMixer } from "@/lib/mixer";
 export interface FloatBox { x: number; y: number; w: number; h: number }
 
 export function DrumEditor({
-  track, patternId, bpm, s, clips, followRef, float, onFloat, onKit, onPattern, onClose, instrument, external = false, onPadDrop, openMenu,
+  track, patternId, bpm, s, clips, followRef, float, onFloat, onKit, onPattern, onClose, instrument, external = false, onPadDrop, openMenu, onTempo,
 }: {
+  /** Het tempo van het stuk zetten (een genre kiezen met "Set tempo" aan, zoals de Loop Starter van FL Studio). */
+  onTempo?(bpm: number): void;
   /** Een sample op een pad laten vallen (docs/sampler.md, stap 2). */
   onPadDrop?(padId: string, dt: DataTransfer): void;
   openMenu?(e: React.MouseEvent, items: MenuItem[]): void;
@@ -222,6 +227,23 @@ export function DrumEditor({
   };
   const kindOf = (v: number) => (v <= 0 ? "" : v >= 0.95 ? "acc" : v <= 0.5 ? "ghost" : "on");
 
+  // "Set tempo" bij een genre: per computer onthouden, standaard aan (zoals in FL Studio).
+  const [setTempo, setSetTempo] = useState(() => {
+    try {
+      return localStorage.getItem("ohmydaw-groove-tempo") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  function toggleSetTempo() {
+    setSetTempo((v) => {
+      try {
+        localStorage.setItem("ohmydaw-groove-tempo", v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  }
+
   function setSteps(n: 16 | 32) {
     editPattern((p) => ({
       ...p,
@@ -345,20 +367,37 @@ export function DrumEditor({
             <button key={n} className={`b dark ${pattern.swingOn === n ? "on" : ""}`} title={s.swingOnHint} onClick={() => editPattern((p) => ({ ...p, swingOn: n }))}>1/{n}</button>
           ))}
         </span>
-        <Select
-          value=""
-          title={s.grooveHint}
-          onChange={(e) => {
-            const g = e.target.value as GrooveId;
-            if (!g) return;
-            editPattern((p) => ({ ...p, swing: GROOVES[g].swing, swingOn: GROOVES[g].swingOn, hits: grooveHits(g, kit.pads, p.steps) }));
-          }}
-        >
-          <option value="">{s.loadGroove}</option>
-          {(Object.keys(GROOVES) as GrooveId[]).map((g) => (
-            <option key={g} value={g}>{s.grooves[g]}</option>
-          ))}
-        </Select>
+        {/* Genre, zoals de Loop Starter van FL Studio: een kiezen zet het patroon (een of twee maten) en, met "Set tempo"
+            aan, het tempo van het stuk. Daaronder de grooves die er al waren. */}
+        <label className="genre">
+          <span>{s.genre}</span>
+          <Select
+            value=""
+            title={s.grooveHint}
+            onChange={(e) => {
+              const g = e.target.value as GrooveId;
+              if (!g) return;
+              const n = grooveSteps(g);
+              editPattern((p) => ({ ...p, steps: n, swing: GROOVES[g].swing, swingOn: GROOVES[g].swingOn, hits: grooveHits(g, kit.pads, n) }));
+              if (setTempo && onTempo) onTempo(GROOVES[g].bpm);
+            }}
+          >
+            <option value="">{s.loadGroove}</option>
+            {GENRES.map((g) => (
+              <option key={g} value={g}>{s.genreNames[g] ?? s.grooves[g]}</option>
+            ))}
+            <optgroup label={s.moreGrooves}>
+              {CLASSIC_GROOVES.map((g) => (
+                <option key={g} value={g}>{s.grooves[g]}</option>
+              ))}
+            </optgroup>
+          </Select>
+        </label>
+        {onTempo && (
+          <button className={`b dark gtempo ${setTempo ? "on" : ""}`} title={s.grooveTempoHint} aria-pressed={setTempo} onClick={() => toggleSetTempo()}>
+            {s.grooveTempo}
+          </button>
+        )}
         <button className="b dark" title={s.clearPattern} onClick={() => editPattern((p) => ({ ...p, hits: emptyHits(kit.pads, p.steps) }))}>{s.clear}</button>
         <span className="sp" />
         {!external && (

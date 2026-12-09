@@ -47,6 +47,7 @@ export const EXPLAIN_CMDS: Record<CommandId, string> = {
   modulators: "Adds an LFO or envelope that moves any knob over time, for movement without drawing automation.",
   rack: "Shows every insert of the selected track side by side, so you see and tweak the whole chain at once.",
   sessionView: "Session: clips in slots and scenes you launch on the beat, to jam and try arrangements.",
+  patterns: "Opens the step sequencer of a drum track, like a channel rack. Pick a genre to start from a beat. Without a drum track it makes one.",
   analyzer: "Shows the spectrum, stereo image and phase of the master or a track, to see what you hear.",
   commandPalette: "Search every action by name and run it, without hunting through menus.",
   markerList: "Lists all markers, to rename, recolor and jump to them.",
@@ -141,6 +142,7 @@ export const EXPLAIN_BLOCKS: Record<ToolBlock, string> = {
   countIn: EXPLAIN_CMDS.countIn,
   preRoll: EXPLAIN_CMDS.preRoll,
   tuner: EXPLAIN_CMDS.tuner,
+  patterns: EXPLAIN_CMDS.patterns,
   link: "Ableton Link: shares tempo and start with other apps on your network. Right-click for options.",
   remote: "Control OhMyDAW from your phone or tablet, for example from the recording room. Click to pair a device.",
 };
@@ -162,6 +164,7 @@ export const BLOCK_SELECTOR: Record<ToolBlock, string> = {
   countIn: ".cntin",
   preRoll: ".preroll",
   tuner: ".tnblock, .tunerbtn",
+  patterns: ".patbtn",
   link: ".linkbtn",
   remote: ".rmbtn",
 };

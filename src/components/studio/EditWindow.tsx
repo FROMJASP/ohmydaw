@@ -100,7 +100,7 @@ import { compsOf, deleteComp, newComp, renameComp, switchComp, toggleHidden } fr
 import { rememberProject } from "@/lib/lastProject";
 import { engine, stt, hasEngine, type PluginInfo, type EditOp, type ArrangementSpec, type MidiPort, type MidiTake, type MonitorSpec, type PluginStatus, type Recording as EngineRecording } from "@/lib/engine";
 import { StudioMenus, toggleStudioWindow, useOpenWindow, type Account } from "./StudioMenus";
-import { AutoIcon, EyeIcon, LowLatencyIcon, PlusIcon } from "./ToolIcons";
+import { AutoIcon, EyeIcon, LowLatencyIcon, PatternsIcon, PlusIcon } from "./ToolIcons";
 import { InlineTuner, tunerMenu } from "./TunerViews";
 import { RemoteButton } from "./RemoteButton";
 import { setTunerInputs, setTunerTrackChannel } from "@/lib/tunerFeed";
@@ -2117,6 +2117,35 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     setSelected(trackId);
     setDrumEditor(trackId);
     // In Mix (of vanuit het losse Mix-venster) zweeft de sequencer, anders zou hij niet te zien zijn.
+    if (view !== "edit" && !drumFloat) {
+      const w = Math.min(window.innerWidth - 40, 1060);
+      setDrumFloat({ x: (window.innerWidth - w) / 2, y: Math.max(60, window.innerHeight * 0.18), w, h: 460 });
+    }
+  }
+  /**
+   * Patterns (knop in de balk, commando `patterns`, zoals de channel rack van FL Studio): de drumsequencer van het
+   * gekozen spoor met de kit, anders van het eerste; zonder zo'n spoor komt er een spoor "Drums" bij met de kit en een
+   * eerste patroon over het hele stuk. Nog eens: dicht.
+   */
+  function openPatterns() {
+    if (drumEditor && tracks.some((t) => t.id === drumEditor && t.drums)) {
+      setDrumEditor(null);
+      return;
+    }
+    const kitTrack = (t: TrackSpec) => !!t.drums && !isBox(t) && !t.hidden;
+    let id = (tracks.find((t) => t.id === selected && kitTrack(t)) ?? tracks.find(kitTrack))?.id;
+    if (!id) {
+      const newId = crypto.randomUUID();
+      const kit = defaultKit(`${s.patternWord} 1`);
+      update((d) => {
+        d.tracks = [...tracksOf(d), { id: newId, name: s.drumTrackName, channel: 0, armed: false, instrument: { ...DRUM_KIT }, drums: kit }];
+        d.drumClips = { ...(d.drumClips ?? {}), [newId]: [{ id: crypto.randomUUID(), patternId: kit.patterns[0].id, start: 0, bars: Math.max(1, total) }] };
+      }, "Add drum track");
+      setSelTracks(new Set([newId]));
+      id = newId;
+    }
+    setSelected(id);
+    setDrumEditor(id);
     if (view !== "edit" && !drumFloat) {
       const w = Math.min(window.innerWidth - 40, 1060);
       setDrumFloat({ x: (window.innerWidth - w) / 2, y: Math.max(60, window.innerHeight * 0.18), w, h: 460 });
@@ -6943,6 +6972,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       modulators: () => setModOpen((v) => !v),
       analyzer: () => setAnOpen((v) => !v),
       rack: () => (rackSt.open ? setRackSt((r) => ({ ...r, open: false })) : openRack(selected)),
+      patterns: () => openPatterns(),
       sessionView: () => (follower ? undefined : setView((v) => (v === "session" ? viewBack.current : "session"))),
       transposeUp: () => transposeBy(1),
       transposeDown: () => transposeBy(-1),
@@ -9776,6 +9806,22 @@ tb("grid") && (
         </div>
       </div>
     ),
+    // Patterns: de drumsequencer openen (of een drumspoor maken), zoals de channel rack van FL Studio.
+    patterns: tb("patterns") && (
+      <div className="col">
+        <div className="row">
+          <button
+            {...hot.hk("patterns")}
+            className={`b cibtn patbtn ${drumEditor ? "on" : ""}`}
+            title={s.cmds.patterns}
+            aria-pressed={!!drumEditor}
+            onClick={() => openPatterns()}
+          >
+            <PatternsIcon />
+          </button>
+        </div>
+      </div>
+    ),
     tuner: tb("tuner") && (
       <div className="col">
         <div className="row">
@@ -11490,6 +11536,7 @@ tb("grid") && (
           openMenu={(e, items) => ctx.open(e, items)}
           onPattern={(id) => setPatternOf((m) => ({ ...m, [drumEditor]: id }))}
           onClose={() => setDrumEditor(null)}
+          onTempo={(n) => setTempoAtCursor(n)}
           instrument={instrumentButton(tracks.find((t) => t.id === drumEditor)!)}
           external={!playsKit(tracks.find((t) => t.id === drumEditor)!, data)}
         />

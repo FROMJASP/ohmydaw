@@ -46,6 +46,18 @@ export function TunerIcon() {
   );
 }
 
+/** Patterns: een raster van stappen, een paar aan (de stappensequencer). */
+export function PatternsIcon() {
+  const on = new Set([0, 4, 6, 9, 10, 12, 14]);
+  return (
+    <svg className="ico" viewBox="0 0 14 14" width="14" height="14" aria-hidden>
+      {Array.from({ length: 16 }, (_, i) => (
+        <rect key={i} x={1 + (i % 4) * 3.2} y={1 + Math.floor(i / 4) * 3.2} width="2.4" height="2.4" rx="0.5" fill="currentColor" opacity={on.has(i) ? 1 : 0.32} />
+      ))}
+    </svg>
+  );
+}
+
 /** Remote: een telefoon. */
 export function PhoneIcon() {
   return (

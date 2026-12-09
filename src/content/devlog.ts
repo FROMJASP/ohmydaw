@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-09",
+    title: "Patterns and genres in the step sequencer",
+    items: [
+      "A Patterns button in the toolbar opens the step sequencer of your drum track. No drum track yet? It makes one, with a first pattern across the song.",
+      "Pick a genre to start from a beat: Amapiano, Drum & bass, Drill, Dubstep, EDM, Hip hop, House, Reggaeton, Techno or Trap. Trap, Drill, Dubstep and Drum & bass fill two bars.",
+      "With Set tempo on, the song jumps to the tempo of the genre, like 140 for trap or 174 for drum & bass. Turn it off to keep your own tempo.",
+      "Accents and ghost notes now show in a lighter and a dimmer shade of the step colour.",
+    ],
+    media: [{ src: "/devlog/patterns.jpg", alt: "The step sequencer with a two-bar trap pattern and the genre list open" }],
+  },
+  {
+    date: "2026-12-09",
     version: "0.257.0",
     title: "Channel names on Windows and Linux",
     items: [

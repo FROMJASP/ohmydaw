@@ -19,17 +19,17 @@ export type Accent = (typeof ACCENTS)[number];
  * Wat in de gereedschapsbalk staat; elk deel aan of uit (afspelen staat er altijd). De laatste drie
  * zijn de knoppen boven de spoorkoppen (`HEAD_ITEMS`): een eigen balkje, in dezelfde lijst `hide`.
  */
-export const TOOL_ITEMS = ["views", "session", "grid", "tempo", "tap", "record", "loop", "countIn", "preRoll", "lowLatency", "tuner", "remote", "link", "addTrack", "showHidden", "automation"] as const;
+export const TOOL_ITEMS = ["views", "session", "grid", "tempo", "tap", "record", "loop", "countIn", "preRoll", "lowLatency", "tuner", "patterns", "remote", "link", "addTrack", "showHidden", "automation"] as const;
 /** De knoppen boven de spoorkoppen (3-12-2026): spoor erbij, verborgen sporen, automation. */
 export const HEAD_ITEMS = ["addTrack", "showHidden", "automation"] as const satisfies readonly ToolItem[];
 export type ToolItem = (typeof TOOL_ITEMS)[number];
 export const TOOLBAR_PLACES = ["top", "bottom", "left", "right"] as const;
 /** De blokken van de balk, te verslepen tussen drie zones (liggend links/midden/rechts, staand boven/midden/onder). */
-export const TOOL_BLOCKS = ["views", "grid", "tempo", "transport", "lowLatency", "countIn", "preRoll", "tuner", "remote", "link"] as const;
+export const TOOL_BLOCKS = ["views", "grid", "tempo", "transport", "lowLatency", "countIn", "preRoll", "tuner", "patterns", "remote", "link"] as const;
 export type ToolBlock = (typeof TOOL_BLOCKS)[number];
 export type ToolZone = "left" | "mid" | "right";
 export type ToolZones = Record<ToolZone, ToolBlock[]>;
-export const DEFAULT_ZONES: ToolZones = { left: ["views", "grid", "tempo", "link"], mid: ["transport", "lowLatency"], right: ["countIn", "preRoll", "tuner", "remote"] };
+export const DEFAULT_ZONES: ToolZones = { left: ["views", "grid", "tempo", "patterns", "link"], mid: ["transport", "lowLatency"], right: ["countIn", "preRoll", "tuner", "remote"] };
 /** Wat standaard uit de balk is. De luidheidsmeter zat hier tot 3-12-2026 (Jasper: "Laat hem weg"); oude indelingen met dat blok openen gewoon (cleanZones en cleanLayout laten onbekende delen vallen). */
 export const TOOL_HIDDEN: ToolItem[] = [];
 /**

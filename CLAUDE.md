@@ -1148,6 +1148,13 @@ nooit een tweede.
   `Pad.note`, `GM_NOTE`). Oud `kind: "drums"`: `adoptDrumKind` bij openen, `instrumentOf` kent het ook
   zonder omzetten; spec en stemafdruk blijven gelijk (`verify:native`, parity `drumoud`, vingerafdruk
   `drumspoor:` in de uitvoer van `verify:parity`). Kit-sporen hebben geen ● en I. Test: `.qa-out/site/drums.mjs`.
+- **Patterns en genres** (9-12-2026, Jasper: "het werken met patterns ... zoals in fl studio", beeld van de Loop Starter):
+  balkblok en commando `patterns` (OhMyDAW Mod+Alt+D, TEMPLATE_REV 35, View-menu, `PatternsIcon`, Voice-over zonder):
+  `openPatterns` in EditWindow opent de sequencer van het gekozen kit-spoor, anders het eerste, anders een nieuw spoor
+  "Drums" met kit en een blok over het stuk; nog eens sluit. In de sequencer "Genre" (`GENRES`, daarna `CLASSIC_GROOVES`
+  onder More grooves): `grooveSteps` (16 of 32), `GROOVES[g].bpm`; "Set tempo" (`ohmydaw-groove-tempo`, standaard aan)
+  zet het tempo via `setTempoAtCursor`. Nooit open en gesloten hi-hat op dezelfde stap (verify-theory). Accent en ghost
+  in `--hl` (was oranje). Test: `tests/e2e/patterns.mjs`.
 - **Drumsequencer**: een sequencer zoals de
   channel rack van FL Studio (`DrumEditor.tsx`), patroonblokken op de tijdlijn
   (`DrumClip.tsx`, `SongData.drumClips`), de kit en patronen in

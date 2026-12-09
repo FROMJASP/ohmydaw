@@ -194,23 +194,81 @@ function hitsInQuarters(clips: DrumClip[], patterns: Pattern[], from: number, to
 
 // ---------------------------------------------------------------- grooves
 
-export type GrooveId = "rock" | "pop" | "house" | "boombap" | "funk" | "onedrop" | "halftime" | "bossa" | "shuffle";
+export type GrooveId =
+  | "rock" | "pop" | "house" | "boombap" | "funk" | "onedrop" | "halftime" | "bossa" | "shuffle"
+  | "trap" | "drill" | "dnb" | "dubstep" | "edm" | "techno" | "amapiano" | "reggaeton";
+
+/** Genres eerst, zoals de Loop Starter van FL Studio; daarna de grooves die er al waren. */
+export const GENRES: GrooveId[] = ["amapiano", "dnb", "drill", "dubstep", "edm", "boombap", "house", "reggaeton", "techno", "trap"];
+export const CLASSIC_GROOVES: GrooveId[] = ["rock", "pop", "funk", "halftime", "shuffle", "onedrop", "bossa"];
 
 /**
- * Bekende grooves, één maat. X is een accent, x normaal, o een ghost-noot, een
- * punt is stil. De uitleg per groove staat in de teksten (studio.ts).
+ * Bekende grooves, één of twee maten (16 of 32 stappen van een zestiende). X is een accent, x normaal, o een
+ * ghost-noot, een punt is stil. `bpm` is het tempo waarin het genre meestal staat; de sequencer zet het project
+ * daarop als "Set tempo" aan staat. Trap, drill en dubstep tellen in halve tijd: de snare op 3 van elke maat.
  */
-export const GROOVES: Record<GrooveId, { swing: number; swingOn: 8 | 16; rows: Partial<Record<DrumSound, string>> }> = {
-  rock: { swing: 0.5, swingOn: 16, rows: { kick: "x.......x.x.....", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
-  pop: { swing: 0.5, swingOn: 16, rows: { kick: "x.....x.x.......", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
-  house: { swing: 0.5, swingOn: 16, rows: { kick: "X...X...X...X...", clap: "....x.......x...", hatClosed: "x.x.x.x.x.x.x.x.", hatOpen: "..x...x...x...x." } },
-  boombap: { swing: 0.6, swingOn: 16, rows: { kick: "x......x..x.....", snare: "....X.......X...", hatClosed: "xoxoxoxoxoxoxoxo" } },
-  funk: { swing: 0.55, swingOn: 16, rows: { kick: "x.....x...x..x..", snare: "....X..o.o..X..o", hatClosed: "XoxoXoxoXoxoXoxo" } },
-  onedrop: { swing: 0.6, swingOn: 8, rows: { kick: "........X.......", snare: "........x.......", hatClosed: "x.x.x.x.x.x.x.x." } },
-  halftime: { swing: 0.5, swingOn: 16, rows: { kick: "x.........x.....", snare: "........X.......", hatClosed: "x.x.x.x.x.x.x.x." } },
-  bossa: { swing: 0.5, swingOn: 16, rows: { kick: "x..xx..xx..xx..x", snare: "o..o..o...o..o..", hatClosed: "x.x.x.x.x.x.x.x." } },
-  shuffle: { swing: 2 / 3, swingOn: 8, rows: { kick: "x.......x.......", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
+export const GROOVES: Record<GrooveId, { swing: number; swingOn: 8 | 16; bpm: number; rows: Partial<Record<DrumSound, string>> }> = {
+  rock: { swing: 0.5, swingOn: 16, bpm: 120, rows: { kick: "x.......x.x.....", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
+  pop: { swing: 0.5, swingOn: 16, bpm: 110, rows: { kick: "x.....x.x.......", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
+  house: { swing: 0.5, swingOn: 16, bpm: 124, rows: { kick: "X...X...X...X...", clap: "....x.......x...", hatClosed: "x...x...x...x...", hatOpen: "..x...x...x...x." } },
+  boombap: { swing: 0.6, swingOn: 16, bpm: 90, rows: { kick: "x......x..x.....", snare: "....X.......X...", hatClosed: "xoxoxoxoxoxoxoxo" } },
+  funk: { swing: 0.55, swingOn: 16, bpm: 100, rows: { kick: "x.....x...x..x..", snare: "....X..o.o..X..o", hatClosed: "XoxoXoxoXoxoXoxo" } },
+  onedrop: { swing: 0.6, swingOn: 8, bpm: 75, rows: { kick: "........X.......", snare: "........x.......", hatClosed: "x.x.x.x.x.x.x.x." } },
+  halftime: { swing: 0.5, swingOn: 16, bpm: 140, rows: { kick: "x.........x.....", snare: "........X.......", hatClosed: "x.x.x.x.x.x.x.x." } },
+  bossa: { swing: 0.5, swingOn: 16, bpm: 130, rows: { kick: "x..xx..xx..xx..x", snare: "o..o..o...o..o..", hatClosed: "x.x.x.x.x.x.x.x." } },
+  shuffle: { swing: 2 / 3, swingOn: 8, bpm: 110, rows: { kick: "x.......x.......", snare: "....X.......X...", hatClosed: "x.x.x.x.x.x.x.x." } },
+  trap: {
+    swing: 0.5, swingOn: 16, bpm: 140,
+    rows: {
+      kick: "x......x..x.....x.x.......x..x..",
+      clap: "........X...............X.......",
+      hatClosed: "x.x.x.x.x.xxx.x.x.x.x.x.xxxxx.xx",
+    },
+  },
+  drill: {
+    swing: 0.5, swingOn: 16, bpm: 142,
+    rows: {
+      kick: "x.........x.......x.....x.......",
+      snare: "........X...........X.......X...",
+      hatClosed: "x..x..x.x..x..x.x..x..x.x..x.x..",
+    },
+  },
+  dnb: {
+    swing: 0.5, swingOn: 16, bpm: 174,
+    rows: {
+      kick: "x.........x.....x.........x..x..",
+      snare: "....X.......X.......X.......X..o",
+      hatClosed: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.",
+      crash: "x...............................",
+    },
+  },
+  dubstep: {
+    swing: 0.5, swingOn: 16, bpm: 140,
+    rows: {
+      kick: "x.........x.....x.....x.........",
+      snare: "........X...............X.......",
+      hatClosed: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.xxxx",
+      crash: "x...............................",
+    },
+  },
+  edm: { swing: 0.5, swingOn: 16, bpm: 128, rows: { kick: "X...X...X...X...", clap: "....X.......X...", hatClosed: "xo.oxo.oxo.oxo.o", hatOpen: "..x...x...x...x." } },
+  techno: { swing: 0.5, swingOn: 16, bpm: 130, rows: { kick: "X...X...X...X...", clap: "....o.......o...", hatClosed: "oo.oxo.ooo.oxo.x", hatOpen: "..x...x...x...x.", tomLow: "...........x...." } },
+  amapiano: {
+    swing: 0.56, swingOn: 16, bpm: 112,
+    rows: {
+      kick: "x.......x.......x.......x.......",
+      clap: "....x.......x.......x.......x...",
+      hatClosed: "xoxoxoxoxoxoxoxoxoxoxoxoxoxoxoxo",
+      tomLow: "......x..x....x.......x..x...x.x",
+    },
+  },
+  reggaeton: { swing: 0.5, swingOn: 16, bpm: 95, rows: { kick: "X...X...X...X...", snare: "...x..x....x..x.", hatClosed: "x.x.x.x.x.x.x.x." } },
 };
+
+/** Hoeveel stappen een groove beslaat: 32 als een rij twee maten heeft, anders 16. */
+export function grooveSteps(id: GrooveId): 16 | 32 {
+  return Object.values(GROOVES[id].rows).some((r) => (r?.length ?? 0) > 16) ? 32 : 16;
+}
 
 const LEVEL: Record<string, number> = { X: VELOCITY.accent, x: VELOCITY.normal, o: VELOCITY.ghost };
 
@@ -220,7 +278,7 @@ export function grooveHits(id: GrooveId, pads: Pad[], steps = 16): Record<string
   const out: Record<string, number[]> = {};
   for (const pad of pads) {
     const row = g.rows[pad.sound] ?? "";
-    out[pad.id] = Array.from({ length: steps }, (_, i) => LEVEL[row[i % 16]] ?? 0);
+    out[pad.id] = Array.from({ length: steps }, (_, i) => (row.length ? LEVEL[row[i % row.length]] ?? 0 : 0));
   }
   return out;
 }

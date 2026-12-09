@@ -8,7 +8,7 @@
 import { Fragment, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { StudioDict } from "@/i18n/studio";
-import { AutoIcon, EyeIcon, LowLatencyIcon, PhoneIcon, PlusIcon, TunerIcon } from "./ToolIcons";
+import { AutoIcon, EyeIcon, LowLatencyIcon, PatternsIcon, PhoneIcon, PlusIcon, TunerIcon } from "./ToolIcons";
 import { cleanZones, DEFAULT_ZONES, HEAD_ITEMS, layoutNow, setLayout, TOOL_HIDDEN, TOOLBAR_PLACES, type ToolBlock, type ToolbarPlace, type ToolItem, type ToolZone, type ToolZones } from "@/lib/layout";
 import { useLayout } from "./LayoutUI";
 
@@ -173,6 +173,11 @@ export function ToolbarCustomizerBody({ s }: { s: StudioDict }) {
     tuner: (
       <div className="row">
         {item("tuner", <button className="b cibtn tunerbtn"><TunerIcon /></button>)}
+      </div>
+    ),
+    patterns: (
+      <div className="row">
+        {item("patterns", <button className="b cibtn patbtn"><PatternsIcon /></button>)}
       </div>
     ),
     remote: (

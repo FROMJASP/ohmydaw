@@ -3,7 +3,7 @@
 // Een test hier toevoegen: een bestand in tests/e2e dat lib.mjs gebruikt, en zijn naam in TESTS.
 import { spawn } from "node:child_process";
 
-const TESTS = (process.env.E2E_TESTS ?? "appshell,menus,midireload,tuner,toasts,sweep,commands,capture,radial,browser,themes,rack,chains,export,missingplug,toolbar-app,customize,explain,themesweep,setupwin,sessionbar,tracklook,compstyles,playhead,channelnames,layers,audioeditor,engineoff,multiband,amp,spectral,mbmeter,polyat,bugjacht9,lanedrag,headerside").split(",");
+const TESTS = (process.env.E2E_TESTS ?? "appshell,menus,midireload,tuner,toasts,sweep,commands,capture,radial,browser,themes,rack,chains,export,missingplug,toolbar-app,customize,explain,themesweep,setupwin,sessionbar,tracklook,compstyles,playhead,channelnames,layers,audioeditor,engineoff,multiband,amp,spectral,mbmeter,polyat,bugjacht9,lanedrag,headerside,patterns").split(",");
 const ENGINES = (process.env.ENGINES ?? "chromium,webkit").split(",");
 const LIMIT = 180_000;
 /** Langere tests: commands doet elke handeling (op CI in WebKit ruim drie minuten); themesweep meet 15 thema's op 8 plekken (ronde 5). */

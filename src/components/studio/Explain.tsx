@@ -51,6 +51,7 @@ const BLOCK_NAMES: Record<ToolBlock, string> = {
   countIn: "Count In",
   preRoll: "Pre-roll",
   tuner: "Tuner",
+  patterns: "Patterns",
   link: "Link",
   remote: "Remote",
 };

@@ -23,7 +23,7 @@ import { resample } from "../src/lib/varispeed";
 import { audibleNotes, notesInSeconds, splitMidiClip, quantize as quantizeNotes, barsFor, pitchName, isBlackKey, recordedClip } from "../src/lib/midi";
 import { readSmf, writeSmf } from "../src/lib/smf";
 import { cropRegion, clearClipsIn, clearRegionsIn, duplicateClips, duplicateClipsIn, duplicateRegions, duplicateRegionsIn } from "../src/lib/rangeEdit";
-import { stepTime, hitsInRange, grooveHits, GROOVES, defaultKit, splitClip, drumNotes, noteHits, padForNote, GM_NOTE } from "../src/lib/drums";
+import { stepTime, hitsInRange, grooveHits, grooveSteps, GENRES, GROOVES, defaultKit, splitClip, drumNotes, noteHits, padForNote, GM_NOTE } from "../src/lib/drums";
 import { renderDrum, DRUM_SOUNDS } from "../src/lib/drumSynth";
 import { crc32, zipStore } from "../src/lib/zip";
 import { crossfade, setGain, place, split as splitRegion, trimStart, trimEnd, move as moveRegion, setFades, snap, fadeGainAt, regionsOf, regionEnd } from "../src/lib/regions";
@@ -815,6 +815,26 @@ check("pan midden", formatPan(0), "0");
   check("groove rock: snare op 2 en 4", grooveHits("rock", defaultKit("P").pads).snare.map((v, i) => (v ? i : -1)).filter((i) => i >= 0), [4, 12]);
   check("groove house: kick op elke tel", grooveHits("house", defaultKit("P").pads).kick.map((v, i) => (v ? i : -1)).filter((i) => i >= 0), [0, 4, 8, 12]);
   check("groove shuffle swingt op achtsten", [GROOVES.shuffle.swingOn, Math.round(GROOVES.shuffle.swing * 1000)], [8, 667]);
+  // Genres (Loop Starter van FL Studio, 9-12-2026): met de hand uitgeschreven, niet overgetypt uit drums.ts.
+  {
+    const kitPads = defaultKit("P").pads;
+    const at = (row: number[]) => row.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+    check("trap telt in halve tijd: clap op 3 van elke maat", at(grooveHits("trap", kitPads, grooveSteps("trap")).clap), [8, 24]);
+    check("trap beslaat twee maten", grooveSteps("trap"), 32);
+    check("house beslaat één maat", grooveSteps("house"), 16);
+    check("drum & bass: snare op 2 en 4, ghost op de laatste zestiende", at(grooveHits("dnb", kitPads, 32).snare), [4, 12, 20, 28, 31]);
+    check("drum & bass op 174", GROOVES.dnb.bpm, 174);
+    check("reggaeton: dembow op de snare", at(grooveHits("reggaeton", kitPads).snare), [3, 6, 11, 14]);
+    check("edm: four on the floor", at(grooveHits("edm", kitPads).kick), [0, 4, 8, 12]);
+    check("een groove van 16 stappen herhaalt zich in 32", at(grooveHits("edm", kitPads, 32).kick), [0, 4, 8, 12, 16, 20, 24, 28]);
+    // Een gesloten hi-hat kapt een open hi-hat af: nooit allebei op dezelfde stap, anders hoor je de open nooit.
+    const clash = (Object.keys(GROOVES) as (keyof typeof GROOVES)[]).filter((g) => {
+      const h = grooveHits(g, kitPads, 32);
+      return h.hatOpen.some((v, i) => v > 0 && h.hatClosed[i] > 0);
+    });
+    check("geen open en gesloten hi-hat op dezelfde stap", clash, []);
+    check("elk genre heeft een tempo", GENRES.filter((g) => !(GROOVES[g].bpm >= 60 && GROOVES[g].bpm <= 200)), []);
+  }
   // Elke klank is er, niet stil, niet boven 0,9, en hi-hats zijn veel helderder dan de kick.
   const zc = (x: Float32Array) => { let n = 0; for (let i = 1; i < x.length; i++) if ((x[i - 1] < 0) !== (x[i] < 0)) n++; return n / x.length; };
   for (const d of DRUM_SOUNDS) {

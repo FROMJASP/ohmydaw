@@ -245,6 +245,7 @@ export function AppMenu({ s, hot }: { s: StudioDict; hot: HotkeysApi }) {
         c("modulators"),
         c("analyzer"),
         c("rack"),
+        c("patterns"),
         c("markerList"),
         c("sessionView"),
         c("commandPalette"),
