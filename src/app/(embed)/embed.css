@@ -1,0 +1,418 @@
+/* De insluitbare opnemer (docs/embed.md). Mobiel eerst: grote knoppen, alles in één kolom.
+   Staat op de pagina van een ander: geen korrel, geen achtergrond van de site. */
+
+html:has(.omde-page),
+html:has(.omde-page) body {
+  background: transparent !important;
+  min-height: 0;
+  margin: 0;
+}
+html:has(.omde-page) body::after,
+html:has(.omde-page) body::before {
+  display: none !important;
+}
+
+.omde-page {
+  --bg: #ffffff;
+  --bg2: #f3f4f6;
+  --line: #e1e3e8;
+  --ink: #16181d;
+  --ink2: #5b6170;
+  --wave-on: #16181d;
+  --wave-off: #c9ccd3;
+  --rec: #e5484d;
+  --rec-ink: #ffffff;
+  font-family: var(--font-nunito), system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.omde-page [data-theme="dark"] {
+  --bg: #1c1d21;
+  --bg2: #26282d;
+  --line: #34363d;
+  --ink: #f1f2f4;
+  --ink2: #a3a7b2;
+  --wave-on: #f1f2f4;
+  --wave-off: #4a4d55;
+}
+
+.omde {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 18px 12px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.omde *,
+.omde *::before,
+.omde *::after {
+  box-sizing: border-box;
+}
+.omde h2,
+.omde h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.omde p {
+  margin: 0;
+  color: var(--ink2);
+  line-height: 1.45;
+}
+
+.omde-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.omde-max {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+/* ---------------------------------------------------------------- opnemen */
+
+.omde-rec {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.omde-live {
+  width: 100%;
+  height: 72px;
+  color: var(--rec);
+}
+[data-phase="idle"] .omde-live,
+[data-phase="starting"] .omde-live {
+  color: var(--wave-off);
+}
+.omde-big {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease;
+}
+.omde-big:active {
+  transform: scale(0.96);
+}
+.omde-big-dot {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--rec);
+  transition: all 0.18s ease;
+}
+.omde-big.on .omde-big-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+.omde-big.on {
+  border-color: var(--rec);
+  animation: omde-pulse 1.4s ease-in-out infinite;
+}
+@keyframes omde-pulse {
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--rec) 18%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .omde-big.on {
+    animation: none;
+  }
+}
+.omde-hint {
+  font-size: 14px;
+  color: var(--ink2);
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- bewerken */
+
+.omde-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.omde-wave {
+  position: relative;
+  height: 128px;
+  border-radius: 10px;
+  background: var(--bg2);
+  touch-action: none;
+  cursor: text;
+}
+.omde-wave canvas {
+  position: absolute;
+  inset: 8px 0;
+  width: 100%;
+  height: calc(100% - 16px);
+  color: var(--wave-on);
+}
+.omde-sel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--acc) 28%, transparent);
+  border-left: 2px solid var(--acc);
+  border-right: 2px solid var(--acc);
+  pointer-events: none;
+}
+.omde-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.omde-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  margin-left: -18px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 2;
+}
+.omde-grip::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--acc);
+}
+.omde-grip::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: calc(50% - 16px);
+  width: 16px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--acc);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.omde-tools,
+.omde-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.omde-actions {
+  justify-content: space-between;
+}
+
+.omde-btn,
+.omde-icon,
+.omde-seg button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+.omde-icon {
+  width: 44px;
+  padding: 0;
+}
+.omde-btn:disabled,
+.omde-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.omde-btn.primary {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-ink);
+  min-width: 120px;
+}
+.omde-btn.danger {
+  background: var(--rec);
+  border-color: var(--rec);
+  color: var(--rec-ink);
+}
+.omde-btn:focus-visible,
+.omde-icon:focus-visible,
+.omde-seg button:focus-visible,
+.omde-big:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.omde-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+.omde-seg-l {
+  font-size: 13px;
+  color: var(--ink2);
+  margin-right: 8px;
+}
+.omde-seg button {
+  border-radius: 0;
+  margin-left: -1px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.omde-seg button:first-of-type {
+  border-radius: 10px 0 0 10px;
+}
+.omde-seg button:last-of-type {
+  border-radius: 0 10px 10px 0;
+}
+.omde-seg button.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+@media (max-width: 480px) {
+  .omde {
+    padding: 16px 12px 10px;
+    border-radius: 14px;
+  }
+  .omde-seg {
+    margin-left: 0;
+    width: 100%;
+  }
+  .omde-seg button {
+    flex: 1;
+  }
+  .omde-actions .omde-btn {
+    flex: 1;
+    padding: 0 10px;
+  }
+  .omde-actions .omde-btn svg {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- klaar, problemen */
+
+.omde-sent,
+.omde-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.omde-sent svg {
+  color: var(--acc);
+}
+.omde-problem ol {
+  text-align: left;
+  margin: 0;
+  padding-left: 20px;
+  list-style: decimal;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  display: grid;
+  gap: 4px;
+}
+.omde-msg,
+.omde-note {
+  text-align: center;
+  font-size: 14px;
+}
+.omde-note {
+  color: var(--ink2);
+}
+
+.omde-ask {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 5;
+}
+.omde-ask-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  width: min(360px, 100%);
+  display: grid;
+  gap: 10px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+}
+
+.omde-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--ink2);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.omde-foot a {
+  color: var(--ink2);
+}
+.omde-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.omde-more button {
+  font: inherit;
+  background: none;
+  border: 0;
+  color: var(--ink2);
+  cursor: pointer;
+  padding: 0 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+.omde-made {
+  margin-left: auto;
+  text-decoration: none;
+  font-weight: 600;
+}

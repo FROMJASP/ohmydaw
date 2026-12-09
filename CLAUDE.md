@@ -1858,6 +1858,22 @@ nooit een tweede.
   Testen kan zonder geluid met headless Chromium en
   `--use-fake-device-for-media-stream`.
 
+## Insluitbare opnemer
+
+- **`/embed/record` en `public/embed.js`** (9-12-2026, alles in `docs/embed.md`; Jasper: bedrijven als Stemacteren
+  zetten opnemen en kort bewerken op hun eigen site, voor thuisopdrachten van cursisten). De enige uitzondering op "de
+  browserstudio krijgt geen nieuwe geluidsfuncties": alleen deze opnemer, niet de studio. Eigen route-groep `(embed)`,
+  buiten `AppOnly`, werkt in elke browser (ook iOS en Android). `OhMyDAW.recorder({ el, partner, ... onDone(file, info) })`
+  of `<ohmydaw-recorder>`; het bestand gaat met `postMessage` naar de pagina, **nooit via onze server**. Partners in
+  `src/lib/embedPartners.ts` (oorsprongen, standaarden; Stemacteren mp3 128 kbps, -16 LUFS, nl), `frame-ancestors` per
+  partner in `src/proxy.ts`. Opnemen `embedCapture.ts` (getUserMedia zonder verwerking plus AudioWorklet, geen
+  MediaRecorder), stukken in IndexedDB `ohmydaw-embed` (`embedStore.ts`, herladen geeft de opname terug), rekenwerk
+  `embedEdit.ts` (knippen, fades, `finishRecording` in `embedEncode.worker.ts`). Luidheid met `loudnessTo` en
+  `limitPeaks`, die nu in `loudness.ts` staan (bounce.ts exporteert ze door). `mp3File(..., keepLevel)` heft het
+  zachter zetten van LAME op (0,45 dB tot 160 kbps, `lameScale`). Teksten `src/i18n/embed.ts` (nl en en, alleen hier).
+  "Gemaakt met OhMyDAW" blijft staan (AGPL). Testen: `verify-embed.ts`, `tests/e2e/embed.mjs` tegen een Next-server.
+  Een partner erbij: een regel in `EMBED_PARTNERS` en deployen.
+
 ## Site en app
 
 - **Voorpagina** (30-11-2026, Jasper vond de oude "AI slop"): korrel en vignet zoals sf-browser
@@ -2435,6 +2451,7 @@ de verwachte waarde eerst zelf uit, nooit overtypen van wat de code produceert.
 | `docs/zware-sessies.md` | plan (3-12-2026): 100+ mics en plug-ins soepel (per kanaal opnemen, streamen, alle kernen, plug-ins per keten) en de studio in de app; stappen 0 tot 9 |
 | `docs/voice.md` | luidheid (EBU R128), export met doel, de-esser, gate, ruisonderdrukking en de stemketen |
 | `docs/amp.md` | gitaarversterker: karakters, toonstack, uitgerekende kasten, oversampling, het venster, testen |
+| `docs/embed.md` | de insluitbare opnemer: insluiten, partners, veiligheid (frame-ancestors, postMessage), opnemen in elke browser, het bestand |
 | `docs/multiband.md` | multiband-compressor: LR4-wissels met vlakke som, compressor per band, solo en bypass, het venster, testen |
 | `docs/spectral.md` | spectraal bewerken: spectrogram uit de motor, kiezen met rechthoek en penseel, dempen, weghalen en heal via het verschil |
 | `docs/saturate.md` | saturatie en distortie: soorten, oversampling (Kaiser-FIR, polyfase), vertraging, testen |

@@ -153,3 +153,85 @@ export function normalizeGain(m: LoudnessResult, t: LoudTarget): { db: number; l
   if (m.truePeak != null && m.truePeak + want > t.ceiling) return { db: t.ceiling - m.truePeak, limited: true };
   return { db: want, limited: false };
 }
+
+/** Wat het normaliseren deed: de luidheid en true peak van het bestand, en of het plafond het doel tegenhield. */
+export interface LoudDone {
+  lufs: number;
+  truePeak: number;
+  limited: boolean;
+}
+
+/**
+ * Een limiter zonder vertraging (offline): de pieken onder `ceil` (lineair), met 5 ms
+ * vooruitkijken en een zachte aanzet en loslating, zodat er geen tik komt.
+ */
+export function limitPeaks(ch: Float32Array[], sr: number, ceil: number) {
+  const n = ch[0]?.length ?? 0;
+  if (!n) return;
+  const look = Math.max(1, Math.round(sr * 0.005));
+  const need = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let p = 0;
+    for (const c of ch) p = Math.max(p, Math.abs(c[i]));
+    need[i] = p > ceil ? ceil / p : 1;
+  }
+  // Het minimum over [i - look, i + look] (wachtrij), daarna een gemiddelde over `look`:
+  // zo begint het dempen vóór de piek en is het bij de piek zelf minstens zo diep.
+  const mn = new Float32Array(n);
+  const q: number[] = [];
+  let head = 0;
+  for (let j = 0; j < n + look; j++) {
+    if (j < n) {
+      while (q.length > head && need[q[q.length - 1]] >= need[j]) q.pop();
+      q.push(j);
+    }
+    const i = j - look;
+    if (i < 0) continue;
+    while (q[head] < i - look) head++;
+    mn[i] = need[q[head]];
+  }
+  const rel = Math.exp(-1 / (sr * 0.06));
+  // Lopend gemiddelde over de laatste `look` waarden; vóór het begin telt 1 (niets dempen).
+  let sum = look;
+  let env = 1;
+  for (let i = 0; i < n; i++) {
+    sum += mn[i] - (i >= look ? mn[i - look] : 1);
+    const avg = Math.min(mn[i], sum / look);
+    env = Math.min(avg, env + (1 - env) * (1 - rel));
+    for (const c of ch) c[i] *= env;
+  }
+}
+
+/**
+ * De mix op het luidheidsdoel zetten (in plaats): meten, versterken tot het doel, en
+ * wat dan boven het plafond komt met een limiter eronder (zoals een podcastmaster).
+ * Daarna opnieuw meten en zo nodig nog een keer bijstellen. Stilte of geen doel: null.
+ */
+export function loudnessTo(ch: Float32Array[], sr: number, t: LoudTarget | null | undefined): LoudDone | null {
+  if (!t) return null;
+  let m = measureLoudness(ch, sr);
+  if (m.integrated == null) return null;
+  // Iets onder het plafond limiteren: tussen de monsters kan de echte piek hoger liggen.
+  let ceilDb = t.ceiling - 0.3;
+  let limited = false;
+  for (let round = 0; round < 4; round++) {
+    const want = t.lufs - (m.integrated ?? t.lufs);
+    if (Math.abs(want) > 0.05) {
+      const k = Math.pow(10, want / 20);
+      for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= k;
+    }
+    let mx = 0;
+    for (const c of ch) for (let i = 0; i < c.length; i++) mx = Math.max(mx, Math.abs(c[i]));
+    if (mx > Math.pow(10, ceilDb / 20)) {
+      limitPeaks(ch, sr, Math.pow(10, ceilDb / 20));
+      limited = true;
+    }
+    m = measureLoudness(ch, sr);
+    const tp = m.truePeak ?? -100;
+    // Echte piek nog boven het plafond: de limiter iets dieper en opnieuw.
+    if (tp > t.ceiling) ceilDb -= tp - t.ceiling + 0.1;
+    else if (m.integrated != null && Math.abs(m.integrated - t.lufs) < 0.3) break;
+  }
+  if (m.integrated == null) return null;
+  return { lufs: m.integrated, truePeak: m.truePeak ?? -100, limited };
+}

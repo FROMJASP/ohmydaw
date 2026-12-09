@@ -13,6 +13,17 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-09",
+    title: "A recorder for your own website",
+    items: [
+      "Schools, courses and studios can now put an OhMyDAW recorder on their own site with a few lines of code. Students record their homework right on the page, no install needed.",
+      "It works in Safari, Chrome, Firefox and Edge, on phones and laptops. Record, listen back, trim the start and end, cut out a mistake, add a fade, and press Done.",
+      "The take comes out as an mp3 (or wav) at a set loudness, and goes straight to the site that asked for it. The audio never passes through OhMyDAW.",
+      "If the page reloads or the phone drops the tab halfway through, the take is still there when you come back.",
+    ],
+    media: [{ src: "/devlog/embed-recorder.jpg", alt: "The OhMyDAW recorder on a web page: a waveform with trim handles, a selected part to cut out, fades and a Done button" }],
+  },
+  {
     date: "2026-12-08",
     version: "0.252.0",
     title: "Polyphonic aftertouch",

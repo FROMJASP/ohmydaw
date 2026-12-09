@@ -67,6 +67,8 @@ export function NewVersion() {
   }, []);
 
   useEffect(() => {
+    // De insluitbare opnemer (docs/embed.md) staat op de pagina van een ander: daar nooit "Reload".
+    if (location.pathname.startsWith("/embed")) return;
     let start: string | null = null;
     let alive = true;
     const check = async () => {

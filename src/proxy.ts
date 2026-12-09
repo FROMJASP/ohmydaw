@@ -6,6 +6,7 @@
 // statische build (scripts/serve-studio.mjs). Met inloggen doet de proxy niets.
 
 import { NextResponse, type NextRequest } from "next/server";
+import { frameAncestors, partnerOf } from "@/lib/embedPartners";
 
 const APP_ORIGINS = new Set(["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]);
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
@@ -23,6 +24,14 @@ function cors(h: Headers, origin: string) {
 }
 
 export function proxy(req: NextRequest) {
+  // De insluitbare opnemer (docs/embed.md): alleen in een iframe bij een bekende partner.
+  if (req.nextUrl.pathname.startsWith("/embed")) {
+    const res = NextResponse.next();
+    const p = partnerOf(req.nextUrl.searchParams.get("partner"));
+    res.headers.set("Content-Security-Policy", `frame-ancestors ${frameAncestors(p)}`);
+    res.headers.set("Referrer-Policy", "strict-origin");
+    return res;
+  }
   const origin = req.headers.get("origin");
   if (!allowed(origin)) return NextResponse.next();
   if (req.method === "OPTIONS") {
@@ -35,4 +44,4 @@ export function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: "/api/:path*" };
+export const config = { matcher: ["/api/:path*", "/embed/:path*"] };

@@ -472,10 +472,24 @@ export function flacFile(ch: Channels, sr: number, bits: 16 | 24, dither = bits 
 
 // ---------------------------------------------------------------- MP3
 
-/** MP3 met LAME (lamejs, LGPL-3.0); alleen 32, 44,1 en 48 kHz, 1 of 2 kanalen. */
-export async function mp3File(ch: Channels, sr: number, kbps: number): Promise<Uint8Array> {
+/**
+ * LAME zet bij een vaste bitrate het geluid zachter (de kolom `scale` van zijn presets, ook in lamejs):
+ * tot 160 kbps 0,95 (-0,45 dB), 192 0,97, 224 0,98, vanaf 256 niets. Gemeten met ffmpeg, gelijk voor
+ * elke frequentie en elk niveau.
+ */
+export function lameScale(kbps: number): number {
+  return kbps >= 256 ? 1 : kbps >= 224 ? 0.98 : kbps >= 192 ? 0.97 : 0.95;
+}
+
+/**
+ * MP3 met LAME (lamejs, LGPL-3.0); alleen 32, 44,1 en 48 kHz, 1 of 2 kanalen. `keepLevel` maakt het
+ * zachter zetten van LAME vooraf ongedaan, zodat een luidheidsdoel ook in de mp3 klopt; gebruik het
+ * alleen als er onder vol bereik ruimte is (een plafond van -1 dBTP is genoeg tot 160 kbps).
+ */
+export async function mp3File(ch: Channels, sr: number, kbps: number, keepLevel = false): Promise<Uint8Array> {
   const { Mp3Encoder } = await import("@breezystack/lamejs");
-  const q = quantize(ch, 16, true);
+  const up = keepLevel ? 1 / lameScale(kbps) : 1;
+  const q = quantize(up === 1 ? ch : ch.map((c) => c.map((v) => v * up)), 16, true);
   const nc = Math.min(2, ch.length);
   const n = ch[0]?.length ?? 0;
   const enc = new Mp3Encoder(nc, sr, kbps);
