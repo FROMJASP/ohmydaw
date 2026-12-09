@@ -144,4 +144,3 @@ kunnen? Download de app" met een ×; weg blijft weg (`ohmydaw-embed-more` in loc
 
 - Verder bewerken dan knippen, bijsnijden en fades (geen volume per stuk, geen ruisonderdrukking).
 - Een stereo-opname (alles is mono; voor stemwerk is dat de bedoeling).
-- De export van de studio met `keepLevel` (een mp3 met luidheidsdoel komt daar 0,45 dB te zacht uit).

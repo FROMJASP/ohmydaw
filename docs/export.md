@@ -105,7 +105,9 @@ Stems worden niet genormaliseerd: samen zijn ze de mix (headless getest onder -8
 **Coderen** (`src/lib/audioOut.ts`, zonder browser): WAV (PCM of IEEE float), AIFF (big-endian,
 80-bit samplerate), FLAC zelf geschreven (blokken van 4096, constant/vast orde 0-4/letterlijk per
 subframe, Rice met verdeling, mid/side als dat kleiner is, CRC-8 en CRC-16; MD5 leeg, dat mag), MP3
-met LAME via `@breezystack/lamejs` (LGPL-3.0, alleen geladen bij MP3). Snelheid op de Mini voor
+met LAME via `@breezystack/lamejs` (LGPL-3.0, alleen geladen bij MP3). LAME zet een vaste bitrate onder
+256 kbps zachter (192: 0,26 dB, tot 160: 0,45 dB); na een luidheidsdoel (Master, of Mix op LUFS) heft
+`mp3KeepLevel` dat vooraf op, zodat het doel ook in de mp3 klopt, behalve als de pieken dan zouden clippen. Snelheid op de Mini voor
 3 min stereo: FLAC 24 bit ~6 s, omzetten 48 naar 44,1 kHz ~3,5 s, WAV 0,3 s.
 
 **Waarom geen AAC**: de patenten op AAC (Via LA) lopen nog en er is geen vrije encoder die we mee
@@ -131,7 +133,8 @@ overschrijven, submap is één veilige naam). `saveBounce(file, name, reveal)` v
 - `tsx scripts/verify-export.ts` (in `verify:theory`): bereik (ook gesleept), randen slepen, snelknoppen, het
   namenvoorbeeld, presets (terugzetten, herkennen, schoonmaken, samenvoegen), namen, oude instellingen, formaten,
   omzetten (lengte, niveau, toon, terugvouwen, heen en terug), en elk formaat door ffmpeg: WAV, AIFF en
-  FLAC monster voor monster gelijk, 32 float exact, MP3 lengte en niveau, dither.
+  FLAC monster voor monster gelijk, 32 float exact, MP3 lengte en niveau, MP3 met luidheidsdoel binnen
+  0,1 LU (ffmpeg ebur128), dither.
 - `cargo test -p ohmydaw-project export_`.
 - `tests/e2e/export.mjs` (Chromium en WebKit, in run.mjs): overzicht, slepen wordt de selectie, spatie speelt en
   stopt, Enter in een getalveld exporteert niet, preset kiest het doel, Esc sluit.

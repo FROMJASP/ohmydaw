@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { cleanExport, effective, fileName, resolveRange, defaultExport, safeName, dragEdge, previewFiles, rangeButton, sectionSpans } from "../src/lib/exportPlan";
 import { applyExportPreset, BUILT_IN_EXPORT_PRESETS, cleanExportPresets, matchExportPreset, presetFrom } from "../src/lib/exportPresets";
 import { cleanPresetSync, mergePresets } from "../src/lib/presetClean";
-import { aiffFile, flacFile, fitLength, lastSound, mp3File, normalizePeak, padSilence, peakOf, quantize, resampleTo, toDb, toMono, wavFile } from "../src/lib/audioOut";
+import { loudnessTo } from "../src/lib/loudness";
+import { aiffFile, flacFile, fitLength, lastSound, mp3File, mp3KeepLevel, normalizePeak, padSilence, peakOf, quantize, resampleTo, toDb, toMono, wavFile } from "../src/lib/audioOut";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -210,6 +211,40 @@ async function files() {
     near("MP3: lengte (s)", got.length / 2 / 44100, 3, 0.06);
     const left = got.filter((_, i) => i % 2 === 0);
     near("MP3: niveau (dB)", toDb(rms(left, 10000, 120000) / (0.5 / Math.SQRT2)), 0, 0.3);
+  }
+  // MP3 met een luidheidsdoel (Master, of Mix op LUFS): zoals runExport, eerst naar het doel, dan coderen
+  // met mp3KeepLevel. LAME zet een vaste bitrate tot 160 kbps 0,45 dB zachter; ffmpeg moet het doel meten.
+  {
+    const sr = 48000;
+    const n = sr * 8;
+    let seed = 3;
+    let lp = 0;
+    const voice = Array.from({ length: 2 }, () => new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      lp += 0.15 * (seed / 2 ** 32 - 0.5 - lp);
+      const env = Math.max(0, Math.sin(Math.PI * 3 * (i / sr))) ** 2;
+      const v = (lp * 2 + 0.3 * Math.sin((2 * Math.PI * 220 * i) / sr)) * env * 0.08;
+      voice[0][i] = v;
+      voice[1][i] = v * 0.8;
+    }
+    const lufsOf = (bytes: Uint8Array) => {
+      writeFileSync(join(dir, "loud.mp3"), bytes);
+      const out = execFileSync("sh", ["-c", `ffmpeg -hide_banner -nostats -i '${join(dir, "loud.mp3")}' -af ebur128=peak=true -f null - 2>&1`]).toString();
+      const sum = out.slice(out.lastIndexOf("Summary"));
+      return { I: Number(/I:\s+(-?[\d.]+) LUFS/.exec(sum)?.[1]), TP: Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(sum)?.[1]) };
+    };
+    for (const [lufs, kbps] of [[-16, 128], [-14, 192], [-16, 320]] as const) {
+      const ch = voice.map((c) => c.slice());
+      const done = loudnessTo(ch, sr, { lufs, ceiling: -1 });
+      check(`MP3 ${kbps} kbps op ${lufs}: niveau houden mag`, mp3KeepLevel(ch, kbps, !!done), true);
+      const r = lufsOf(await mp3File(ch, sr, kbps, mp3KeepLevel(ch, kbps, !!done)));
+      near(`MP3 ${kbps} kbps met doel ${lufs} LUFS (ffmpeg)`, r.I, lufs, 0.1);
+      check(`MP3 ${kbps} kbps: true peak onder 0`, r.TP < 0, true);
+    }
+    // Zonder doel blijft het zoals het was; met pieken tegen vol bereik ook (anders zou het clippen).
+    check("MP3 zonder luidheidsdoel: geen keepLevel", mp3KeepLevel(voice, 128, false), false);
+    check("MP3 met pieken op vol bereik: geen keepLevel", mp3KeepLevel([new Float32Array([0, 0.99, -0.5])], 128, true), false);
   }
   rmSync(dir, { recursive: true, force: true });
 }

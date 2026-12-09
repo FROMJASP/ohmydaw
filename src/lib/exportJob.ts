@@ -15,7 +15,7 @@ import { audioContext } from "./audio";
 import { measureLoudness } from "./loudness";
 import { zipStore } from "./zip";
 import { projectFiles } from "./projectFiles";
-import { aiffFile, fitLength, flacFile, lastSound, mp3File, normalizePeak, padSilence, peakOf, resampleTo, toDb, toMono, wavFile, MIME, type Channels } from "./audioOut";
+import { aiffFile, fitLength, flacFile, lastSound, mp3File, mp3KeepLevel, normalizePeak, padSilence, peakOf, resampleTo, toDb, toMono, wavFile, MIME, type Channels } from "./audioOut";
 import { effective, fileName, safeName, EXT, type BarRange, type ExportSettings, type ExportTarget, type TargetSettings } from "./exportPlan";
 import { timeMap } from "./tempoMap";
 import type { Effect } from "./effects";
@@ -90,7 +90,8 @@ const abort = (s: AbortSignal) => {
   if (s.aborted) throw new DOMException("Export cancelled", "AbortError");
 };
 
-async function encode(ch: Channels, sr: number, t: TargetSettings & { sampleRate: number }): Promise<Uint8Array> {
+/** `loud`: er is op een luidheidsdoel gezet, dus een mp3 moet dat niveau houden (mp3KeepLevel). */
+async function encode(ch: Channels, sr: number, t: TargetSettings & { sampleRate: number }, loud = false): Promise<Uint8Array> {
   const dither = t.dither && t.bits === 16;
   switch (t.format) {
     case "aiff":
@@ -98,7 +99,7 @@ async function encode(ch: Channels, sr: number, t: TargetSettings & { sampleRate
     case "flac":
       return flacFile(ch, sr, t.bits === 16 ? 16 : 24, dither);
     case "mp3":
-      return mp3File(ch, sr, t.kbps);
+      return mp3File(ch, sr, t.kbps, mp3KeepLevel(ch, t.kbps, loud));
     default:
       return wavFile(ch, sr, t.bits, dither);
   }
@@ -206,16 +207,20 @@ export async function runExport(job: ExportJob): Promise<ExportResult> {
     if (auto && i === 0 && !measureFirst) frames = autoLength(ch);
     ch = fitLength(ch, frames);
     if (t.mono) ch = toMono(ch);
+    let loud = false;
     // De nabewerking van het doel (stems blijven zoals ze klinken, zodat ze samen de mix zijn).
     if (part.id === null) {
-      if (target === "master") limited = !!applyLoudness(asBuffer(ch, sr), t.loudness)?.limited;
-      else if (target === "premaster") normalizePeak(ch, t.headroom);
+      const goal = target === "master" ? t.loudness : target === "mix" && t.normalize.kind === "lufs" ? t.normalize : null;
+      if (goal) {
+        const done = applyLoudness(asBuffer(ch, sr), goal);
+        limited = !!done?.limited;
+        loud = !!done;
+      } else if (target === "premaster") normalizePeak(ch, t.headroom);
       else if (target === "mix" && t.normalize.kind === "peak") normalizePeak(ch, t.normalize.db);
-      else if (target === "mix" && t.normalize.kind === "lufs") limited = !!applyLoudness(asBuffer(ch, sr), t.normalize)?.limited;
       if (!main) main = { ch };
     } else if (!main) main = { ch };
     ch = padSilence(ch, pre, post);
-    const bytes = await encode(ch, sr, t);
+    const bytes = await encode(ch, sr, t, loud);
     abort(signal);
     const name =
       target === "stems"

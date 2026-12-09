@@ -482,6 +482,14 @@ export function lameScale(kbps: number): number {
 }
 
 /**
+ * Mag een mp3 het zachter zetten van LAME opheffen (`keepLevel`)? Alleen na een luidheidsdoel (dan moet
+ * het niveau kloppen) en als de pieken er dan nog onder vol bereik blijven; anders zou het clippen.
+ */
+export function mp3KeepLevel(ch: Channels, kbps: number, loudness: boolean): boolean {
+  return loudness && peakOf(ch) / lameScale(kbps) <= 0.999;
+}
+
+/**
  * MP3 met LAME (lamejs, LGPL-3.0); alleen 32, 44,1 en 48 kHz, 1 of 2 kanalen. `keepLevel` maakt het
  * zachter zetten van LAME vooraf ongedaan, zodat een luidheidsdoel ook in de mp3 klopt; gebruik het
  * alleen als er onder vol bereik ruimte is (een plafond van -1 dBTP is genoeg tot 160 kbps).
