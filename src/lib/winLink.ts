@@ -177,6 +177,9 @@ export async function openProjectWindow(song: string, kind: "edit" | "mix", titl
     minWidth: Math.min(480, W),
     minHeight: 360,
     acceptFirstMouse: true,
+    // Slepen binnen de pagina (browser, clips, sporen) en bestanden uit de Finder doet de pagina zelf: met de
+    // bestandssleep van Tauri aan kreeg WebKit (Mac) of WebView2 (Windows) geen drop (docs/layers.md).
+    dragDropEnabled: false,
     titleBarStyle: "overlay",
     hiddenTitle: true,
   });

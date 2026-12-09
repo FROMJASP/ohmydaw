@@ -217,6 +217,11 @@ nooit een tweede.
   plek die het instrument van een spoor leest: denk aan de lagen (`layersOf`). Venster `InstrumentLayers.tsx`. **Nooit
   `closest("[data-strip]")`**: `<html>` draagt `data-strip` (uiterlijk); gebruik `.strip[data-strip]`. Testen:
   `verify-layers.ts`, parity `layers`, motortests `instrumentlagen_...` en `laag_speelt_...`, `tests/e2e/layers.mjs`.
+  **Elke lege plek in Edit** (9-12-2026, app 0.259.0, Jasper: plug-in in het Edit-scherm slepen deed niets): `emptyDrop` op
+  `.edit` maakt een nieuw spoor van alles wat geen doel claimde (`claimDrop` in `deviceOver`): rij "+ New track",
+  linialen, Click, Always recording; effect op de master-baan gaat in de master. **Tauri's bestandssleep staat uit**
+  (`dragDropEnabled: false` op elk venster, `verify-windows.ts` eist het): met hem aan kreeg WebKit op de Mac en
+  WebView2 op Windows geen HTML-drop. Bestanden uit de Finder komen via `dataTransfer.files`.
 - **Inspector** (`Inspector` in `MixWindow.tsx`): de strook van het gekozen spoor en
   de master, zoals in Logic; een paneel van de indeling. Commando `inspector` (Logic: I).
 - **Instrument bovenaan de strook** (3-12-2026, Jasper: "het eerste in je signal pad"): `StripSpec.instrument`

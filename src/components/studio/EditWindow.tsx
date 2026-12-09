@@ -172,7 +172,7 @@ import { aliasCount, makeAlias, makeUnique, syncAliases } from "@/lib/clipAlias"
 import { timeMap, type TimeMap } from "@/lib/tempoMap";
 import { transposeClip } from "@/lib/transpose";
 import { mouseHolds, mouseMods } from "@/lib/mouseMods";
-import { canLayerOn, dragDevice, planDrop, showDropHint, type DropHow, type DropTarget } from "@/lib/deviceDrop";
+import { canLayerOn, claimDrop, dragDevice, dropClaimed, planDrop, showDropHint, type DropHow, type DropTarget } from "@/lib/deviceDrop";
 import { DROP, LAYERS } from "@/i18n/layers";
 import { cleanSpotView, formatAt, formatSpan, type SpotView } from "@/lib/spotView";
 import { autoTrack, razorClear, razorCopy, razorDuplicate, razorMove, razorPaste, razorSplit, type RazorArea, type RazorClip } from "@/lib/razor";
@@ -7933,6 +7933,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    */
   function deviceOver(e: React.DragEvent, trackId: string | null): boolean {
     if (!e.dataTransfer.types.includes(DEVICE_DRAG)) return false;
+    // Dit doel heeft hem: de vangplek van het hele venster (`emptyDrop`) laat hem dan met rust.
+    claimDrop(e);
     if (recording) return true;
     const dev = dragDevice();
     const target = dropTargetOf(trackId);
@@ -8044,6 +8046,23 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (inst) placeInstrument(id, dev, "replace");
     else addEffectFrom(id, dev);
   }
+  /**
+   * De vangplek van het hele Edit-venster: wat uit de browser op een plek valt die zelf niets aanneemt (de rij "+ New
+   * track", een liniaal, Click, Always recording, de lege tijdlijn) geeft een nieuw spoor, met het label erbij.
+   * Doelen die het wel aannemen (sporen, de lege plek, de master) gaan voor: `claimDrop` in `deviceOver`.
+   */
+  const emptyDrop = {
+    onDragOver: (e: React.DragEvent) => {
+      if (dropClaimed(e) || !e.dataTransfer.types.includes(DEVICE_DRAG)) return;
+      deviceOver(e, null);
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (e.defaultPrevented || !e.dataTransfer.types.includes(DEVICE_DRAG)) return;
+      e.preventDefault();
+      setDropLane(null);
+      dropOnNewTrack(e.dataTransfer);
+    },
+  };
   const applyDeviceRef = useRef((id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev)));
   applyDeviceRef.current = (id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev));
   /**
@@ -8983,7 +9002,20 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // zijn bovenrand (dubbelklik terug), bewaard in de studiostand.
   const masterH = dragH?.id === "__master" ? dragH.h : (pseudoHeights.__master ?? PSEUDO_LOW);
   const masterLane = (
-    <div className={`lane trk masterlane ${laneHidden("__master") ? "ghost" : ""}`}>
+    <div
+      className={`lane trk masterlane ${laneHidden("__master") ? "ghost" : ""}`}
+      // Een effect uit de browser op de master; een instrument geeft (via de vangplek van het venster) een nieuw spoor.
+      onDragOver={(e) => {
+        const dev = dragDevice();
+        if (!dev || !isInstrumentDevice(dev)) deviceOver(e, "__master");
+      }}
+      onDrop={(e) => {
+        const device = readDevice(e.dataTransfer);
+        if (!device || isInstrumentDevice(device)) return;
+        e.preventDefault();
+        applyDevice("__master", device, e);
+      }}
+    >
       <div
         className={`hd th s-${headSize(masterH)}`}
         style={{ height: masterH }}
@@ -10930,7 +10962,7 @@ tb("grid") && (
         )}
 
         {/* tijdlijn */}
-        <div className={`edit ${timeBottom && rulers.minsec ? "tbottom" : ""} ${layout.headers === "right" ? "hdr-right" : ""} ${layout.parts.inserts ? "with-ins" : ""} ${layout.vertical ? "vertical" : ""}`} ref={editRef} style={{ order: 50 }}>
+        <div className={`edit ${timeBottom && rulers.minsec ? "tbottom" : ""} ${layout.headers === "right" ? "hdr-right" : ""} ${layout.parts.inserts ? "with-ins" : ""} ${layout.vertical ? "vertical" : ""}`} ref={editRef} style={{ order: 50 }} {...emptyDrop}>
           {layout.vertical ? (
             <VerticalEdit
               columns={editRows.map(({ tr, i, depth }, rowIx) => ({

@@ -25,8 +25,23 @@ gesleept wordt (`setDragDevice`).
 | instrument | spoor met instrument | klein menu: Replace ..., Add as layer, New track below (Esc breekt af) |
 | instrument met Shift | spoor met instrument | meteen een laag |
 | instrument met Alt | spoor met instrument | vervangt de eerste laag (de andere blijven) |
-| iets | lege plek | nieuw spoor ermee (een instrument geeft zijn naam) |
-| instrument | master, groep, map, VCA, Click | niet (grijs label) |
+| iets | lege plek, rij "+ New track", liniaal, Click, Always recording, elke andere plek in Edit die zelf niets neemt | nieuw spoor ermee (een instrument geeft zijn naam) |
+| effect | master-baan in Edit | in de master |
+| instrument | master-baan in Edit | nieuw spoor (via de vangplek) |
+| instrument | master, groep, map, VCA in de Mix | niet (grijs label) |
+
+**De vangplek van Edit** (9-12-2026, Jasper: "als ik een plugin mn edit scherm insleep gebeurt er niks terwijl je zal
+verwacht dat er een nieuwe track wordt gemaakt"): `emptyDrop` in EditWindow staat op `.edit` zelf. Elk doel dat een
+sleep uit de browser behandelt roept `deviceOver` aan, en dat zet `claimDrop(e)` op het event; komt de dragover bij
+`.edit` aan zonder claim, dan is het een nieuw spoor (`deviceOver(e, null)`), en een drop die niemand afhandelde
+(`defaultPrevented`) ook. Een nieuw doel in Edit hoeft dus niets te doen om niet overschreven te worden, zolang het
+`deviceOver` gebruikt.
+
+**Tauri's bestandssleep staat uit** (`dragDropEnabled: false` in `tauri.conf.json`, `winLink.ts`, `CarryOver.tsx`).
+Met hem aan houdt wry op de Mac elke sleep in de webview voor zich (`draggingEntered`/`performDragOperation` gaan niet
+naar WebKit, de handler van tauri-runtime-wry geeft altijd `true`) en krijgt WebView2 op Windows geen HTML-drop. De
+app gebruikt die Tauri-events nergens: bestanden uit de Finder komen via `dataTransfer.files`. `verify-windows.ts`
+(in `verify:native`) eist het voor elk venster.
 
 Shift en Alt zijn handelingen in `mouseMods.ts` (`layerDrop`, `replaceDrop`), dus in te stellen onder Customize >
 Mouse. Enter in de browser (geen muis) vervangt. De drumkit kan geen laag zijn (zijn geluid gaat als stem buiten de
@@ -71,7 +86,8 @@ die laag (de andere even gedempt), legt het geluid op een nieuw spoor eronder en
 - `verify:parity` variant `layers`: eigen synth tot B3 plus een sampler vanaf C4 en aanslag 50 plus een gedempte laag,
   nagerekend als losse sporen (-96 dB, freeze tegen live bit voor bit).
 - `tests/e2e/layers.mjs`: elk sleepdoel met het label, het keuzemenu en Esc, Shift en Alt, het lagenvenster, Undo, Mix,
-  inspector, rack, Session, en in de app een plug-in als laag en op de lege plek. Chromium en WebKit.
+  inspector, rack, Session, de vangplek van Edit (rij "+ New track", liniaal, Click, master-baan), een echte muissleep,
+  en in de app een plug-in als laag en op de lege plek. Chromium en WebKit.
 
 ## Nog niet
 

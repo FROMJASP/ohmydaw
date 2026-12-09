@@ -63,7 +63,7 @@ async function carry(): Promise<boolean> {
 
   const old = await WebviewWindow.getByLabel(CARRY_WINDOW);
   await old?.destroy().catch(() => {});
-  const w = new WebviewWindow(CARRY_WINDOW, { url: `${apiBase()}/carry`, visible: false, focus: false, title: "OhMyDAW" });
+  const w = new WebviewWindow(CARRY_WINDOW, { url: `${apiBase()}/carry`, visible: false, focus: false, title: "OhMyDAW", dragDropEnabled: false });
   w.once("tauri://error", () => finish(false));
 
   const ok = await done;

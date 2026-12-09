@@ -65,6 +65,14 @@ export function planDrop(dev: BrowserDevice, t: DropTarget, how: DropHow = "auto
 /** Of een laag hier kan (voor het keuzemenu). */
 export const canLayerOn = (dev: BrowserDevice, t: DropTarget) => dev.kind !== "kit" && layerable(t.instrument ?? null) && (t.layers ?? 1) < MAX_LAYERS;
 
+/**
+ * Een doel dat een sleep uit de browser behandelt zet dat op het event; een vangplek eromheen (de lege plekken van het
+ * Edit-venster) laat zo'n event dan met rust, ook als het doel zegt dat het hier niet kan.
+ */
+const claims = new WeakSet<Event>();
+export const claimDrop = (e: { nativeEvent: Event }) => void claims.add(e.nativeEvent);
+export const dropClaimed = (e: { nativeEvent: Event }) => claims.has(e.nativeEvent);
+
 // ---------------------------------------------------------------- het label naast de muis
 
 let el: HTMLDivElement | null = null;

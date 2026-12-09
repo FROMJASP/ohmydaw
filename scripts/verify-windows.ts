@@ -57,11 +57,18 @@ for (const file of [...walk("src"), ...walk("src-tauri/src")]) {
   const text = read(file);
   if (!/new WebviewWindow\(|WebviewWindowBuilder::new\(/.test(text)) continue;
   ok(file in KNOWN, `${file} maakt vensters${file in KNOWN ? "" : ": nieuw, zet zijn labels in KNOWN in scripts/verify-windows.ts en in de capabilities"}`);
+  // Slepen doet de pagina zelf (browser, clips, sporen, bestanden uit de Finder). Met de bestandssleep van Tauri aan
+  // houdt wry op de Mac en WebView2 op Windows elke sleep voor zich en krijgt de pagina geen drop (docs/layers.md).
+  for (const m of text.matchAll(/new WebviewWindow\(([^;]*);/g))
+    ok(/dragDropEnabled:\s*false/.test(m[1]), `${file}: venster met dragDropEnabled: false`);
+  if (/WebviewWindowBuilder::new\(/.test(text)) ok(/\.disable_drag_drop_handler\(\)/.test(text), `${file}: venster met disable_drag_drop_handler()`);
 }
+for (const w of (conf.app?.windows ?? []) as { label?: string; dragDropEnabled?: boolean }[])
+  ok(w.dragDropEnabled === false, `tauri.conf.json: venster "${w.label ?? "main"}" met dragDropEnabled: false`);
 for (const [label, from] of labels) ok(allowed(label), `venster "${label}" (${from}) staat in de capabilities`);
 
 if (fails) {
-  console.log(`\n${fails} fout(en): zet het label in src-tauri/capabilities/default.json (windows).`);
+  console.log(`\n${fails} fout(en): zie de regels met FOUT hierboven.`);
   process.exit(1);
 }
 console.log("Alle vensters mogen de app aanroepen.");

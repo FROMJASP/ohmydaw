@@ -138,6 +138,32 @@ ok(r.hint === "New track with Delay", "label: lege plek", JSON.stringify(r));
 await settle();
 ok((await p.locator(TRK).count()) === before + 2, "nieuw spoor voor Delay");
 
+// 8b. Elke andere plek in Edit die zelf niets aanneemt geeft ook een nieuw spoor, met het label (Jasper, 9-12-2026: "als
+// ik een plugin mn edit scherm insleep gebeurt er niks"): de rij "+ New track", een liniaal, Click, en een instrument op
+// de master. Een effect op de master gaat in de master.
+const count = () => p.locator(TRK).count();
+for (const [row, target, what] of [["Delay", ".lane.addrow > .tl", "rij + New track"], ["Delay", ".rulers:not(.bottom) .tl", "liniaal"], ["Delay", ".lane.special-click > .tl", "Click"]]) {
+  if (!(await p.locator(target).count())) continue;
+  const n = await count();
+  r = await drag(row, target);
+  await settle();
+  ok(r.hint === `New track with ${row}` && (await count()) === n + 1, `${what}: nieuw spoor`, JSON.stringify(r));
+}
+let n0 = await count();
+r = await drag("Chorus", ".masterlane > .tl");
+await settle();
+ok(/^Add Chorus to /.test(r.hint) && (await count()) === n0, "effect op de master-baan: in de master", JSON.stringify(r));
+await place("instruments");
+r = await drag("Keys", ".masterlane > .tl");
+await settle();
+ok(r.hint === "New track with Keys" && (await count()) === n0 + 1, "instrument op de master-baan: nieuw spoor", JSON.stringify(r));
+// En een echte sleep met de muis (Playwright), niet alleen nagebootste events.
+n0 = await count();
+await p.locator(".brw .br.device", { hasText: "Lead" }).first().dragTo(p.locator(".lanefill > .tl"), { targetPosition: { x: 120, y: 10 } });
+await settle();
+ok((await count()) === n0 + 1 && (await p.locator(`${TRK} .hd .nm`).last().textContent())?.trim() === "Lead", "echte muissleep: nieuw spoor Lead");
+await place("effects");
+
 // 9. Mix: op een insertvak op die plek, op de master geen instrument, de Click neemt niets, naast de stroken een nieuw spoor.
 await cmd("showMix");
 await p.waitForTimeout(600);
@@ -147,7 +173,8 @@ ok(r.hint === `Add Chorus to ${tname}`, "label: effect op een strook", JSON.stri
 await settle();
 ok((await p.locator(`${strip}`).first().locator(".sec.ins .slot.fx.on").first().textContent()) === "Chorus", "Chorus op het eerste vak (voor Reverb)");
 await place("instruments");
-r = await drag("Keys", ".mixer:not(.inspector) .strip.master", { noDrop: true });
+// Links op de strook: met meer sporen schuift de master onder de rand van de panelen.
+r = await drag("Keys", ".mixer:not(.inspector) .strip.master", { noDrop: true, dx: 12 });
 ok(r.bad && r.hint === "Instruments go on a track", "master: geen instrument", JSON.stringify(r));
 r = await drag("Keys", '.mixer:not(.inspector) .strip[data-strip="__click"]', { noDrop: true });
 ok(r.bad, "Click-strook neemt niets", JSON.stringify(r));
