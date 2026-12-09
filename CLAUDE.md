@@ -1155,6 +1155,14 @@ nooit een tweede.
   onder More grooves): `grooveSteps` (16 of 32), `GROOVES[g].bpm`; "Set tempo" (`ohmydaw-groove-tempo`, standaard aan)
   zet het tempo via `setTempoAtCursor`. Nooit open en gesloten hi-hat op dezelfde stap (verify-theory). Accent en ghost
   in `--hl` (was oranje). Test: `tests/e2e/patterns.mjs`.
+  **Rack, ronde 2** (10-12-2026, Jasper: "ons pattern scherm moet echt 10 duizend keer beter ... fl studio bestuderen en
+  namaken verbeterd"): DrumEditor heeft klasse `drumed rack` (CSS alleen onder `.rack`: de audio-editor deelt `.drumed`).
+  Kop in drie groepen (wat: spoor, instrument, patroon met + en ⋯-menu; hoe: 16|32, swing als knop, 1/16|1/8, Genre,
+  metronoom = Set tempo; rechts aanslagbaan, ▶, los, ×). Per klank: lampje (dempen, rechtsklik solo = de rest dempen),
+  pan- en volumeknop (`RackKnob`: slepen, Shift fijn, wiel, dubbelklik terug), naam met kleurstreep, stemming. Eigen kleur
+  per klank (`PAD_COLORS`, themakleuren); een stap toont zijn sterkte als vulling, wiel boven een stap zet hoe hard. Tellen
+  boven de stappen. Aanslagbaan alleen met de knop (`ohmydaw-rack-vel`). Docked zo hoog als de inhoud, los ook.
+  Nooit de klasse `vsel` in de studio (`.studio .vsel` is absoluut, van staand bewerken): de gekozen rij heet `rk-sel`.
 - **Drumsequencer**: een sequencer zoals de
   channel rack van FL Studio (`DrumEditor.tsx`), patroonblokken op de tijdlijn
   (`DrumClip.tsx`, `SongData.drumClips`), de kit en patronen in

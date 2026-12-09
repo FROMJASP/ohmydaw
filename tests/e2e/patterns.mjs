@@ -31,6 +31,22 @@ ok((await p.locator(".drumed .seg .b.on").first().textContent())?.trim() === "32
 const clap = await hitsOf("clap");
 ok(JSON.stringify(clap) === JSON.stringify([8, 24]), "clap op 3 van elke maat", JSON.stringify(clap));
 
+// Het rack (ronde 2): elke klank een eigen kleur, het wiel zet hoe hard, rechtsklik op het lampje is solo.
+ok(await p.locator(".drumed.rack .rk-ruler .rk-n.bar").count() === 2, "tellen boven de stappen, met de maten vet");
+const kick0 = p.locator(".drumed .pr:has(.pn) .st[data-v]").first();
+const v0 = Number(await kick0.getAttribute("data-v"));
+await kick0.hover();
+await p.mouse.wheel(0, -100);
+await p.waitForTimeout(200);
+const v1 = Number(await p.locator(".drumed .pr:has(.pn) .st[data-v]").first().getAttribute("data-v"));
+ok(v1 > v0, "wiel omhoog boven een stap maakt hem harder", `${v0} -> ${v1}`);
+await p.locator(".drumed .pr:has(.pn)").nth(1).locator(".rk-led").click({ button: "right" });
+await p.waitForTimeout(200);
+ok(await p.locator(".drumed .pr.muted").count() === 7, "rechtsklik op het lampje: alleen die klank speelt");
+await p.locator(".drumed .pr:has(.pn)").nth(1).locator(".rk-led").click({ button: "right" });
+await p.waitForTimeout(200);
+ok(await p.locator(".drumed .pr.muted").count() === 0, "nog eens: alles speelt weer");
+
 // Set tempo uit: House laat het tempo staan en gaat terug naar 16 stappen.
 await p.locator(".drumed .gtempo").click();
 await p.locator(".drumed .genre .osel").click();

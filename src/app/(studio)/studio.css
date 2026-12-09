@@ -2612,3 +2612,90 @@ html.native-menu .studio .appbar .menus { display: none; }
 /* De speler staat er altijd; zonder geluid een rustig leeg vak. */
 .studio .brw .bwave.none { cursor: var(--cur-default); }
 .studio .brw .bwave.none .bprog { display: none; }
+
+/* De stappensequencer, ronde 2 (10-12-2026, Jasper: "ons pattern scherm moet echt 10 duizend keer beter ontworpen ...
+   fl studio bestuderen en namaken verbeterd"). Zoals de channel rack: per klank een lampje (dempen, rechtsklik solo),
+   pan- en volumeknop, de naam en de stappen in groepjes van vier. Beter dan het origineel: elke klank zijn eigen kleur,
+   de stap toont hoe hard hij is als vulling, tellen boven de stappen, en het venster is zo hoog als de inhoud.
+   Alleen onder .rack: de audio-editor (.drumed.aed) deelt de basisklasse. */
+.studio .drumed.rack { height: auto; max-height: min(62vh, 560px); background: var(--bg14); }
+.studio .drumed.rack.float { max-height: none; }
+.studio .drumed.rack .dh { height: 38px; gap: 14px; padding: 0 8px 0 12px; }
+.studio .drumed.rack .rk-grp { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.studio .drumed.rack .rk-grp + .rk-grp { padding-left: 14px; border-left: 1px solid var(--ln7); }
+.studio .drumed.rack .rk-what { flex: 0 1 auto; }
+.studio .drumed.rack .dh .ttl { margin: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.studio .drumed.rack .rk-pat { display: inline-flex; align-items: center; gap: 2px; }
+.studio .drumed.rack .rk-pat .osel { min-width: 116px; max-width: 170px; font-weight: 600; }
+.studio .drumed.rack .dh .b { height: 24px; min-width: 24px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; }
+.studio .drumed.rack .dh .seg { gap: 0; border: 1px solid var(--ln10); border-radius: 4px; overflow: hidden; }
+.studio .drumed.rack .dh .seg .b { border: 0; border-radius: 0; height: 22px; min-width: 30px; }
+.studio .drumed.rack .dh .seg .b + .b { border-left: 1px solid var(--ln10); }
+.studio .drumed.rack .rk-swing { display: inline-flex; align-items: center; gap: 7px; }
+.studio .drumed.rack .rk-k { display: inline-flex; flex-direction: column; line-height: 1.05; min-width: 34px; }
+.studio .drumed.rack .rk-k small { font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.studio .drumed.rack .rk-k b { font-size: 12px; color: var(--lcd); }
+.studio .drumed.rack .rk-on .b { min-width: 34px; font-size: 10.5px; }
+.studio .drumed.rack .genre { gap: 7px; font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.studio .drumed.rack .genre .osel { min-width: 128px; text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+.studio .drumed.rack .gtempo.on, .studio .drumed.rack .rk-vel.on { color: var(--hl-text); background: color-mix(in srgb, var(--hl) 18%, var(--bg20)); }
+.studio .drumed.rack .rk-play.on { color: var(--green); }
+.studio .drumed.rack .rk-win { gap: 3px; }
+
+/* Rijen: de bediening links op een vaste breedte, de stappen vullen de rest. */
+.studio .drumed.rack .rows { padding: 4px 10px 10px; gap: 4px; }
+.studio .drumed.rack .pr { grid-template-columns: 244px minmax(0, 1fr); gap: 10px; }
+.studio .drumed.rack .rk-ctl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.studio .drumed.rack .rk-led { all: unset; flex: none; width: 10px; height: 10px; border-radius: 50%; cursor: var(--cur-pointer); background: var(--bg27); box-shadow: inset 0 1px 1px color-mix(in srgb, var(--shd) 60%, transparent); }
+.studio .drumed.rack .rk-led.on { background: var(--green); box-shadow: 0 0 6px color-mix(in srgb, var(--green) 55%, transparent); }
+.studio .drumed.rack .rk-knob { flex: none; cursor: var(--cur-grab, ns-resize); touch-action: none; }
+.studio .drumed.rack .rk-knob .rk-track { fill: none; stroke: var(--bg27); stroke-width: 2.4; stroke-linecap: round; }
+.studio .drumed.rack .rk-knob .rk-fill { fill: none; stroke: var(--pc, var(--hl)); stroke-width: 2.4; stroke-linecap: round; }
+.studio .drumed.rack .rk-knob .rk-cap { fill: var(--bg25); stroke: var(--ln15); stroke-width: 1; }
+.studio .drumed.rack .rk-knob .rk-tick { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.studio .drumed.rack .rk-swing .rk-knob .rk-fill { stroke: var(--hl); }
+.studio .drumed.rack .pn { flex: 1; min-width: 0; height: 26px; padding: 0 8px 0 10px; gap: 6px; border-radius: 4px; background: linear-gradient(180deg, var(--bg25), var(--bg21)); border: 1px solid var(--ln10); box-shadow: inset 3px 0 0 var(--pc); font-weight: 600; font-size: 11.5px; }
+.studio .drumed.rack .pn .rk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio .drumed.rack .pn .rk-smp { flex: none; color: var(--pc); }
+.studio .drumed.rack .pn:hover { border-color: var(--ln20); }
+.studio .drumed.rack .pn:active { background: color-mix(in srgb, var(--pc) 30%, var(--bg21)); color: var(--ink); }
+.studio .drumed.rack .pn.rk-sel { box-shadow: inset 3px 0 0 var(--pc), 0 0 0 1px color-mix(in srgb, var(--pc) 60%, transparent); }
+.studio .drumed.rack .pn.drop { outline: 2px dashed var(--pc); outline-offset: 1px; }
+.studio .drumed.rack .tune { flex: none; width: 30px; height: 22px; padding: 0; border-radius: 4px; background: var(--bg12); border-color: var(--ln10); color: var(--ink3); font-size: 11px; -moz-appearance: textfield; }
+.studio .drumed.rack .tune::-webkit-inner-spin-button { display: none; }
+.studio .drumed.rack .tune.set, .studio .drumed.rack .tune.note { color: var(--lcd); }
+.studio .drumed.rack .pr.muted .pn, .studio .drumed.rack .pr.muted .rk-knob { opacity: .45; }
+.studio .drumed.rack .pr.muted .steps { opacity: .35; }
+
+/* Stappen: vier per tel, de tellen om en om iets lichter; aan = gevuld in de kleur van de klank, zo hoog als hij klinkt. */
+.studio .drumed.rack .steps { grid-template-columns: repeat(var(--steps), minmax(12px, 1fr)); gap: 3px; }
+.studio .drumed.rack .st { position: relative; height: 26px; overflow: hidden; border-radius: 4px; border: 0; background: var(--bg21); box-shadow: inset 0 0 0 1px var(--ln7), inset 0 -2px 0 color-mix(in srgb, var(--shd) 25%, transparent); opacity: 1; }
+.studio .drumed.rack .st.odd { background: var(--bg18); }
+.studio .drumed.rack .st:nth-child(4n+1) { margin-left: 5px; }
+.studio .drumed.rack .st:first-child { margin-left: 0; }
+.studio .drumed.rack .st:hover { filter: none; box-shadow: inset 0 0 0 1px var(--pc); }
+.studio .drumed.rack .st.on, .studio .drumed.rack .st.acc, .studio .drumed.rack .st.ghost { background: color-mix(in srgb, var(--pc) 22%, var(--bg18)); opacity: 1; }
+.studio .drumed.rack .st > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pc); border-radius: 3px 3px 0 0; pointer-events: none; }
+.studio .drumed.rack .st.acc > i { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 65%, transparent); }
+.studio .drumed.rack .st.ghost > i { opacity: .55; }
+.studio .drumed.rack .st.now { outline: 0; box-shadow: inset 0 0 0 2px var(--ink); }
+.studio .drumed.rack .rk-ruler { height: 14px; }
+.studio .drumed.rack .rk-n.bar::before { content: ""; display: inline-block; width: 1px; height: 9px; margin-right: 3px; vertical-align: -1px; background: var(--ink3); }
+.studio .drumed.rack .rk-ruler .steps { align-items: end; }
+.studio .drumed.rack .rk-n { font-size: 9.5px; line-height: 1; color: var(--ink3); padding-left: 1px; white-space: nowrap; overflow: visible; }
+.studio .drumed.rack .rk-n:nth-child(4n+1) { margin-left: 5px; }
+.studio .drumed.rack .rk-n:first-child { margin-left: 0; }
+.studio .drumed.rack .rk-n.bar { color: var(--ink); font-weight: 700; }
+
+/* De aanslagbaan (knop met de staafjes): even breed als de stappen, in de kleur van de gekozen klank. */
+.studio .drumed.rack .vel { grid-template-columns: 244px minmax(0, 1fr); gap: 10px; padding: 8px 10px 10px; background: var(--bg12); }
+.studio .drumed.rack .vel .vh { justify-content: center; }
+.studio .drumed.rack .vel .vh span { font-size: 9.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink3); }
+.studio .drumed.rack .vbars { height: 70px; grid-template-columns: repeat(var(--steps), minmax(12px, 1fr)); gap: 3px; }
+.studio .drumed.rack .vb { background: var(--bg17); border-radius: 3px; }
+.studio .drumed.rack .vb.odd { background: var(--bg15); }
+.studio .drumed.rack .vb:nth-child(4n+1) { margin-left: 5px; }
+.studio .drumed.rack .vb:first-child { margin-left: 0; }
+.studio .drumed.rack .vb i, .studio .drumed.rack .vb.acc i, .studio .drumed.rack .vb.ghost i { left: 1px; right: 1px; background: var(--pc); border-radius: 3px 3px 0 0; }
+.studio .drumed.rack .vb.ghost i { opacity: .55; }
+.studio .drumed.rack .vb.now { outline: 1px solid var(--ink); }

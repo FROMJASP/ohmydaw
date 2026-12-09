@@ -13,6 +13,18 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-10",
+    title: "A new step sequencer",
+    items: [
+      "The step sequencer is rebuilt from the ground up. Every sound has its own colour, so you read a beat at a glance: kick red, snare yellow, hats teal.",
+      "Each step shows how hard it hits as a fill. Scroll over a step to make it harder or softer, no lane needed. The velocity lane is still one click away.",
+      "Per sound a light to mute it (right-click to solo), and small knobs for pan and volume. Right-click the name for decay, choke and tuning.",
+      "Beat numbers above the steps, swing as a knob, and the genre list with a metronome button that also sets the song tempo.",
+      "The sequencer is now exactly as tall as its sounds, docked or floating.",
+    ],
+    media: [{ src: "/devlog/rack.jpg", alt: "The new step sequencer with a drum & bass pattern: coloured steps per sound, knobs for pan and volume, beat numbers above" }],
+  },
+  {
     date: "2026-12-09",
     title: "Customize right in the studio",
     items: [

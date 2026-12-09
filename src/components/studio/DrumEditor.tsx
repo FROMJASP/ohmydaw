@@ -12,7 +12,7 @@
 import { EscClose } from "./useEscClose";
 import { constantMap } from "@/lib/tempoMap";
 import { Select } from "./Select";
-import { askConfirm } from "./Dialog";
+import { askConfirm, askText } from "./Dialog";
 import { useEffect, useRef, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import type { TrackSpec } from "@/lib/song";
@@ -32,6 +32,7 @@ import {
   type DrumClip,
   type DrumKit,
   type GrooveId,
+  type Pad,
   type Pattern,
 } from "@/lib/drums";
 import { auditionPad, loadKitSamples, scheduleDrums } from "@/lib/drumPlay";
@@ -287,22 +288,91 @@ export function DrumEditor({
   };
   const popOut = () => {
     const w = Math.min(window.innerWidth - 40, 1060);
-    onFloat(clampBox({ x: (window.innerWidth - w) / 2, y: Math.max(60, window.innerHeight * 0.18), w, h: 460 }));
+    // Zo hoog als wat er nu staat (geen lege ruimte onder de rijen).
+    const h = Math.min(window.innerHeight - 80, (winRef.current?.offsetHeight ?? 440) + 4);
+    onFloat(clampBox({ x: (window.innerWidth - w) / 2, y: Math.max(60, window.innerHeight * 0.18), w, h }));
   };
 
   const beats = Array.from({ length: pattern.steps }, (_, i) => i);
+  const setPad = (id: string, patch: Partial<Pad>) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+  // Solo zoals in FL Studio: rechtsklik op het lampje laat alleen deze klank spelen (de rest gedempt); nog eens: alles terug.
+  const soloPad = (id: string) =>
+    onKit((k) => {
+      const alone = k.pads.every((p) => (p.id === id ? !p.mute : p.mute));
+      return { ...k, pads: k.pads.map((p) => ({ ...p, mute: alone ? false : p.id !== id })) };
+    });
+  // Het menu van het patroon: nieuw, kopie, hernoemen, wissen, weggooien.
+  const patternItems = (): MenuItem[] => [
+    { kind: "title", label: pattern.name },
+    { label: s.newPattern, onClick: () => newPattern(false) },
+    { label: s.duplicatePattern, onClick: () => newPattern(true) },
+    {
+      label: s.renamePattern,
+      onClick: async () => {
+        const name = await askText(s.renamePattern.replace("…", ""), { value: pattern.name, ok: s.renamePattern.replace("…", ""), cancel: s.askCancel });
+        if (name?.trim()) editPattern((p) => ({ ...p, name: name.trim().slice(0, 30) }));
+      },
+    },
+    { label: s.clearPattern, onClick: () => editPattern((p) => ({ ...p, hits: emptyHits(kit.pads, p.steps) })) },
+    { kind: "sep" },
+    {
+      label: s.deletePattern,
+      disabled: kit.patterns.length < 2,
+      onClick: async () => {
+        if (!(await askConfirm(s.deletePatternAsk(pattern.name), { danger: true, ok: s.askDelete, cancel: s.askCancel }))) return;
+        const rest = kit.patterns.filter((p) => p.id !== pattern.id);
+        onKit((k) => ({ ...k, patterns: k.patterns.filter((p) => p.id !== pattern.id) }));
+        onPattern(rest[0].id);
+      },
+    },
+  ];
+  // De aanslagbaan: per computer aan of uit (de stappen tonen hun sterkte zelf al als vulling).
+  const [velOpen, setVelOpen] = useState(() => {
+    try {
+      return localStorage.getItem("ohmydaw-rack-vel") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleVel = () =>
+    setVelOpen((v) => {
+      try {
+        localStorage.setItem("ohmydaw-rack-vel", v ? "0" : "1");
+      } catch {}
+      return !v;
+    });
+  // Wiel boven een stap die aan staat: hoe hard (een native listener, want React luistert passief naar het wiel).
+  const setStepRef = useRef(setStep);
+  useEffect(() => {
+    setStepRef.current = setStep;
+  });
+  useEffect(() => {
+    const box = rowsRef.current;
+    if (!box) return;
+    const wheel = (e: WheelEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>(".st[data-pad]");
+      const v = Number(el?.dataset.v ?? 0);
+      if (!el || v <= 0) return;
+      e.preventDefault();
+      const next = Math.round(Math.max(0.05, Math.min(1, v + (e.deltaY < 0 ? 0.05 : -0.05))) * 100) / 100;
+      if (next !== v) setStepRef.current(el.dataset.pad!, Number(el.dataset.step), next);
+    };
+    box.addEventListener("wheel", wheel, { passive: false });
+    return () => box.removeEventListener("wheel", wheel);
+  }, []);
+
   return (
     <div
       ref={winRef}
-      className={`drumed ${float ? "float" : ""}`}
-      style={float ? { left: float.x, top: float.y, width: float.w, height: float.h } : undefined}
+      className={`drumed rack ${float ? "float" : ""}`}
+      style={{ ...(float ? { left: float.x, top: float.y, width: float.w, height: float.h } : {}), ["--steps" as string]: pattern.steps }}
       onPointerUp={keepSize}
     >
       {float && <EscClose onClose={onClose} />}
       <div
         className="dh"
         onPointerDown={(e) => {
-          if (!float || e.button !== 0 || (e.target as HTMLElement).closest("button,select,input,label")) return;
+          if (!float || e.button !== 0 || (e.target as HTMLElement).closest("button,select,input,label,.osel")) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           move.current = { x: e.clientX, y: e.clientY, box: float };
         }}
@@ -319,166 +389,188 @@ export function DrumEditor({
           if (m) onFloat(clampBox({ ...m.box, x: m.box.x + e.clientX - m.x, y: m.box.y + e.clientY - m.y }));
         }}
       >
-        <span className="ttl">{track.name}</span>
-        {instrument}
-        <Select value={pattern.id} onChange={(e) => onPattern(e.target.value)} title={s.patternWord}>
-          {kit.patterns.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </Select>
-        <input
-          key={pattern.id}
-          className="pname"
-          defaultValue={pattern.name}
-          title={s.renameHint}
-          onBlur={(e) => e.target.value.trim() && editPattern((p) => ({ ...p, name: e.target.value.trim().slice(0, 30) }))}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        />
-        <button className="b dark" title={s.newPattern} onClick={() => newPattern(false)}>+</button>
-        <button className="b dark" title={s.duplicatePattern} onClick={() => newPattern(true)}>⧉</button>
-        <button
-          className="b dark"
-          title={s.deletePattern}
-          disabled={kit.patterns.length < 2}
-          onClick={async () => {
-            if (!(await askConfirm(s.deletePatternAsk(pattern.name), { danger: true, ok: s.askDelete, cancel: s.askCancel }))) return;
-            const rest = kit.patterns.filter((p) => p.id !== pattern.id);
-            onKit((k) => ({ ...k, patterns: k.patterns.filter((p) => p.id !== pattern.id) }));
-            onPattern(rest[0].id);
-          }}
-        >×</button>
-        <span className="sep" />
-        <span className="seg">
-          {([16, 32] as const).map((n) => (
-            <button key={n} className={`b dark ${pattern.steps === n ? "on" : ""}`} onClick={() => setSteps(n)}>{n}</button>
-          ))}
-        </span>
-        <label className="swing" title={s.swingHint}>
-          <span>Swing</span>
-          <input
-            type="range" min={50} max={75} step={1}
-            value={Math.round(pattern.swing * 100)}
-            onChange={(e) => editPattern((p) => ({ ...p, swing: Number(e.target.value) / 100 }))}
-          />
-          <span className="num">{Math.round(pattern.swing * 100)}%</span>
-        </label>
-        <span className="seg">
-          {([16, 8] as const).map((n) => (
-            <button key={n} className={`b dark ${pattern.swingOn === n ? "on" : ""}`} title={s.swingOnHint} onClick={() => editPattern((p) => ({ ...p, swingOn: n }))}>1/{n}</button>
-          ))}
-        </span>
-        {/* Genre, zoals de Loop Starter van FL Studio: een kiezen zet het patroon (een of twee maten) en, met "Set tempo"
-            aan, het tempo van het stuk. Daaronder de grooves die er al waren. */}
-        <label className="genre">
-          <span>{s.genre}</span>
-          <Select
-            value=""
-            title={s.grooveHint}
-            onChange={(e) => {
-              const g = e.target.value as GrooveId;
-              if (!g) return;
-              const n = grooveSteps(g);
-              editPattern((p) => ({ ...p, steps: n, swing: GROOVES[g].swing, swingOn: GROOVES[g].swingOn, hits: grooveHits(g, kit.pads, n) }));
-              if (setTempo && onTempo) onTempo(GROOVES[g].bpm);
-            }}
-          >
-            <option value="">{s.loadGroove}</option>
-            {GENRES.map((g) => (
-              <option key={g} value={g}>{s.genreNames[g] ?? s.grooves[g]}</option>
-            ))}
-            <optgroup label={s.moreGrooves}>
-              {CLASSIC_GROOVES.map((g) => (
-                <option key={g} value={g}>{s.grooves[g]}</option>
+        {/* Links: wat je bewerkt (spoor, instrument, patroon). Midden: hoe het loopt. Rechts: luisteren en het venster. */}
+        <div className="rk-grp rk-what">
+          <span className="ttl" title={track.name}>{track.name}</span>
+          {instrument}
+          <span className="rk-pat">
+            <Select value={pattern.id} onChange={(e) => onPattern(e.target.value)} title={s.patternWord}>
+              {kit.patterns.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
               ))}
-            </optgroup>
-          </Select>
-        </label>
-        {onTempo && (
-          <button className={`b dark gtempo ${setTempo ? "on" : ""}`} title={s.grooveTempoHint} aria-pressed={setTempo} onClick={() => toggleSetTempo()}>
-            {s.grooveTempo}
-          </button>
-        )}
-        <button className="b dark" title={s.clearPattern} onClick={() => editPattern((p) => ({ ...p, hits: emptyHits(kit.pads, p.steps) }))}>{s.clear}</button>
+            </Select>
+            <button className="b dark rk-add" title={s.newPattern} aria-label={s.newPattern} onClick={() => newPattern(false)}>
+              <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" /></svg>
+            </button>
+            {openMenu && (
+              <button className="b dark rk-more" title={s.patternMenu} aria-label={s.patternMenu} onClick={(e) => openMenu(e, patternItems())}>
+                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><circle cx="2.5" cy="6" r="1.2" fill="currentColor" /><circle cx="6" cy="6" r="1.2" fill="currentColor" /><circle cx="9.5" cy="6" r="1.2" fill="currentColor" /></svg>
+              </button>
+            )}
+          </span>
+        </div>
+        <div className="rk-grp rk-how">
+          <span className="seg rk-len" title={s.stepsWord}>
+            {([16, 32] as const).map((n) => (
+              <button key={n} className={`b dark ${pattern.steps === n ? "on" : ""}`} onClick={() => setSteps(n)}>{n}</button>
+            ))}
+          </span>
+          <span className="rk-swing" title={s.swingHint}>
+            <RackKnob value={pattern.swing} min={0.5} max={0.75} reset={0.5} from="min" title={s.swingHint} onChange={(v) => editPattern((p) => ({ ...p, swing: v }))} />
+            <span className="rk-k">
+              <small>Swing</small>
+              <b className="num">{Math.round(pattern.swing * 100)}%</b>
+            </span>
+            <span className="seg rk-on">
+              {([16, 8] as const).map((n) => (
+                <button key={n} className={`b dark ${pattern.swingOn === n ? "on" : ""}`} title={s.swingOnHint} onClick={() => editPattern((p) => ({ ...p, swingOn: n }))}>1/{n}</button>
+              ))}
+            </span>
+          </span>
+          {/* Genre, zoals de Loop Starter van FL Studio: een kiezen zet het patroon (een of twee maten) en, met de
+              metronoom aan, het tempo van het stuk. Daaronder de grooves die er al waren. */}
+          <label className="genre">
+            <span>{s.genre}</span>
+            <Select
+              value=""
+              title={s.grooveHint}
+              onChange={(e) => {
+                const g = e.target.value as GrooveId;
+                if (!g) return;
+                const n = grooveSteps(g);
+                editPattern((p) => ({ ...p, steps: n, swing: GROOVES[g].swing, swingOn: GROOVES[g].swingOn, hits: grooveHits(g, kit.pads, n) }));
+                if (setTempo && onTempo) onTempo(GROOVES[g].bpm);
+              }}
+            >
+              <option value="">{s.loadGroove}</option>
+              {GENRES.map((g) => (
+                <option key={g} value={g}>{s.genreNames[g] ?? s.grooves[g]}</option>
+              ))}
+              <optgroup label={s.moreGrooves}>
+                {CLASSIC_GROOVES.map((g) => (
+                  <option key={g} value={g}>{s.grooves[g]}</option>
+                ))}
+              </optgroup>
+            </Select>
+          </label>
+          {onTempo && (
+            <button className={`b dark gtempo ${setTempo ? "on" : ""}`} title={`${s.grooveTempo}: ${s.grooveTempoHint}`} aria-label={s.grooveTempo} aria-pressed={setTempo} onClick={() => toggleSetTempo()}>
+              {/* Een metronoom: het tempo gaat mee met het genre. */}
+              <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden><path d="M5 1.5h4l2.5 11h-9z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /><path d="M7 10 10.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
+            </button>
+          )}
+        </div>
         <span className="sp" />
-        {!external && (
-          <button className={`b ${previewing ? "on" : ""}`} onClick={() => setPreviewing((v) => !v)}>
-            {previewing ? s.stopPattern : s.playPattern}
+        <div className="rk-grp rk-win">
+          <button className={`b dark rk-vel ${velOpen ? "on" : ""}`} title={s.velLane} aria-label={s.velLane} aria-pressed={velOpen} onClick={toggleVel}>
+            <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden><path d="M2 12V6M5 12V3M8 12V8M11 12V5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
           </button>
-        )}
-        <button className="b dark" title={float ? s.dockWindow : s.floatWindow} onClick={() => (float ? onFloat(null) : popOut())}>
-          {float ? "▁" : "⧉"}
-        </button>
-        <button className="b dark" onClick={onClose} aria-label={s.close}>×</button>
+          {!external && (
+            <button className={`b dark rk-play ${previewing ? "on" : ""}`} title={previewing ? s.stopPattern : s.playPattern} aria-label={previewing ? s.stopPattern : s.playPattern} aria-pressed={previewing} onClick={() => setPreviewing((v) => !v)}>
+              {previewing ? (
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><rect x="2.5" y="2.5" width="7" height="7" fill="currentColor" /></svg>
+              ) : (
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M3 1.5v9l7-4.5z" fill="currentColor" /></svg>
+              )}
+            </button>
+          )}
+          <button className="b dark" title={float ? s.dockWindow : s.floatWindow} aria-label={float ? s.dockWindow : s.floatWindow} onClick={() => (float ? onFloat(null) : popOut())}>
+            {float ? (
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M1.5 9.5h9" stroke="currentColor" strokeWidth="1.5" /></svg>
+            ) : (
+              <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><rect x="1.5" y="3.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" /><path d="M5 1.5h5.5V7" fill="none" stroke="currentColor" /></svg>
+            )}
+          </button>
+          <button className="b dark" onClick={onClose} aria-label={s.close} title={s.close}>
+            <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.5" /></svg>
+          </button>
+        </div>
       </div>
-      <div className="rows" ref={rowsRef} style={{ ["--steps" as string]: pattern.steps }}>
+      <div className="rows" ref={rowsRef}>
+        {/* De tellen boven de stappen: een cijfer op elke tel, de maat vet. */}
+        <div className="pr rk-ruler" aria-hidden>
+          <span className="rk-ctl" />
+          <div className="steps">
+            {beats.map((i) => (
+              <span key={i} className={`rk-n ${i % 16 === 0 ? "bar" : ""}`}>{i % 4 === 0 ? (i % 16 === 0 ? `${i / 16 + 1}` : `${(i % 16) / 4 + 1}`) : ""}</span>
+            ))}
+          </div>
+        </div>
         {kit.pads.map((pad) => {
           const row = pattern.hits[pad.id] ?? [];
+          const color = PAD_COLORS[pad.sound] ?? "var(--hl)";
           return (
-            <div key={pad.id} className={`pr ${pad.mute ? "muted" : ""}`}>
-              <button
-                className={`pn ${vpad?.id === pad.id ? "vsel" : ""} ${pad.sample ? "smp" : ""} ${dropPad === pad.id ? "drop" : ""}`}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  setVelPad(pad.id);
-                  if (!external) void audition(pad.id);
-                }}
-                title={external ? undefined : pad.sample ? `${pad.sample.name ?? ""}` : s.auditionHint}
-                // Een sample erop: de pad speelt die (Browser, Clips of een bestand).
-                onDragOver={(e) => {
-                  if (external || !onPadDrop || !(e.dataTransfer.types.includes(SAMPLE_DRAG) || e.dataTransfer.types.includes(TAKE_DRAG) || e.dataTransfer.types.includes("Files"))) return;
-                  e.preventDefault();
-                  setDropPad(pad.id);
-                }}
-                onDragLeave={() => setDropPad(null)}
-                onDrop={(e) => {
-                  if (!onPadDrop || external) return;
-                  e.preventDefault();
-                  setDropPad(null);
-                  onPadDrop(pad.id, e.dataTransfer);
-                }}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  if (!openMenu || external) return;
-                  const set = (patch: Partial<typeof pad>) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, ...patch } : p)) }));
-                  openMenu(e, [
-                    { kind: "title", label: pad.sample?.name ?? s.drumNames[pad.sound] },
-                    { kind: "choice", label: DPADS.decay, options: DPADS.decays.map((d) => ({ label: d ? `${d}` : DPADS.full, value: d })), value: pad.decay ?? 0, onPick: (v) => set({ decay: Number(v) || undefined }) },
-                    { kind: "choice", label: DPADS.choke, options: [0, 1, 2, 3, 4].map((g) => ({ label: g ? String(g) : DPADS.off, value: g })), value: pad.choke ?? 0, onPick: (v) => set({ choke: Number(v) || undefined }) },
-                    ...(pad.sample ? [{ label: DPADS.remove, onClick: () => set({ sample: undefined }) }] : []),
-                  ]);
-                }}
-              >{pad.sample?.name ?? s.drumNames[pad.sound]}</button>
-              <button
-                className={`b mute ${pad.mute ? "on" : ""}`}
-                onClick={() => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, mute: !p.mute } : p)) }))}
-              >M</button>
-              <input
-                className="vol" type="range" min={-24} max={6} step={0.5} title={s.padVolume}
-                value={pad.volumeDb ?? 0}
-                onChange={(e) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, volumeDb: Number(e.target.value) } : p)) }))}
-              />
-              {external ? (
-                <input
-                  className="tune note num" type="number" min={0} max={127} step={1} title={`${s.padNote}: ${pitchName(padNote(pad))}`}
-                  value={padNote(pad)}
-                  onChange={(e) => {
-                    const n = Math.max(0, Math.min(127, Math.round(Number(e.target.value) || 0)));
-                    onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, note: n } : p)) }));
+            <div key={pad.id} className={`pr ${pad.mute ? "muted" : ""} ${vpad?.id === pad.id ? "rk-sel" : ""}`} style={{ ["--pc" as string]: color }}>
+              <span className="rk-ctl">
+                <button
+                  className={`rk-led ${pad.mute ? "" : "on"}`}
+                  title={s.rackMute}
+                  aria-label={s.rackMute}
+                  aria-pressed={!pad.mute}
+                  onClick={() => setPad(pad.id, { mute: !pad.mute })}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    soloPad(pad.id);
                   }}
                 />
-              ) : (<>
-              <input
-                className="pan" type="range" min={-1} max={1} step={0.05} title={s.padPan}
-                value={pad.pan ?? 0}
-                onDoubleClick={() => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, pan: 0 } : p)) }))}
-                onChange={(e) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, pan: Number(e.target.value) } : p)) }))}
-              />
-              <input
-                className="tune num" type="number" min={-12} max={12} step={1} title={s.padTune}
-                value={pad.tune ?? 0}
-                onChange={(e) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === pad.id ? { ...p, tune: Math.max(-12, Math.min(12, Math.round(Number(e.target.value) || 0))) } : p)) }))}
-              />
-              </>)}
+                {!external && (
+                  <RackKnob value={pad.pan ?? 0} min={-1} max={1} reset={0} from="mid" title={s.padPan} onChange={(v) => setPad(pad.id, { pan: Math.round(v * 100) / 100 })} />
+                )}
+                <RackKnob value={pad.volumeDb ?? 0} min={-24} max={6} reset={0} from="min" title={`${s.padVolume}: ${(pad.volumeDb ?? 0).toFixed(1)} dB`} onChange={(v) => setPad(pad.id, { volumeDb: Math.round(v * 2) / 2 })} />
+                <button
+                  className={`pn ${vpad?.id === pad.id ? "rk-sel" : ""} ${pad.sample ? "smp" : ""} ${dropPad === pad.id ? "drop" : ""}`}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    setVelPad(pad.id);
+                    if (!external) void audition(pad.id);
+                  }}
+                  title={external ? undefined : pad.sample ? `${pad.sample.name ?? ""}` : s.auditionHint}
+                  // Een sample erop: de pad speelt die (Browser, Clips of een bestand).
+                  onDragOver={(e) => {
+                    if (external || !onPadDrop || !(e.dataTransfer.types.includes(SAMPLE_DRAG) || e.dataTransfer.types.includes(TAKE_DRAG) || e.dataTransfer.types.includes("Files"))) return;
+                    e.preventDefault();
+                    setDropPad(pad.id);
+                  }}
+                  onDragLeave={() => setDropPad(null)}
+                  onDrop={(e) => {
+                    if (!onPadDrop || external) return;
+                    e.preventDefault();
+                    setDropPad(null);
+                    onPadDrop(pad.id, e.dataTransfer);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    if (!openMenu || external) return;
+                    const set = (patch: Partial<Pad>) => setPad(pad.id, patch);
+                    openMenu(e, [
+                      { kind: "title", label: pad.sample?.name ?? s.drumNames[pad.sound] },
+                      { kind: "choice", label: DPADS.decay, options: DPADS.decays.map((d) => ({ label: d ? `${d}` : DPADS.full, value: d })), value: pad.decay ?? 0, onPick: (v) => set({ decay: Number(v) || undefined }) },
+                      { kind: "choice", label: DPADS.choke, options: [0, 1, 2, 3, 4].map((g) => ({ label: g ? String(g) : DPADS.off, value: g })), value: pad.choke ?? 0, onPick: (v) => set({ choke: Number(v) || undefined }) },
+                      { kind: "choice", label: s.padTune, options: [-12, -7, -5, -2, 0, 2, 5, 7, 12].map((t) => ({ label: t > 0 ? `+${t}` : String(t), value: t })), value: pad.tune ?? 0, onPick: (v) => set({ tune: Number(v) || undefined }) },
+                      ...(pad.sample ? [{ label: DPADS.remove, onClick: () => set({ sample: undefined }) }] : []),
+                    ]);
+                  }}
+                >
+                  {pad.sample && <svg className="rk-smp" viewBox="0 0 12 12" width="10" height="10" aria-hidden><path d="M1 6h1.5l1-3 1.5 6 1.5-8 1.5 7 1-2H11" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" /></svg>}
+                  <span className="rk-name">{pad.sample?.name ?? s.drumNames[pad.sound]}</span>
+                </button>
+                {external ? (
+                  <input
+                    className="tune note num" type="number" min={0} max={127} step={1} title={`${s.padNote}: ${pitchName(padNote(pad))}`}
+                    value={padNote(pad)}
+                    onChange={(e) => {
+                      const n = Math.max(0, Math.min(127, Math.round(Number(e.target.value) || 0)));
+                      setPad(pad.id, { note: n });
+                    }}
+                  />
+                ) : (
+                  <input
+                    className={`tune num ${pad.tune ? "set" : ""}`} type="number" min={-12} max={12} step={1} title={s.padTune}
+                    value={pad.tune ?? 0}
+                    onChange={(e) => setPad(pad.id, { tune: Math.max(-12, Math.min(12, Math.round(Number(e.target.value) || 0))) || undefined })}
+                  />
+                )}
+              </span>
               <div className="steps">
                 {beats.map((i) => {
                   const v = row[i] ?? 0;
@@ -487,9 +579,10 @@ export function DrumEditor({
                     <span
                       key={i}
                       data-step={i}
+                      data-pad={pad.id}
+                      data-v={v || undefined}
                       className={`st ${kind} ${Math.floor(i / 4) % 2 ? "odd" : ""}`}
-                      style={v > 0 ? { ["--v" as string]: v } : undefined}
-                      title={v > 0 ? `${Math.round(v * 100)}%` : undefined}
+                      title={v > 0 ? `${Math.round(v * 100)}%` : i === 0 ? s.stepHint : undefined}
                       onPointerDown={(e) => {
                         e.preventDefault();
                         if (e.button === 2 || e.shiftKey) {
@@ -505,7 +598,9 @@ export function DrumEditor({
                         if (pnt && pnt.padId === pad.id && (row[i] ?? 0) !== pnt.value) setStep(pad.id, i, pnt.value);
                       }}
                       onContextMenu={(e) => e.preventDefault()}
-                    />
+                    >
+                      {v > 0 && <i style={{ height: `${Math.round(30 + v * 70)}%` }} />}
+                    </span>
                   );
                 })}
               </div>
@@ -513,12 +608,11 @@ export function DrumEditor({
           );
         })}
       </div>
-      {vpad && (
-        <div className="vel" style={{ ["--steps" as string]: pattern.steps }}>
+      {vpad && velOpen && (
+        <div className="vel" style={{ ["--pc" as string]: PAD_COLORS[vpad.sound] ?? "var(--hl)" }}>
           <div className="vh">
             <span>{s.velocity}</span>
-            <b>{s.drumNames[vpad.sound]}</b>
-            <small>{s.velocityHint}</small>
+            <b>{vpad.sample?.name ?? s.drumNames[vpad.sound]}</b>
           </div>
           <div
             className="vbars"
@@ -535,7 +629,7 @@ export function DrumEditor({
             {beats.map((i) => {
               const v = pattern.hits[vpad.id]?.[i] ?? 0;
               return (
-                <span key={i} data-step={i} className={`vb st-col ${v > 0 ? kindOf(v) : "off"}`}>
+                <span key={i} data-step={i} className={`vb st-col ${v > 0 ? kindOf(v) : "off"} ${Math.floor(i / 4) % 2 ? "odd" : ""}`}>
                   {v > 0 && <i style={{ height: `${v * 100}%` }} />}
                 </span>
               );
@@ -544,5 +638,85 @@ export function DrumEditor({
         </div>
       )}
     </div>
+  );
+}
+
+/** Per klank een eigen kleur (rij, stappen, aanslag), uit de themakleuren: zo lees je het patroon in één oogopslag. */
+const PAD_COLORS: Record<string, string> = {
+  kick: "var(--red65)",
+  snare: "var(--yellow62)",
+  clap: "var(--pink63)",
+  hatClosed: "var(--cyan61)",
+  hatOpen: "var(--blue68)",
+  tomLow: "var(--purple73)",
+  tomHigh: "var(--purple83)",
+  crash: "var(--blue78)",
+};
+
+/**
+ * Een kleine draaiknop voor het rack (volume, pan, swing): omhoog of omlaag slepen (Shift fijner), wiel, dubbelklik
+ * terug. `from` is waar de boog begint: onderaan links (volume, swing) of in het midden (pan).
+ */
+function RackKnob({ value, min, max, reset, from, title, onChange }: { value: number; min: number; max: number; reset: number; from: "min" | "mid"; title: string; onChange(v: number): void }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const live = useRef({ value, onChange });
+  useEffect(() => {
+    live.current = { value, onChange };
+  });
+  const clamp = (v: number) => Math.max(min, Math.min(max, v));
+  const t = (value - min) / (max - min);
+  const a0 = -135;
+  const a = a0 + t * 270;
+  const am = from === "mid" ? 0 : a0;
+  const pt = (deg: number, r: number) => {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return `${11 + r * Math.cos(rad)} ${11 + r * Math.sin(rad)}`;
+  };
+  const arc = (d1: number, d2: number) => (Math.abs(d2 - d1) < 0.5 ? "" : `M${pt(Math.min(d1, d2), 8.5)}A8.5 8.5 0 ${Math.abs(d2 - d1) > 180 ? 1 : 0} 1 ${pt(Math.max(d1, d2), 8.5)}`);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const step = ((max - min) / 60) * (e.shiftKey ? 0.25 : 1);
+      live.current.onChange(clamp(live.current.value + (e.deltaY < 0 ? step : -step)));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  });
+  return (
+    <svg
+      ref={ref}
+      className="rk-knob"
+      viewBox="0 0 22 22"
+      width={22}
+      height={22}
+      role="slider"
+      aria-label={title}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      onDoubleClick={() => onChange(reset)}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const y0 = e.clientY;
+        const v0 = value;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const move = (ev: PointerEvent) => live.current.onChange(clamp(v0 + ((y0 - ev.clientY) / (ev.shiftKey ? 600 : 150)) * (max - min)));
+        const up = () => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+      }}
+    >
+      <title>{title}</title>
+      <path className="rk-track" d={arc(a0, a0 + 270)} />
+      <path className="rk-fill" d={arc(am, a)} />
+      <circle className="rk-cap" cx="11" cy="11" r="5.5" />
+      <path className="rk-tick" d={`M${pt(a, 2)}L${pt(a, 5.5)}`} />
+    </svg>
   );
 }
