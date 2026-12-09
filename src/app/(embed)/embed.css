@@ -228,6 +228,10 @@ html:has(.omde-page) body::before {
 .omde-actions {
   justify-content: space-between;
 }
+/* Een knop die over twee regels loopt: de knop ernaast even hoog. */
+.omde-edit .omde-actions {
+  align-items: stretch;
+}
 
 .omde-btn,
 .omde-icon,
@@ -316,6 +320,7 @@ html:has(.omde-page) body::before {
   }
   .omde-seg button {
     flex: 1;
+    min-width: 0;
   }
   .omde-actions .omde-btn {
     flex: 1;
@@ -400,6 +405,25 @@ html:has(.omde-page) body::before {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 259px) {
+  .omde-seg button {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .omde-seg-l {
+    margin-right: 6px;
+  }
+}
+/* Smal (Stemacteren op een telefoon: ~208 px): alleen "Gemaakt met OhMyDAW", de app-regel past er niet netjes bij. */
+@media (max-width: 259px) {
+  .omde-more {
+    display: none;
+  }
+  .omde-made {
+    margin: 0 auto;
+  }
 }
 .omde-more button {
   font: inherit;
