@@ -77,7 +77,7 @@ mixen en exporteren. Geen figuurtjes of perkament (28-11-2026).
 
 Borden volgens de `boards`-skill (`boards.config.json`, borden in
 `.qa-out/designs/`). De hub van makemusic staat op één vaste link:
-<https://claude.ai/artifact/VbMS5q7pT2iKT89k4YESvw>. Publiceer altijd daarheen,
+<https://claude.ai/artifact/DBJDoiRvaoebVudMm54tUA> (sinds 9-12-2026; de oude link bestond niet meer). Publiceer altijd daarheen,
 nooit een tweede.
 
 ## Accounts
