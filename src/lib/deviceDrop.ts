@@ -10,6 +10,12 @@ import { layerable, MAX_LAYERS } from "./instLayers";
 import type { Instrument } from "./midi";
 
 let dragging: BrowserDevice | null = null;
+let named = "";
+/** De naam van een sample of clip die nu gesleept wordt (voor het label; leeg bij bestanden uit de Finder). */
+export const dragName = () => named;
+export function setDragName(n: string) {
+  named = n;
+}
 /** Wat de browser nu sleept (null als er niets uit de browser gesleept wordt). */
 export const dragDevice = () => dragging;
 export function setDragDevice(d: BrowserDevice | null) {
@@ -90,6 +96,7 @@ function install() {
   const end = () => {
     hideDropHint();
     dragging = null;
+    named = "";
   };
   window.addEventListener("drop", end);
   window.addEventListener("dragend", end);

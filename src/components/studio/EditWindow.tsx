@@ -172,7 +172,7 @@ import { aliasCount, makeAlias, makeUnique, syncAliases } from "@/lib/clipAlias"
 import { timeMap, type TimeMap } from "@/lib/tempoMap";
 import { transposeClip } from "@/lib/transpose";
 import { mouseHolds, mouseMods } from "@/lib/mouseMods";
-import { canLayerOn, claimDrop, dragDevice, dropClaimed, planDrop, showDropHint, type DropHow, type DropTarget } from "@/lib/deviceDrop";
+import { canLayerOn, claimDrop, dragDevice, dragName, dropClaimed, planDrop, showDropHint, type DropHow, type DropTarget } from "@/lib/deviceDrop";
 import { DROP, LAYERS } from "@/i18n/layers";
 import { cleanSpotView, formatAt, formatSpan, type SpotView } from "@/lib/spotView";
 import { autoTrack, razorClear, razorCopy, razorDuplicate, razorMove, razorPaste, razorSplit, type RazorArea, type RazorClip } from "@/lib/razor";
@@ -8053,16 +8053,42 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    */
   const emptyDrop = {
     onDragOver: (e: React.DragEvent) => {
-      if (dropClaimed(e) || !e.dataTransfer.types.includes(DEVICE_DRAG)) return;
-      deviceOver(e, null);
+      // Een doel dat hem nam (of zelf iets anders doet, zoals een sampler op de kop) gaat voor.
+      if (dropClaimed(e) || e.defaultPrevented) return;
+      if (deviceOver(e, null)) return;
+      audioOver(e, null);
     },
     onDrop: (e: React.DragEvent) => {
-      if (e.defaultPrevented || !e.dataTransfer.types.includes(DEVICE_DRAG)) return;
+      if (e.defaultPrevented || !droppable(e.dataTransfer)) return;
       e.preventDefault();
       setDropLane(null);
-      dropOnNewTrack(e.dataTransfer);
+      dropOnNewTrack(e.dataTransfer, dropBarAt(e));
     },
   };
+  /**
+   * Geluid (een sample, clip of bestand) boven een spoor of een lege plek: het label zegt waar het heen gaat. Geeft false
+   * als het geen geluid is. Zelfde soort label als bij instrumenten en effecten (`deviceOver`).
+   */
+  function audioOver(e: React.DragEvent, trackId: string | null): boolean {
+    const dt = e.dataTransfer;
+    if (dt.types.includes(DEVICE_DRAG) || !droppable(dt)) return false;
+    claimDrop(e);
+    e.preventDefault();
+    dt.dropEffect = "copy";
+    const name = dragName();
+    const tname = trackId ? (tracks.find((t) => t.id === trackId)?.name ?? "") : "";
+    showDropHint(e, trackId ? DROP.addTo(name || DROP.audio, tname) : name ? DROP.newTrack(name) : DROP.newTrackPlain);
+    return true;
+  }
+  /** De maat onder de muis op de tijdlijn (op het raster, Alt vrij); boven de spoorkoppen de cursor. */
+  function dropBarAt(e: React.DragEvent): number {
+    const tl = editRef.current?.querySelector<HTMLElement>(".lane.lanefill > .tl, .lane > .tl");
+    if (!tl) return Math.max(0, cursor);
+    const box = tl.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right) return Math.max(0, cursor);
+    const raw = Math.max(0, (e.clientX - box.left) / barW);
+    return mouseHolds(e, "free") ? raw : snap(raw, grid, tmap);
+  }
   const applyDeviceRef = useRef((id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev)));
   applyDeviceRef.current = (id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev));
   /**
@@ -8071,7 +8097,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
    * volgende tekening, vandaar de ref.
    */
   const dropRef = useRef<(trackId: string, e: { takeId?: string; sample?: string; files?: File[] }, at: number) => void>(() => {});
-  function dropOnNewTrack(dt: DataTransfer) {
+  function dropOnNewTrack(dt: DataTransfer, at = Math.max(0, cursor)) {
     if (recording) return;
     const device = readDevice(dt);
     if (device) return newTrackWith(device);
@@ -8081,7 +8107,6 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (!takeId && !sample && !files.length) return;
     const take = takeId ? clipTakeOf(takeId) : undefined;
     const id = addTrack(!!take && !!tracks.find((t) => t.id === take.trackId)?.stereo);
-    const at = Math.max(0, cursor);
     requestAnimationFrame(() => requestAnimationFrame(() => dropRef.current(id, { takeId, sample, files }, at)));
   }
   dropRef.current = (trackId, e, at) => {
@@ -10140,9 +10165,7 @@ tb("grid") && (
                         if (dropLane !== on) setDropLane(on);
                         return;
                       }
-                      if (!droppable(e.dataTransfer)) return;
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = "copy";
+                      if (!audioOver(e, tr.id)) return;
                       setDropLane(tr.id);
                       // De lijn staat waar het geluid komt (op het raster, Alt vrij).
                       const box = e.currentTarget.getBoundingClientRect();
@@ -11184,17 +11207,13 @@ tb("grid") && (
               title={s.addTrackHint}
               onDragOver={(e) => {
                 // Een instrument of effect: een nieuw spoor ermee (het label zegt het).
-                if (deviceOver(e, null)) return void (dropLane !== "__new" && setDropLane("__new"));
-                if (!droppable(e.dataTransfer)) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-                if (dropLane !== "__new") setDropLane("__new");
+                if (deviceOver(e, null) || audioOver(e, null)) return void (dropLane !== "__new" && setDropLane("__new"));
               }}
               onDragLeave={() => setDropLane(null)}
               onDrop={(e) => {
                 e.preventDefault();
                 setDropLane(null);
-                dropOnNewTrack(e.dataTransfer);
+                dropOnNewTrack(e.dataTransfer, dropBarAt(e));
               }}
             >
               {/* Zoals elke DAW: de kolom met spoorkoppen en het raster lopen door tot onderaan, ook zonder sporen. */}

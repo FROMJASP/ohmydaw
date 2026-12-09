@@ -26,6 +26,8 @@ gesleept wordt (`setDragDevice`).
 | instrument met Shift | spoor met instrument | meteen een laag |
 | instrument met Alt | spoor met instrument | vervangt de eerste laag (de andere blijven) |
 | iets | lege plek, rij "+ New track", liniaal, Click, Always recording, elke andere plek in Edit die zelf niets neemt | nieuw spoor ermee (een instrument geeft zijn naam) |
+| sample, clip of bestand | lege plek (zoals hierboven) | nieuw spoor met een region op de maat onder de muis (op het raster, Alt vrij; boven de koppen de cursor); label "New track with <naam>", uit de Finder "New track" |
+| sample, clip of bestand | spoor | region op die plek, label "Add <naam> to <spoor>" |
 | effect | master-baan in Edit | in de master |
 | instrument | master-baan in Edit | nieuw spoor (via de vangplek) |
 | instrument | master, groep, map, VCA in de Mix | niet (grijs label) |
@@ -35,7 +37,9 @@ verwacht dat er een nieuwe track wordt gemaakt"): `emptyDrop` in EditWindow staa
 sleep uit de browser behandelt roept `deviceOver` aan, en dat zet `claimDrop(e)` op het event; komt de dragover bij
 `.edit` aan zonder claim, dan is het een nieuw spoor (`deviceOver(e, null)`), en een drop die niemand afhandelde
 (`defaultPrevented`) ook. Een nieuw doel in Edit hoeft dus niets te doen om niet overschreven te worden, zolang het
-`deviceOver` gebruikt.
+`deviceOver` gebruikt. Geluid gaat via `audioOver` (zelfde claim en label); de naam zet de browser en de Clips-lijst bij
+dragstart (`setDragName`), want tijdens het slepen geeft de browser de inhoud niet. Een doel dat zelf iets anders doet
+(een sample op een spoorkop wordt een sampler) roept `preventDefault` aan; dat laat de vangplek ook met rust.
 
 **Tauri's bestandssleep staat uit** (`dragDropEnabled: false` in `tauri.conf.json`, `winLink.ts`, `CarryOver.tsx`).
 Met hem aan houdt wry op de Mac elke sleep in de webview voor zich (`draggingEntered`/`performDragOperation` gaan niet

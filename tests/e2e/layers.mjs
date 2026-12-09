@@ -4,7 +4,8 @@
 // legt meteen een laag en Alt vervangt; de lege plek maakt een nieuw spoor. Het label naast de muis zegt wat er gebeurt.
 // De lagen: aantal op de instrumentknop, het lagenvenster (dempen, bereik, weg), en wat de motor krijgt.
 // In WebKit als de bevroren app met plug-ins (APP=1/0 kiest zelf).
-import { ENGINE, appInit, done, newProject, ok, open } from "./lib.mjs";
+import { readFileSync } from "node:fs";
+import { ENGINE, appInit, done, newProject, ok, open, wav } from "./lib.mjs";
 
 const APP = process.env.APP ? process.env.APP === "1" : ENGINE === "webkit";
 const LIB = { plugins: [
@@ -162,6 +163,61 @@ n0 = await count();
 await p.locator(".brw .br.device", { hasText: "Lead" }).first().dragTo(p.locator(".lanefill > .tl"), { targetPosition: { x: 120, y: 10 } });
 await settle();
 ok((await count()) === n0 + 1 && (await p.locator(`${TRK} .hd .nm`).last().textContent())?.trim() === "Lead", "echte muissleep: nieuw spoor Lead");
+
+// 8c. Geluid op een lege plek (Jasper: "zelfde geldt voor het slepen van audio files/clips etc he?"): een bestand uit de
+// Finder op de rij "+ New track" en op een liniaal geeft een nieuw spoor met een region op de plek van de muis; een clip
+// uit Clips ook, met zijn naam in het label; op een spoor zegt het label waar hij heen gaat.
+const WAV = readFileSync(wav(1)).toString("base64");
+const fileDrag = (target, o = {}) =>
+  p.evaluate(({ target, WAV, o }) => {
+    const el = document.querySelector(target);
+    if (!el) return { err: `doel ${target} niet gevonden` };
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(WAV), (c) => c.charCodeAt(0))], "Kick.wav", { type: "audio/wav" }));
+    const r = el.getBoundingClientRect();
+    const x = r.left + (o.dx ?? r.width / 2), y = r.top + r.height / 2;
+    const hit = document.elementFromPoint(x, y) ?? el;
+    const ev = (t) => hit.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+    ev("dragenter");
+    ev("dragover");
+    const hint = document.querySelector(".drophint.on b")?.textContent ?? "";
+    ev("drop");
+    return { hint };
+  }, { target, WAV, o });
+for (const [target, what] of [[".lane.addrow > .tl", "rij + New track"], [".rulers:not(.bottom) .tl", "liniaal"]]) {
+  if (!(await p.locator(target).count())) continue;
+  const n = await count();
+  r = await fileDrag(target, { dx: 300 });
+  await p.waitForTimeout(1800);
+  ok(r.hint === "New track" && (await count()) === n + 1 && (await p.locator(TRK).last().locator(".clip").count()) > 0, `bestand op ${what}: nieuw spoor met region`, JSON.stringify(r));
+}
+// Hij ligt waar de muis was (300 px in de tijdlijn), niet op de cursor.
+const lastClip = await p.locator(`${TRK}`).last().locator(".clip").first().boundingBox();
+const tlBox = await p.locator(`${TRK} > .tl`).last().boundingBox();
+ok(lastClip && tlBox && lastClip.x - tlBox.x > 150, "region op de plek van de muis", JSON.stringify({ clip: lastClip?.x, tl: tlBox?.x }));
+r = await fileDrag(`${TRK} > .tl`, { noDrop: true });
+ok(/^Add audio to /.test(r.hint), "label: bestand op een spoor", JSON.stringify(r));
+await place("clips");
+const clipName = (await p.locator(".brw .clrow .clname").first().textContent())?.trim();
+n0 = await count();
+await p.locator(".brw .clrow").first().dragTo(p.locator(".lane.addrow > .tl"), { targetPosition: { x: 200, y: 10 } });
+await settle();
+ok((await count()) === n0 + 1, `clip ${clipName} op de rij + New track: nieuw spoor`);
+r = await p.evaluate(() => {
+  const src = document.querySelector(".brw .clrow");
+  const el = document.querySelector(".lane.addrow > .tl");
+  const dt = new DataTransfer();
+  const b = el.getBoundingClientRect();
+  const x = b.left + 80, y = b.top + b.height / 2;
+  const hit = document.elementFromPoint(x, y);
+  const ev = (t, n) => n.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: x, clientY: y }));
+  ev("dragstart", src);
+  ev("dragover", hit);
+  const hint = document.querySelector(".drophint.on b")?.textContent ?? "";
+  ev("dragend", src);
+  return { hint };
+});
+ok(r.hint === `New track with ${clipName}`, "label: clip op een lege plek", JSON.stringify(r));
 await place("effects");
 
 // 9. Mix: op een insertvak op die plek, op de master geen instrument, de Click neemt niets, naast de stroken een nieuw spoor.

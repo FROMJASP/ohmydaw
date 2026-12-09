@@ -22,7 +22,7 @@ import { DRUM_KIT, instrumentName, PRESET_NAMES, SYNTH_PRESETS } from "@/lib/mid
 import { groupPlugins, isEffectPlugin, scanPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
 import type { PluginInfo } from "@/lib/engine";
 import { DEVICE_DRAG, dragImage, isInstrumentDevice, type BrowserDevice } from "@/lib/browserItems";
-import { setDragDevice } from "@/lib/deviceDrop";
+import { setDragDevice, setDragName } from "@/lib/deviceDrop";
 import {
   access, addFileList, canKeepFolders, canReveal, children, fileAt, finishRemovals, forgetIndex, hasDisk, hideRoot, listRoots,
   pendingRemovals, pickDiskFolder, pickFolder, revealRoot, SAMPLE_DRAG, search, unhideRoot, type SampleNode, type SampleRoot,
@@ -760,6 +760,7 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
   function dragStart(e: React.DragEvent, r: Row) {
     // Wat er gesleept wordt, voor het label bij de doelen (tijdens slepen geeft de browser de inhoud niet).
     setDragDevice(r.kind === "device" && r.device ? r.device : null);
+    setDragName(r.kind === "file" ? r.name.slice(r.name.lastIndexOf("/") + 1) : r.kind === "clip" ? r.name : "");
     if (r.kind === "file" && r.path) {
       e.dataTransfer.setData(SAMPLE_DRAG, r.path);
       dragImage(e.dataTransfer, r.name.slice(r.name.lastIndexOf("/") + 1), ICON_HTML.wave);

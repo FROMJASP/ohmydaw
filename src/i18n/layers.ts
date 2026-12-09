@@ -33,6 +33,9 @@ export const DROP = {
   layer: (what: string, track: string) => `Layer ${what} on ${track}`,
   choose: (what: string, track: string) => `${what} on ${track}…`,
   newTrack: (what: string) => `New track with ${what}`,
+  /** Geluid uit de Finder: de naam is tijdens het slepen niet bekend. */
+  newTrackPlain: "New track",
+  audio: "audio",
   notHere: "Instruments go on a track",
   /** De toetsen voor een laag en vervangen, onder het label. */
   keys: (layer: string, replace: string) => [layer && `${layer}: layer`, replace && `${replace}: replace`].filter(Boolean).join(" · "),

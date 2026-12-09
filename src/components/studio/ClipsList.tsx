@@ -14,6 +14,7 @@ import { takeSeconds } from "@/lib/regions";
 import type { MenuItem } from "./ContextMenu";
 import { ED } from "@/i18n/edits";
 import { CAP } from "@/i18n/capture";
+import { setDragName } from "@/lib/deviceDrop";
 
 /** Het type bij slepen uit de lijst naar een spoor. */
 export const TAKE_DRAG = "application/x-ohmydaw-take";
@@ -236,6 +237,7 @@ export function ClipsList({ s, rows, regions, onPlace, onRename, onRenameMany, o
               }}
               onDragStart={(e) => {
                 setSel(id);
+                setDragName(r.take.name);
                 e.dataTransfer.setData(TAKE_DRAG, id);
                 e.dataTransfer.effectAllowed = "copy";
               }}
