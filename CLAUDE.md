@@ -49,11 +49,15 @@ mixen en exporteren. Geen figuurtjes of perkament (28-11-2026).
   zoeken via `GET /api/projects`). Indexen `takes_song_id_idx` en `songs_user_updated_idx`
   (`drizzle/0006_indexes.sql`, op prod, dev en mini gedraaid). Opslaan stuurt alleen de
   wijziging (zie "Opslaan gaat via PATCH"). Nog niet: doorlopende backups naar S3.
-- **Backups** (1-12-2026): de prod-database (`jk4oosc4sw8k8kswgscs4wc8`) maakt elke
-  nacht om 03:00 (servertijd) een dump via Coolify (backup `gsg808w4cocgcgkggssgw0o0`,
-  14 bewaard), op iam-main zelf. Nog geen kopie buiten de server (S3); daarvoor zijn
-  een bucket en sleutels van Jasper nodig. De dev-database heeft geen backup. Geluid
-  staat nooit op de server; een project is een paar KB.
+- **Backups** (9-12-2026): zoals alle IAM-databases via `/root/backups/backup-all-postgres.sh` op iam-main
+  (root-cron 02:00, vindt elke Postgres-container zelf): prod en dev elke nacht als dump naar de Hetzner
+  Storage Box (`u547200`, poort 23), `backups/ohmydaw-prod/database/ohmydaw-prod_<datum>.sql.gz` en
+  `backups/ohmydaw-dev/database/`. Prod en dev heten allebei `makemusic`; tot 9-12-2026 overschreef dev
+  daardoor prod op de box, het script kent ze nu op container-id (`OMD_PROD`/`OMD_DEV`). Het ochtendrapport
+  (`iam-platform/monitoring/backup-report.sh`, 06:00, Slack) controleert beide. Daarnaast nog de Coolify-dump
+  op iam-main zelf (03:00, `gsg808w4cocgcgkggssgw0o0`, 14 bewaard). Een nieuwe database of container:
+  het script pakt hem vanzelf, maar geef hem een eigen naam/map als hij `makemusic` heet. Geluid staat nooit
+  op de server; een project is een paar KB.
 - **Nooit em-dashes** in welke output dan ook, ook niet in code-commentaar.
 
 ## Open source: bijdragen van anderen
