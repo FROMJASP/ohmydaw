@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import type { TrackSpec } from "@/lib/song";
 import { pitchName } from "@/lib/midi";
+import { DRUM_SOUNDS } from "@/lib/drumSynth";
 import {
   emptyHits,
   padNote,
@@ -297,6 +298,22 @@ export function DrumEditor({
 
   const beats = Array.from({ length: pattern.steps }, (_, i) => i);
   const setPad = (id: string, patch: Partial<Pad>) => onKit((k) => ({ ...k, pads: k.pads.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+  // Een klank erbij, zoals + in de channel rack: een van de eigen klanken (nog een kick, anders gestemd) of een sample.
+  // Elk patroon krijgt een lege rij voor hem.
+  const [dropAdd, setDropAdd] = useState(false);
+  const addPad = (sound: Pad["sound"], dt?: DataTransfer) => {
+    const id = crypto.randomUUID();
+    onKit((k) => ({ ...k, pads: [...k.pads, { id, sound }], patterns: k.patterns.map((p) => ({ ...p, hits: { ...p.hits, [id]: Array.from({ length: p.steps }, () => 0) } })) }));
+    setVelPad(id);
+    if (dt && onPadDrop) onPadDrop(id, dt);
+  };
+  const removePad = (id: string) =>
+    onKit((k) =>
+      k.pads.length <= 1
+        ? k
+        : { ...k, pads: k.pads.filter((p) => p.id !== id), patterns: k.patterns.map((p) => ({ ...p, hits: Object.fromEntries(Object.entries(p.hits).filter(([pid]) => pid !== id)) })) },
+    );
+  const sampleDrag = (dt: DataTransfer) => dt.types.includes(SAMPLE_DRAG) || dt.types.includes(TAKE_DRAG) || dt.types.includes("Files");
   // Solo zoals in FL Studio: rechtsklik op het lampje laat alleen deze klank spelen (de rest gedempt); nog eens: alles terug.
   const soloPad = (id: string) =>
     onKit((k) => {
@@ -572,6 +589,7 @@ export function DrumEditor({
                       { kind: "choice", label: DPADS.choke, options: [0, 1, 2, 3, 4].map((g) => ({ label: g ? String(g) : DPADS.off, value: g })), value: pad.choke ?? 0, onPick: (v) => set({ choke: Number(v) || undefined }) },
                       { kind: "choice", label: s.padTune, options: [-12, -7, -5, -2, 0, 2, 5, 7, 12].map((t) => ({ label: t > 0 ? `+${t}` : String(t), value: t })), value: pad.tune ?? 0, onPick: (v) => set({ tune: Number(v) || undefined }) },
                       ...(pad.sample ? [{ label: DPADS.remove, onClick: () => set({ sample: undefined }) }] : []),
+                      ...(kit.pads.length > 1 ? [{ kind: "sep" as const }, { label: s.removeSound, onClick: () => removePad(pad.id) }] : []),
                     ]);
                   }}
                 >
@@ -631,6 +649,38 @@ export function DrumEditor({
             </div>
           );
         })}
+        {/* + Klank: een eigen klank kiezen, of een sample erop laten vallen (alleen met de eigen kit). */}
+        {!external && (
+          <div className="pr rk-addrow">
+            <span className="rk-ctl">
+              <button
+                className={`rk-addsnd ${dropAdd ? "drop" : ""}`}
+                title={s.addSoundHint}
+                onClick={(e) =>
+                  openMenu?.(e, [
+                    { kind: "title", label: s.addSound.toUpperCase() },
+                    ...DRUM_SOUNDS.map((snd) => ({ label: s.drumNames[snd], onClick: () => addPad(snd) })),
+                  ])
+                }
+                onDragOver={(e) => {
+                  if (!onPadDrop || !sampleDrag(e.dataTransfer)) return;
+                  e.preventDefault();
+                  setDropAdd(true);
+                }}
+                onDragLeave={() => setDropAdd(false)}
+                onDrop={(e) => {
+                  if (!onPadDrop) return;
+                  e.preventDefault();
+                  setDropAdd(false);
+                  addPad("clap", e.dataTransfer);
+                }}
+              >
+                <svg viewBox="0 0 10 10" width="9" height="9" aria-hidden><path d="M5 1v8M1 5h8" stroke="currentColor" strokeWidth="1.5" /></svg>
+                <span>{s.addSound}</span>
+              </button>
+            </span>
+          </div>
+        )}
       </div>
       {vpad && velOpen && (
         <div className="vel" style={{ ["--pc" as string]: PAD_COLORS[vpad.sound] ?? "var(--hl)" }}>

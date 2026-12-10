@@ -19,6 +19,7 @@ export const DEVLOG: DevlogEntry[] = [
       "Grab the handle next to the pattern name in the step sequencer and drop it on the timeline, like patterns in a playlist.",
       "Drop it on a drum track and the pattern lands as a block on the bar under the mouse. Drop it on another drum track and that track gets its own copy, with each sound on the right row.",
       "Drop it on an empty spot and you get a new drum track with the same kit and that pattern.",
+      "Add sounds to the step sequencer with + Sound below the rows: pick one of the built-in sounds (a second kick to tune differently), or drop a sample on it. Right-click a sound to remove it.",
     ],
   },
   {

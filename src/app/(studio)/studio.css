@@ -2704,3 +2704,9 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .drumed.rack .rk-grab { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 24px; margin-right: 2px; border-radius: 3px; color: var(--ink3); cursor: var(--cur-grab, grab); }
 .studio .drumed.rack .rk-grab:hover { color: var(--ink); background: color-mix(in srgb, var(--ovl) 6%, transparent); }
 .studio .rk-dragimg { position: fixed; top: -100px; left: -100px; padding: 4px 10px; border-radius: 4px; background: var(--hl); color: var(--hl-ink, var(--bg12)); font: 600 12px/1.2 var(--font-inter), system-ui, sans-serif; white-space: nowrap; }
+
+/* + Klank onder de rijen (zoals + in de channel rack): klik kiest een eigen klank, een sample erop maakt er een met dat geluid. */
+.studio .drumed.rack .rk-addrow .rk-ctl { padding-left: 16px; }
+.studio .drumed.rack .rk-addsnd { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; flex: 1; border-radius: 4px; border: 1px dashed var(--ln15); color: var(--ink3); font-size: 11.5px; font-weight: 600; cursor: var(--cur-pointer); }
+.studio .drumed.rack .rk-addsnd:hover { color: var(--ink); border-color: var(--ln29); }
+.studio .drumed.rack .rk-addsnd.drop { color: var(--hl-text); border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, transparent); }

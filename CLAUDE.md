@@ -1168,6 +1168,9 @@ nooit een tweede.
   ander drumspoor krijgt eerst een kopie via `patternFor`: per klank, niet per volgorde), op een spoor zonder kit of een
   lege plek (`emptyDrop`, `.lanefill`) een nieuw drumspoor met de pads en dat patroon (`patternOver`, `dropPattern` in
   EditWindow). Dubbelklik op een drumspoor legt het gekozen patroon neer (bestond al).
+  **Klanken erbij** (10-12-2026): "+ Sound" onder de rijen (`.rk-addsnd`; klik kiest een eigen klank, een sample erop maakt
+  een pad met dat geluid via `onPadDrop`), rechtsklik op een naam > Remove sound (`removePad`, haalt ook zijn rijen uit
+  elk patroon). Een nieuwe pad heeft een uuid als id (de eerste acht heten naar hun klank).
 - **Drumsequencer**: een sequencer zoals de
   channel rack van FL Studio (`DrumEditor.tsx`), patroonblokken op de tijdlijn
   (`DrumClip.tsx`, `SongData.drumClips`), de kit en patronen in

@@ -47,6 +47,19 @@ await p.locator(".drumed .pr:has(.pn)").nth(1).locator(".rk-led").click({ button
 await p.waitForTimeout(200);
 ok(await p.locator(".drumed .pr.muted").count() === 0, "nog eens: alles speelt weer");
 
+// + Klank: nog een Tom low erbij, en via rechtsklik weer weg.
+const padsN = () => p.locator(".drumed .pr .pn").count();
+const n0 = await padsN();
+await p.locator(".drumed .rk-addsnd").click();
+await p.locator(".ctxmenu").getByText("Tom low", { exact: true }).click();
+await p.waitForTimeout(200);
+ok((await padsN()) === n0 + 1, "+ Klank zet een klank erbij", `${n0} -> ${await padsN()}`);
+const added = p.locator(".drumed .pr .pn").last();
+await added.click({ button: "right" });
+await p.locator(".ctxmenu").getByText("Remove sound", { exact: true }).click();
+await p.waitForTimeout(200);
+ok((await padsN()) === n0, "rechtsklik > Remove sound haalt hem weg");
+
 // Set tempo uit: House laat het tempo staan en gaat terug naar 16 stappen.
 await p.locator(".drumed .gtempo").click();
 await p.locator(".drumed .genre .osel").click();
