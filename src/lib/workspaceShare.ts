@@ -59,7 +59,7 @@ export interface SharedPreview {
 
 // ---------------------------------------------------------------- tekst
 
-const RULERS: RulerId[] = ["bars", "minsec", "key", "chords", "markers", "tempo", "meter"];
+const RULERS: RulerId[] = ["bars", "minsec", "tc", "key", "chords", "markers", "tempo", "meter"];
 
 /**
  * Platte tekst: geen stuurtekens of richtingstekens (die kunnen tekst omdraaien), geen tags, markdown-links worden hun

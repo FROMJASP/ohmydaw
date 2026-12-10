@@ -14,8 +14,10 @@ import { headSize, TrackHeadBody } from "./TrackHead";
 const COLOR = "#7aa2ff";
 
 export function VideoLane({
-  video, url, map, barW, viewW, width, height, resizer, ghost, eye, muted, onMute, onMove, onMenu, onOpen, tl,
+  video, url, map, barW, viewW, width, height, resizer, ghost, eye, muted, onMute, onMove, onMenu, onOpen, tl, fps: projectFps,
 }: {
+  /** Framerate van het project: verschuiven gaat op hele beelden daarvan (docs/video.md). */
+  fps?: number;
   video: VideoRef;
   url: string | null;
   map: TimeMap;
@@ -125,7 +127,7 @@ export function VideoLane({
     el.setPointerCapture(e.pointerId);
     const x0 = e.clientX;
     const s0 = video.start;
-    const fps = video.fps || 25;
+    const fps = projectFps || video.fps || 25;
     let moved = false;
     let at = s0;
     const move = (ev: PointerEvent) => {

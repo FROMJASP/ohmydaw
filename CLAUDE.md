@@ -922,6 +922,12 @@ nooit een tweede.
   (Voice-over: zijpaneel, 440 px). Timecode uu:mm:ss:ff (DF met `;`). Piepjes voor opnemen (`StudioState.beeps`,
   Record-menu): spoor `__beeps` in de spec van de motor (`addBeeps`), pre-roll minstens 3 s. Export: alleen geluid, of beeld plus mix als .mov (Video-export).
   Testen: `verify:theory` (`scripts/verify-video.ts`), `.qa-out/site/video.mjs` (Chrome vanwege H.264).
+  **Timecode en framerate** (10-12-2026, docs/video.md; Jasper: "fps kunnen instellen enzo zoals je bij pro video software
+  kan"): `SongData.timecode` (`src/lib/timecode.ts`: framerate, drop frame, starttimecode, `offsetMs`), venster Video settings
+  (`VideoSettings.tsx`, commando `videoSettings`), liniaal Timecode (`TcRuler.tsx`, `rulers.tc`), raster Frames
+  (`FRAME_GRID`; **snappen altijd met `gridSnap`, niet `grid`**: negatief is op beelden in `TimeMap.snap`), `framePrev`/
+  `frameNext`/`goToTimecode` (TEMPLATE_REV 36), op het beeld `StudioState.videoLook` (timecode, safe areas, masker,
+  streamers naar opnamepunt en markers, volledig scherm). Test `tests/e2e/videotc.mjs` met `tests/e2e/fixtures/tc25.mp4`.
 - **MIDI en instrumenten** (3-12-2026, app 0.39.0; plan in `docs/midi.md`). **Eén soort spoor, zoals REAPER** (Jasper:
   "wat voor soort track het is wordt bepaald door wat jij als gebruiker ermee doet"): geen MIDI-spoorsoort. Een gewoon
   spoor kan regions én MIDI-blokken hebben (`SongData.midiClips[spoor]`, `start`/`bars`/`offset` in maten zoals

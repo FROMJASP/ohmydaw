@@ -103,6 +103,48 @@ export function videoClockNow(): { sec: number; playing: boolean } {
 }
 if (typeof window !== "undefined") (window as unknown as { __ohmydawVideoClock?: unknown }).__ohmydawVideoClock = videoClockNow;
 
+// Cues voor streamers (opnemen op beeld, ADR): het opnamepunt en, als je dat wilt, de markers. Seconden op de tijdlijn,
+// gezet door EditWindow; het videovenster tekent er een streamer naartoe en een punch op (docs/video.md).
+let cues: number[] = [];
+export function setVideoCues(list: number[]) {
+  cues = [...list].sort((a, b) => a - b);
+}
+/** De eerstvolgende cue binnen `ahead` seconden na `sec`, of de cue die net (binnen `after`) voorbij is. */
+export function cueNear(sec: number, ahead: number, after: number): { at: number; left: number } | null {
+  for (const c of cues) {
+    if (c < sec - after) continue;
+    if (c - sec > ahead) return null;
+    return { at: c, left: c - sec };
+  }
+  return null;
+}
+
+/** Hoe het beeld getoond wordt (StudioState.videoLook): timecode, veilige zones, masker, streamers. */
+export interface VideoLook {
+  /** Timecode in het beeld: van het project (standaard), van het bestand, of niet. */
+  tc?: "session" | "source" | "off";
+  /** Action safe (93%) en title safe (90%) als lijnen. */
+  safe?: boolean;
+  /** Een masker voor een andere beeldverhouding (1.85, 2.39); 0 of niets is geen masker. */
+  mask?: number;
+  /** Streamer in seconden voor een cue (0 of niets: uit). */
+  streamer?: number;
+  /** Ook streamers op de markers, niet alleen op het opnamepunt. */
+  markerCues?: boolean;
+}
+export const MASKS = [1.85, 2.39] as const;
+export const STREAMERS = [1, 2, 3] as const;
+export function cleanVideoLook(x: unknown): VideoLook {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const out: VideoLook = {};
+  if (o.tc === "source" || o.tc === "off") out.tc = o.tc;
+  if (o.safe === true) out.safe = true;
+  if (MASKS.includes(o.mask as never)) out.mask = o.mask as number;
+  if (STREAMERS.includes(o.streamer as never)) out.streamer = o.streamer as number;
+  if (o.markerCues === true) out.markerCues = true;
+  return out;
+}
+
 // ---------------------------------------------------------------- opslag
 
 const idbKey = (id: string) => `video:${id}`;

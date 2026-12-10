@@ -267,10 +267,12 @@ export class TimeMap {
   /**
    * Op het raster. `grid` is in maten zoals de studio hem kiest: 1 is een maat,
    * 0,25 een kwartnoot, 0,125 een achtste (de noot is `grid * 4` kwartnoten,
-   * dus in 6/8 is 0,25 twee achtsten). Nul is vrij. Nooit voor het begin.
+   * dus in 6/8 is 0,25 twee achtsten). Nul is vrij. Nooit voor het begin. Negatief is een raster op beelden van video:
+   * -25 is elk beeld op 25 fps (src/lib/timecode.ts, `gridSnap` in EditWindow).
    */
   snap(pos: number, grid: number): number {
     if (!grid) return Math.max(0, pos);
+    if (grid < 0) return Math.max(0, this.bar(Math.round(this.sec(Math.max(0, pos)) * -grid - 1e-9) / -grid));
     if (this.constant || grid >= 1) return Math.max(0, Math.round(pos / grid) * grid);
     const i = Math.max(0, Math.floor(pos + 1e-9));
     // Stapjes vanaf het begin van de maat, in maten; de laatste mag korter zijn.

@@ -59,8 +59,11 @@ import { useFlip } from "./useFlip";
 import { captureNow, setCapture, useCaptureSettings } from "@/lib/captureSettings";
 import { CaptureStrip, type CaptureDrop } from "./CaptureStrip";
 import { VideoLane } from "./VideoLane";
-import { VideoFloat, VideoView } from "./VideoWindow";
-import { BEEPS, beepPcm, exactFps, FPS_CHOICES, fpsLabel, isVideoFile, probeVideo, setVideoClock, storeVideo, videoUrl, type VideoRef } from "@/lib/video";
+import { TcRuler } from "./TcRuler";
+import { VideoSettingsWindow } from "./VideoSettings";
+import { FRAME_GRID, projectTc, secOfTc, snapFrame, spotToSource, tcAt, tcLabel, frameOfSec } from "@/lib/timecode";
+import { setVideoWidth, VideoFloat, VideoView } from "./VideoWindow";
+import { BEEPS, beepPcm, cleanVideoLook, exactFps, isVideoFile, MASKS, probeVideo, setVideoClock, setVideoCues, storeVideo, STREAMERS, videoUrl, type VideoLook, type VideoRef } from "@/lib/video";
 import { readMp4Info } from "@/lib/mp4info";
 import { VIDEO } from "@/i18n/video";
 import { encodeWav } from "@/lib/wav";
@@ -416,6 +419,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const linked = (d: SongData): SongData => (linkBpm ? { ...d, bpm: linkBpm, tempos: undefined } : d);
   /** De tempo- en maatsoortkaart (src/lib/tempoMap.ts): waar een maat in seconden valt. */
   const tmap = useMemo(() => timeMap(linkBpm ? { bpm: linkBpm, meters: data.meters } : { bpm: data.bpm, tempos: data.tempos, meters: data.meters }), [data.bpm, data.tempos, data.meters, linkBpm]);
+  // De timecode van het project (src/lib/timecode.ts): framerate, drop frame, starttimecode, sync-offset van het beeld.
+  const ptc = useMemo(() => projectTc(data.timecode, data.video), [data.timecode, data.video]);
   /** Hoe regions in de tijd liggen: kaart plus tape-stand (zie regions.ts). */
   const rtime = useMemo(() => regionTime({ bpm: linkBpm ?? data.bpm, tempos: linkBpm ? undefined : data.tempos, meters: data.meters, tape: data.tape } as SongData, takes), [data.bpm, data.tempos, data.meters, data.tape, takes, linkBpm]);
   /** In een callback met de nieuwste stand van het stuk. */
@@ -740,6 +745,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const [beeps, setBeeps] = useState(saved0.beeps ?? false);
   /** Het videovenster: zwevend, in het zijpaneel of dicht. */
   const [videoWin, setVideoWin] = useState<"float" | "dock" | "off">(saved0.videoWin ?? "float");
+  // Hoe het beeld getoond wordt (timecode, veilige zones, masker, streamers) en of Video settings open staat.
+  const [videoLook, setVideoLook] = useState<VideoLook>(() => cleanVideoLook(saved0.videoLook));
+  const [vsOpen, setVsOpen] = useState(false);
+  // Het opnamepunt (seconden) als cue voor de streamer; gezet bij elke start van de motor.
+  const recCue = useRef<number | null>(null);
   /**
    * Count In of pre-roll, nooit allebei (Jasper, 2-12-2026: "anders is het dubbelop"):
    * Count In telt af met alleen de klik, pre-roll speelt het stuk ervoor al af en neemt het
@@ -820,12 +830,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const [loopDrag, setLoopDrag] = useState<{ start: number; to: number; moved: boolean } | null>(null);
   /** Welke linialen te zien zijn. */
   // Zonder eigen keuze: Bars|Beats bovenaan en de tijd onderaan (de standaard-workspace).
-  const [rulers, setRulers] = useState({ bars: true, minsec: true, key: false, chords: false, markers: false, tempo: false, meter: false, arranger: false, ...(saved0.rulers ?? {}) });
+  const [rulers, setRulers] = useState({ bars: true, minsec: true, tc: false, key: false, chords: false, markers: false, tempo: false, meter: false, arranger: false, ...(saved0.rulers ?? {}) });
   /** Het raster in maten: 1, een kwart, een achtste, of uit (0). */
   const GRIDS = [1, 0.25, 0.125, 0];
   /** Het raster van voor rechtsklik-uit, om terug te zetten. */
   const lastGrid = useRef(1);
   const [grid, setGrid] = useState<number>(saved0.grid ?? 1);
+  // Het raster zoals snappen het wil: in maten, of negatief op beelden van het project (`FRAME_GRID`, TimeMap.snap).
+  const gridSnap = grid === FRAME_GRID ? -ptc.fps : grid;
   const [selRegion, setSelRegion] = useState<{ trackId: string; id: string } | null>(null);
   // De akkoorden zijn een liniaal, geen geluid: geen begeleiding bij afspelen (Jasper, 30-11-2026).
   const chordGuide = false;
@@ -965,7 +977,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         const tl = t.closest(".clip") ? t.closest(".tl") : null;
         if (!tl || playing) return;
         const at = (x - tl.getBoundingClientRect().left) / barWNow.current;
-        setCursor(Math.max(0, Math.min(total - 0.001, snap(at, grid, tmap))));
+        setCursor(Math.max(0, Math.min(total - 0.001, snap(at, gridSnap, tmap))));
       },
     },
     [view],
@@ -3837,6 +3849,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       sr = (await ensureEngine(forRecording)).sampleRate;
       const spec = await nativeSpec(sr, skip, cut);
       if (forRecording && beeps) await addBeeps(spec, sr, map.sec(from));
+      recCue.current = forRecording ? map.sec(from) : null;
+      pushCues();
       await engine.setTempo(map.toEngine());
       await engine.setClick(click && (!clickRecOnly || forRecording));
       await setEngineArrangement(spec);
@@ -4405,7 +4419,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const tl = lane?.querySelector<HTMLElement>(":scope > .tl");
     if (!tr || !tl || (tr.kind ?? "audio") !== "audio") return null;
     const r = tl.getBoundingClientRect();
-    const at = snap(Math.max(0, (x - r.left) / barW), alt ? 0 : grid, tmap);
+    const at = snap(Math.max(0, (x - r.left) / barW), alt ? 0 : gridSnap, tmap);
     const { bar, beat } = tmap.bbt(at);
     const color = tr.color ?? TRACK_COLORS[Math.max(0, tracks.indexOf(tr)) % TRACK_COLORS.length];
     return { trackId: tr.id, at, label: s.captureDropOn(tr.name, beat > 1 ? `${bar}.${beat}` : String(bar)), tl, left: at * barW, color };
@@ -4871,7 +4885,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       files = files.filter((f) => !isVideoFile(f));
       if (!files.length) return;
     }
-    let pos = snap(at, grid, tmap);
+    let pos = snap(at, gridSnap, tmap);
     const songBpm = tmap.bpmAt(pos);
     for (const file of files) {
       if (/\.midi?$/i.test(file.name)) {
@@ -4994,6 +5008,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           d.regions = { ...(d.regions ?? {}), [track.id]: [{ id: crypto.randomUUID(), takeId: row.id, start: tmap.bar(start), offset: 0, length: seconds, fadeIn: 0, fadeOut: 0 }] };
         }
         d.video = sound ? { ...v, audioTrack: sound.track.id, audioTake: sound.row.id } : v;
+        // De eerste video met een eigen timecode zet de timecode van het project: zijn framerate, en de tijdlijn begint
+        // op zijn eerste beeld (zoals Pro Tools bij een nieuwe sessie vraagt). Een project met eigen instellingen blijft.
+        if (!d.timecode && v.tcFrames != null && v.tcFps && Math.abs(v.tcFps - Math.round(v.fps)) < 0.5) {
+          d.timecode = { fps: v.fps, ...(v.tcDrop ? { drop: true } : {}), start: Math.max(0, v.tcFrames - Math.round(v.start * v.fps)) };
+        }
       });
       if (videoWin === "off") setVideoWin("float");
       if (videoWin === "dock") setTab("video");
@@ -5034,17 +5053,61 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       { label: VIDEO.float, checked: videoWin === "float", onClick: () => showVideo("float") },
       { label: VIDEO.dock, checked: videoWin === "dock", onClick: () => showVideo("dock") },
       { kind: "sep" },
-      { kind: "choice", label: VIDEO.fps, value: FPS_CHOICES.find((f) => Math.abs(exactFps(f) - video.fps) < 0.001) ?? null,
-        onPick: (f: number | string) => update((d) => void (d.video && (d.video.fps = exactFps(Number(f))))),
-        options: FPS_CHOICES.map((f) => ({ value: f, label: fpsLabel(f) })) },
-      { label: VIDEO.startAtCursor, onClick: () => moveVideo(Math.round(tmap.sec(cursorRef.current) * video.fps) / video.fps) },
+      { label: VIDEO.settingsMenu, hint: hot.label("videoSettings") || undefined, onClick: () => setVsOpen(true) },
+      { label: VIDEO.startAtCursor, onClick: () => moveVideo(snapFrame(tmap.sec(cursorRef.current), ptc.fps)) },
       { label: VIDEO.startAtZero, onClick: () => moveVideo(0) },
+      ...(video.tcFrames != null ? [{ label: VIDEO.toSourceTc, disabled: (spotToSource(ptc, video) ?? -1) < 0, onClick: () => moveVideo(snapFrame(spotToSource(ptc, video) ?? 0, ptc.fps)) }] : []),
       { kind: "sep" },
       { label: VX.menu, disabled: !video.file || !store.exportVideo || !!exportBusy, onClick: () => void exportVideo() },
       { kind: "sep" },
       { label: s.hideTrackMenu, onClick: () => toggleLane("__video") },
       { label: VIDEO.remove, onClick: () => update((d) => void (d.video = null)) },
     ]);
+  }
+
+  /** Het menu van het beeld zelf (rechtsklik of ⋯): wat erover staat, de maat en Video settings. */
+  function videoViewMenu(e: React.MouseEvent) {
+    if (!video) return;
+    const look = (p: Partial<VideoLook>) => setVideoLook((l) => cleanVideoLook({ ...l, ...p }));
+    const sizes = [0.5, 1, 2];
+    ctx.open(e, [
+      { kind: "choice", label: VIDEO.tcOverlay, value: videoLook.tc ?? "session", onPick: (v: number | string) => look({ tc: v === "session" ? undefined : (v as VideoLook["tc"]) }),
+        options: [{ value: "session", label: VIDEO.tcSession }, { value: "source", label: VIDEO.tcSource }, { value: "off", label: VIDEO.off }] },
+      { label: VIDEO.safe, checked: !!videoLook.safe, onClick: () => look({ safe: !videoLook.safe || undefined }) },
+      { kind: "choice", label: VIDEO.mask, value: videoLook.mask ?? 0, onPick: (v: number | string) => look({ mask: Number(v) || undefined }),
+        options: [{ value: 0, label: VIDEO.off }, ...MASKS.map((m) => ({ value: m, label: `${m}:1` }))] },
+      { kind: "sep" },
+      { kind: "choice", label: VIDEO.streamer, value: videoLook.streamer ?? 0, onPick: (v: number | string) => look({ streamer: Number(v) || undefined }),
+        options: [{ value: 0, label: VIDEO.off }, ...STREAMERS.map((n) => ({ value: n, label: `${n} s` }))] },
+      { label: VIDEO.markerCues, checked: !!videoLook.markerCues, disabled: !videoLook.streamer, onClick: () => look({ markerCues: !videoLook.markerCues || undefined }) },
+      ...(videoWin === "float" && video.width ? [
+        { kind: "sep" as const },
+        { kind: "choice" as const, label: VIDEO.size, value: null, onPick: (v: number | string) => setVideoWidth(video.width * Number(v)),
+          options: sizes.map((k) => ({ value: k, label: `${k * 100}%` })) },
+      ] : []),
+      { kind: "sep" },
+      { label: VIDEO.settingsMenu, hint: hot.label("videoSettings") || undefined, onClick: () => setVsOpen(true) },
+    ]);
+  }
+  /** De cues van de streamers: het opnamepunt, en de markers als je dat wilt. */
+  function pushCues() {
+    const list = recCue.current != null ? [recCue.current] : [];
+    if (videoLook.markerCues) for (const m of data.markers ?? []) list.push(tmap.sec(m.at));
+    setVideoCues(list);
+  }
+  useEffect(pushCues);
+  /** De cursor een beeld van het project terug of verder (op een heel beeld). */
+  function frameStep(dir: 1 | -1) {
+    const f = frameOfSec(ptc, tmap.sec(cursorRef.current) + 1e-6) + dir;
+    setCursor(Math.max(0, Math.min(total, tmap.bar(Math.max(0, f / ptc.fps)))));
+  }
+  /** Naar een getypte timecode (in de timecode van het project). */
+  async function goToTimecode() {
+    const t = await askText(VIDEO.goTo, { title: VIDEO.goTo, value: tcAt(ptc, tmap.sec(cursorRef.current)) });
+    if (t == null) return;
+    const sec = secOfTc(ptc, t);
+    if (sec == null || sec < 0) return setNotice(VIDEO.badTc);
+    setCursor(Math.min(total, tmap.bar(sec)));
   }
 
   // ---------------------------------------------------------------- Clips-lijst
@@ -5056,7 +5119,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const offset = part ? part.offset : Math.max(0, take.offsetMs / 1000);
     const length = part ? part.length : Math.max(0.05, takeSeconds(take) - offset);
     const takeId = part ? part.take.id : take.id;
-    const start = Math.max(0, snap(at, grid, tmap));
+    const start = Math.max(0, snap(at, gridSnap, tmap));
     editRegions(trackId, (list, d) => place(list, { id: crypto.randomUUID(), takeId, start, offset, length, fadeIn: 0, fadeOut: 0 }, regionTime(d, takesRef.current)), [], "Place clip");
     setSelected(trackId);
   }
@@ -5428,7 +5491,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   }
 
   // ---------------------------------------------------------------- nudge en Spot (regions stap 4)
-  const nudgeFps = video?.fps ?? DEFAULT_FPS;
+  const nudgeFps = ptc.fps || DEFAULT_FPS;
   /** Waar nudge en Spot op werken: de multi-selectie, of anders het ene gekozen stuk. */
   const pickedKeys = () => (multi.size > 1 ? [...multi] : selRegion ? [keyR(selRegion.trackId, selRegion.id)] : selClip ? [keyC(selClip.trackId, selClip.id)] : []);
   /** Een nudge-stap: het stuk, de inhoud (slip) of een rand; zonder gekozen stuk de selectie of de cursor. */
@@ -5475,7 +5538,11 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   function spotRows(): { head?: string; rows: SpotRow[] } {
     const keys = pickedKeys();
     if (!keys.length) return { rows: [] };
-    const pos = (t: string, cur: number) => parsePos(t, cur, tmap, nudgeFps);
+    // Een hele timecode (uu:mm:ss:ff) is een plek in de timecode van het project, vanaf de starttimecode.
+    const pos = (t: string, cur: number) => {
+      const tc = /^\s*\d+[:;.]\d+[:;.]\d+[:;.]\d+\s*$/.test(t) ? secOfTc(ptc, t) : null;
+      return tc != null ? (tc < 0 ? null : tmap.bar(tc)) : parsePos(t, cur, tmap, nudgeFps);
+    };
     if (keys.length > 1) {
       // Meer stukken: het begin van het eerste; alles schuift even ver mee.
       const starts = keys.flatMap((k) => {
@@ -5487,7 +5554,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const from = Math.min(...starts);
       return {
         head: SPOT.many(keys.length),
-        rows: [{ key: "start", label: SPOT.start, value: formatAt(spotView, tmap, from, nudgeFps), set: (t) => {
+        rows: [{ key: "start", label: SPOT.start, value: formatAt(spotView, tmap, from, nudgeFps, ptc), set: (t) => {
           const at = pos(t, from);
           if (at === null) return false;
           moveMulti(Math.max(at, 0) - from);
@@ -5513,19 +5580,19 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       return {
         head: takes.find((t) => t.id === r.takeId)?.name ?? "",
         rows: [
-          { key: "start", label: SPOT.start, value: formatAt(spotView, tmap, r.start, nudgeFps), set: can ? (t) => {
+          { key: "start", label: SPOT.start, value: formatAt(spotView, tmap, r.start, nudgeFps, ptc), set: can ? (t) => {
             const at = pos(t, r.start);
             if (at === null) return false;
             edit((x) => spotRegion(x, at), "Spot start");
             return true;
           } : undefined },
-          { key: "end", label: SPOT.end, value: formatAt(spotView, tmap, end, nudgeFps), set: can ? (t) => {
+          { key: "end", label: SPOT.end, value: formatAt(spotView, tmap, end, nudgeFps, ptc), set: can ? (t) => {
             const at = pos(t, end);
             if (at === null || at <= r.start) return false;
             edit((x, rt) => spotRegionEnd(x, at, rt, src), "Spot end");
             return true;
           } : undefined },
-          { key: "length", label: SPOT.length, value: spotView === "bars" ? formatSec(tmap.secBetween(r.start, end)) : formatSpan(spotView, tmap, r.start, end, nudgeFps), set: can ? (t) => {
+          { key: "length", label: SPOT.length, value: spotView === "bars" ? formatSec(tmap.secBetween(r.start, end)) : formatSpan(spotView, tmap, r.start, end, nudgeFps, ptc), set: can ? (t) => {
             const e = parseLengthEnd(t, r.start, end, tmap, nudgeFps);
             if (e === null || e <= r.start) return false;
             edit((x, rt) => spotRegionEnd(x, e, rt, src), "Spot length");
@@ -5561,19 +5628,19 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     return {
       head: tracks.find((t) => t.id === trackId)?.name ?? "",
       rows: [
-        { key: "start", label: SPOT.start, value: formatAt(spotView, tmap, c.start, nudgeFps), set: (t) => {
+        { key: "start", label: SPOT.start, value: formatAt(spotView, tmap, c.start, nudgeFps, ptc), set: (t) => {
           const at = pos(t, c.start);
           if (at === null) return false;
           editC((x) => ({ ...x, start: Math.max(0, at) }), "Spot start");
           return true;
         } },
-        { key: "end", label: SPOT.end, value: formatAt(spotView, tmap, cend, nudgeFps), set: (t) => {
+        { key: "end", label: SPOT.end, value: formatAt(spotView, tmap, cend, nudgeFps, ptc), set: (t) => {
           const at = pos(t, cend);
           if (at === null || at <= c.start) return false;
           editC((x) => clipEndTo(x, at), "Spot end");
           return true;
         } },
-        { key: "length", label: SPOT.length, value: formatSpan(spotView, tmap, c.start, cend, nudgeFps), set: (t) => {
+        { key: "length", label: SPOT.length, value: formatSpan(spotView, tmap, c.start, cend, nudgeFps, ptc), set: (t) => {
           const e = parseLengthEnd(t, c.start, cend, tmap, nudgeFps);
           if (e === null || e <= c.start) return false;
           editC((x) => clipEndTo(x, e), "Spot length");
@@ -7011,6 +7078,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       gridCycle: () => setGrid((g) => GRIDS[(GRIDS.indexOf(g) + 1) % GRIDS.length]),
       importAudio: () => !recordingRef.current && askImport(),
       importVideo: () => !recordingRef.current && videoInput.current?.click(),
+      videoSettings: () => setVsOpen((o) => !o),
+      goToTimecode: () => void goToTimecode(),
+      framePrev: () => frameStep(-1),
+      frameNext: () => frameStep(1),
       videoWindow: () => video && setVideoWin((w) => (w === "off" ? "float" : "off")),
       missingAudio: () => setShowMissing(true),
       clear: () => {
@@ -7152,14 +7223,14 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     // Shift-klik: alles tussen de cursor (of de vorige selectie) en hier selecteren,
     // zoals in elke DAW. De sporen ertussen kiest de klik op de baan (selectTrack).
     if (e.shiftKey && !playing) {
-      const at = Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : grid, tmap));
+      const at = Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : gridSnap, tmap));
       const anchor = sel ? (Math.abs(at - sel.from) < Math.abs(at - sel.to) ? sel.to : sel.from) : cursor;
       if (Math.abs(at - anchor) > 1e-6) setSel({ from: Math.min(anchor, at), to: Math.max(anchor, at) });
       return;
     }
     // Klikken terwijl het speelt stopt het geluid niet: springen, of alleen de cursor zetten.
     if (playing) {
-      const at = Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : grid, tmap));
+      const at = Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : gridSnap, tmap));
       setSel(null);
       setSelRegion(null);
       setSelClip(null);
@@ -7188,16 +7259,16 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       setSelTracks(new Set([lane]));
     }
     spanned.current = false;
-    drag.current = { start: Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : grid, tmap)), moved: false, track: lane };
+    drag.current = { start: Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : gridSnap, tmap)), moved: false, track: lane };
     // De cursor op het raster (of vrij met Alt), zodat je ook midden in een maat kunt knippen.
-    setCursor(Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : grid, tmap)));
+    setCursor(Math.min(total, snap(raw, mouseHolds(e, "free") ? 0 : gridSnap, tmap)));
     setSel(null);
     setSelRegion(null);
     setSelClip(null);
   };
   const onMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!drag.current) return;
-    const b = Math.min(total, snap(barAt(e), mouseHolds(e, "free") ? 0 : grid, tmap));
+    const b = Math.min(total, snap(barAt(e), mouseHolds(e, "free") ? 0 : gridSnap, tmap));
     const a = drag.current.start;
     // Omhoog of omlaag over andere banen: die sporen horen er dan ook bij.
     const from = drag.current.track;
@@ -7235,7 +7306,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
 
   // De Bars|Beats-liniaal: slepen zet de lus (en zet Loop aan), een klik zet de cursor.
   // De lus volgt het raster (Alt is vrij), net als een selectie.
-  const loopSnap = (v: number, free: boolean) => Math.max(0, Math.min(total, snap(v, free ? 0 : grid, tmap)));
+  const loopSnap = (v: number, free: boolean) => Math.max(0, Math.min(total, snap(v, free ? 0 : gridSnap, tmap)));
   const loopProps = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       if (recordingRef.current) return;
@@ -7303,10 +7374,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // De lusbalk zit op de bovenste tijdliniaal die aan staat (niet op Chords, die heeft eigen klikken).
   /** De tijdliniaal onderaan (zoals Ableton): dan telt hij bovenin niet mee. */
   const timeBottom = layout.timeBottom !== false;
-  const loopRuler = rulers.bars ? "bars" : rulers.minsec && !timeBottom ? "minsec" : rulers.key ? "key" : rulers.markers ? "markers" : null;
+  const loopRuler = rulers.bars ? "bars" : rulers.minsec && !timeBottom ? "minsec" : rulers.tc ? "tc" : rulers.key ? "key" : rulers.markers ? "markers" : null;
   /** De bovenste liniaal die aan staat: daar komt de master in de kop. */
   const topRulers = { ...rulers, minsec: rulers.minsec && !timeBottom };
-  const firstRuler = (["bars", "minsec", "tempo", "meter", "key", "chords", "markers"] as const).find((k) => topRulers[k]) ?? "bars";
+  const firstRuler = (["bars", "minsec", "tc", "tempo", "meter", "key", "chords", "markers"] as const).find((k) => topRulers[k]) ?? "bars";
   const loopBand = () => (loopDrag?.moved || loopRange) && (() => {
     const r = loopDrag?.moved ? { from: Math.min(loopDrag.start, loopDrag.to), to: Math.max(loopDrag.start, loopDrag.to) } : loopRange!;
     return (
@@ -7325,7 +7396,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           const min = grid > 0 && !mouseHolds(e, "free") ? grid : 1 / 16;
           let next = { from, to };
           if (loopEdit.mode === "move") {
-            const f = Math.max(0, Math.min(total - (to - from), snap(from + d, mouseHolds(e, "free") ? 0 : grid, tmap)));
+            const f = Math.max(0, Math.min(total - (to - from), snap(from + d, mouseHolds(e, "free") ? 0 : gridSnap, tmap)));
             next = { from: f, to: f + (to - from) };
           } else if (loopEdit.mode === "start") next = { from: Math.min(to - min, loopSnap(from + d, mouseHolds(e, "free"))), to };
           else next = { from, to: Math.max(from + min, loopSnap(to + d, mouseHolds(e, "free"))) };
@@ -7378,8 +7449,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const rulerItems = (): MenuItem[] => [
       { kind: "title", label: s.rulersTitle },
       // Elke liniaal mag uit, zolang er één over blijft.
-      ...(["bars", "minsec", "tempo", "meter", "key", "chords", "markers", "arranger"] as const).map((k) => ({
-        label: { bars: s.barsBeats, minsec: s.minSec, tempo: TEMPO.tempoRuler, meter: TEMPO.meterRuler, key: s.keyRuler, chords: s.chords, markers: s.markers, arranger: ARR.ruler }[k],
+      ...(["bars", "minsec", "tc", "tempo", "meter", "key", "chords", "markers", "arranger"] as const).map((k) => ({
+        label: { bars: s.barsBeats, minsec: s.minSec, tc: VIDEO.tcRuler, tempo: TEMPO.tempoRuler, meter: TEMPO.meterRuler, key: s.keyRuler, chords: s.chords, markers: s.markers, arranger: ARR.ruler }[k],
         checked: rulers[k],
         disabled: rulers[k] && Object.values(rulers).filter(Boolean).length === 1,
         onClick: () => setRulers((r) => ({ ...r, [k]: !r[k] })),
@@ -7391,7 +7462,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const rulerMenu = (e: React.MouseEvent) => ctx.open(e, rulerItems());
   /** Wat de tempo- en maatsoortliniaal nodig hebben (TempoRulers.tsx). */
   const tempoRulerProps = () => ({
-    map: tmap, data, barW, width, shown, grid, update, rulerItems,
+    map: tmap, data, barW, width, shown, grid: gridSnap, update, rulerItems,
     openMenu: (e: React.MouseEvent, items: MenuItem[]) => ctx.open(e, items),
     tl: tlProps as unknown as Record<string, unknown>,
   });
@@ -7814,10 +7885,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const gridBg = [
     // Raster uit: alleen zachte maatstrepen. Raster aan: duidelijke lijnen op het raster.
     // Elke lijn op de eerste pixel van zijn maat, net als de streepjes in de linialen.
-    `repeating-linear-gradient(90deg, ${grid > 0 ? "var(--grid-bar)" : "var(--grid-off)"} 0 1px, transparent 1px ${barW}px)`,
+    `repeating-linear-gradient(90deg, ${grid ? "var(--grid-bar)" : "var(--grid-off)"} 0 1px, transparent 1px ${barW}px)`,
     ...(grid > 1 ? [`repeating-linear-gradient(90deg, var(--grid-group) 0 1px, transparent 1px ${grid * barW}px)`] : []),
     ...(subW >= 5 ? [`repeating-linear-gradient(90deg, var(--grid-beat) 0 1px, transparent 1px ${subW}px)`] : []),
     ...(meterSub ? [meterSub] : []),
+    // Raster op beelden: een lijn per beeld zodra die 5 px uit elkaar staan (alleen met een vast tempo gelijk verdeeld).
+    ...(grid === FRAME_GRID && tmap.constant && barW / (tmap.sec(1) * ptc.fps) >= 5 ? [`repeating-linear-gradient(90deg, var(--grid-beat) 0 1px, transparent 1px ${barW / (tmap.sec(1) * ptc.fps)}px)`] : []),
     // Om de maat een vlak (Layout.look.grid "tiles", Ableton en FL Studio); zonder die keuze doorzichtig (themes.css).
     `repeating-linear-gradient(90deg, transparent 0 ${barW}px, var(--grid-tile) ${barW}px ${2 * barW}px)`,
   ].join(", ");
@@ -7828,7 +7901,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // korte pauze na de laatste wijziging gaat het mee met het gewone opslaan,
   // zonder een stap voor ongedaan maken te worden.
   const studioState = JSON.stringify({
-    zoom: barW, cursor, sel, click, countIn, loop, loopRange, rulers, pseudoHeights, hiddenLanes, view, tab, selected, grid, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, preRollSec, recMode, punch, autoPunch: autoPunch || undefined, quickPunch: quickPunch || undefined, autoInput: autoInput || undefined, postRollSec: postRollSec || undefined, drumFloat, midiFloat, rack: rackSt.open || rackSt.float || rackSt.vertical || rackSt.h ? rackSt : undefined, export: exportSet, beeps, videoWin, transients: showTransients || undefined,
+    zoom: barW, cursor, sel, click, countIn, loop, loopRange, rulers, pseudoHeights, hiddenLanes, view, tab, selected, grid, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, preRollSec, recMode, punch, autoPunch: autoPunch || undefined, quickPunch: quickPunch || undefined, autoInput: autoInput || undefined, postRollSec: postRollSec || undefined, drumFloat, midiFloat, rack: rackSt.open || rackSt.float || rackSt.vertical || rackSt.h ? rackSt : undefined, export: exportSet, beeps, videoWin, videoLook: Object.keys(videoLook).length ? videoLook : undefined, transients: showTransients || undefined,
     mute: Object.fromEntries(Object.entries(mute).filter(([, v]) => v)),
     solo: Object.fromEntries(Object.entries(solo).filter(([, v]) => v)),
     openTakes: Object.fromEntries(Object.entries(openTakes).filter(([, v]) => v)),
@@ -8312,7 +8385,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const box = tl.getBoundingClientRect();
     if (e.clientX < box.left || e.clientX > box.right) return Math.max(0, cursor);
     const raw = Math.max(0, (e.clientX - box.left) / barW);
-    return mouseHolds(e, "free") ? raw : snap(raw, grid, tmap);
+    return mouseHolds(e, "free") ? raw : snap(raw, gridSnap, tmap);
   }
   const applyDeviceRef = useRef((id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev)));
   applyDeviceRef.current = (id: string, dev: BrowserDevice) => (dev.kind === "kit" ? takeKit(id) : addEffectFrom(id, dev));
@@ -9094,7 +9167,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
           width={width}
           height={height}
           barW={barW}
-          grid={grid}
+          grid={gridSnap}
           color={color}
           format={fmt}
           hint={s.autoHint}
@@ -9755,6 +9828,7 @@ tb("grid") && (
                 { kind: "title", label: s.grid.toUpperCase() },
                 ...GRIDS.filter((g) => g).map((g) => ({ label: s.gridNames[String(g)], checked: grid === g, onClick: () => setGrid(g) })),
                 { kind: "sep" as const },
+                { label: VIDEO.frames, checked: grid === FRAME_GRID, onClick: () => setGrid(FRAME_GRID) },
                 { label: s.gridNames["0"], checked: grid === 0, onClick: () => { if (grid) lastGrid.current = grid; setGrid(0); } },
                 { kind: "sep" as const },
                 { label: s.appMenu.short.gridRelative, checked: !!editMode.gridRel, onClick: () => setEditMode((m) => ({ ...m, gridRel: m.gridRel ? undefined : true })) },
@@ -10391,7 +10465,7 @@ tb("grid") && (
                       if (!hasRegions(tr) || recording) return;
                       const box = e.currentTarget.getBoundingClientRect();
                       const raw = Math.max(0, (e.clientX - box.left) / barW);
-                      const at = mouseHolds(e, "free") ? raw : snap(raw, grid, tmap);
+                      const at = mouseHolds(e, "free") ? raw : snap(raw, gridSnap, tmap);
                       ctx.open(e, [
                         { kind: "title", label: tr.name.toUpperCase() },
                         { label: s.importAudioMenu, onClick: () => askImport(tr.id, at) },
@@ -10414,7 +10488,7 @@ tb("grid") && (
                         setDropLane(tr.id);
                         const box = e.currentTarget.getBoundingClientRect();
                         const raw = Math.max(0, (e.clientX - box.left) / barW);
-                        setDropBar(mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                        setDropBar(mouseHolds(e, "free") ? raw : snap(raw, gridSnap, tmap));
                         return;
                       }
                       // Een instrument of effect geldt het hele spoor: geen lijn, het label zegt wat er gebeurt.
@@ -10429,7 +10503,7 @@ tb("grid") && (
                       // De lijn staat waar het geluid komt (op het raster, Alt vrij).
                       const box = e.currentTarget.getBoundingClientRect();
                       const raw = Math.max(0, (e.clientX - box.left) / barW);
-                      setDropBar(mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                      setDropBar(mouseHolds(e, "free") ? raw : snap(raw, gridSnap, tmap));
                     }}
                     onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && (setDropLane(null), setDropBar(null))}
                     onDrop={(e) => {
@@ -10439,7 +10513,7 @@ tb("grid") && (
                       if (e.dataTransfer.types.includes(PATTERN_DRAG)) {
                         const box = e.currentTarget.getBoundingClientRect();
                         const raw = Math.max(0, (e.clientX - box.left) / barW);
-                        return dropPattern(e.dataTransfer, tr.id, mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                        return dropPattern(e.dataTransfer, tr.id, mouseHolds(e, "free") ? raw : snap(raw, gridSnap, tmap));
                       }
                       const device = readDevice(e.dataTransfer);
                       if (device) return applyDevice(tr.id, device, e);
@@ -10493,7 +10567,7 @@ tb("grid") && (
                             name={instrumentName(instrumentOf(tr, data) ?? undefined)}
                             color={color}
                             barW={barW}
-                            grid={grid}
+                            grid={gridSnap}
                             gridRel={!!editMode.gridRel}
                             selected={selClip?.id === c.id || inMulti(keyC(tr.id, c.id)) || inRange(tr.id, c.start, c.start + c.bars)}
                             follow={followOf(keyC(tr.id, c.id))}
@@ -10642,7 +10716,7 @@ tb("grid") && (
                         pads={tr.drums!.pads}
                         color={color}
                         barW={barW}
-                        grid={grid}
+                        grid={gridSnap}
                         gridRel={!!editMode.gridRel}
                         selected={it.selected}
                         follow={it.follow}
@@ -10721,7 +10795,7 @@ tb("grid") && (
                         barW={barW}
                         rt={rtime}
                         h={heightOf(tr)}
-                        grid={grid}
+                        grid={gridSnap}
                         gridRel={!!editMode.gridRel}
                         rev={audioRev}
                         selected={it.selected}
@@ -10736,7 +10810,7 @@ tb("grid") && (
                           setSelected(tr.id);
                           setSelRegion({ trackId: tr.id, id: r.id });
                           setSel(null);
-                          setCursor(snap(at, grid, tmap));
+                          setCursor(snap(at, gridSnap, tmap));
                         }}
                         onCommit={(next, mode) => {
                           // Deel van een selectie: alles schuift even ver mee.
@@ -10887,7 +10961,7 @@ tb("grid") && (
                     const box = e.currentTarget.getBoundingClientRect();
                     return Math.max(r.from, Math.min(r.to + 1, r.from + (e.clientX - box.left) / barW));
                   };
-                  const barOf = (e: React.PointerEvent<HTMLElement>) => Math.max(r.from, Math.min(r.to + 1, snap(rawOf(e), mouseHolds(e, "free") ? 0 : grid, tmap)));
+                  const barOf = (e: React.PointerEvent<HTMLElement>) => Math.max(r.from, Math.min(r.to + 1, snap(rawOf(e), mouseHolds(e, "free") ? 0 : gridSnap, tmap)));
                   const name = laneName(cstyle, k, tk.name, tr.name);
                   return (
                     <div key={tk.id} data-take={tk.id} className={`lane trk take cs-${layout.comping ?? "ohmydaw"} ${tr.hiddenTakes?.includes(tk.id) ? "hidden" : ""}`}>
@@ -11287,7 +11361,7 @@ tb("grid") && (
               shown={Math.max(total + 4, shown)}
               total={total}
               rt={rtime}
-              grid={grid}
+              grid={gridSnap}
               cursor={cursor}
               sel={sel}
               selRegion={selRegion}
@@ -11350,6 +11424,15 @@ tb("grid") && (
               </div>
             </div>}
             {rulers.minsec && !timeBottom && minsecLaneEl()}
+            {rulers.tc && (
+              <div className={`lane ruler tcl ${firstRuler === "tc" ? "first" : ""}`}>
+                <div className="hd" onContextMenu={rulerMenu}>{firstRuler === "tc" && hdTools}</div>
+                <div className="tl num" style={{ width }} title={VIDEO.tcRuler} onContextMenu={rulerMenu} {...(loopRuler === "tc" ? loopProps : tlProps)}>
+                  {loopRuler === "tc" && rulerBands()}
+                  <TcRuler map={tmap} barW={barW} viewW={viewW} tc={ptc} />
+                </div>
+              </div>
+            )}
             {rulers.tempo && <TempoRuler {...tempoRulerProps()} hd={firstRuler === "tempo" && hdTools} first={firstRuler === "tempo"} />}
             {rulers.meter && <MeterRuler {...tempoRulerProps()} hd={firstRuler === "meter" && hdTools} first={firstRuler === "meter"} />}
             {rulers.key && <div className={`lane ruler ${firstRuler === "key" ? "first" : ""}`}>
@@ -11464,7 +11547,7 @@ tb("grid") && (
             )}
             {/* Het videospoor: miniaturen op de tijdlijn, slepen verschuift (docs/video.md). */}
             {video && (revealHidden || !laneHidden("__video")) && (
-              <VideoLane video={video} url={vidUrl} map={tmap} barW={barW} viewW={viewW} width={width} tl={tlProps}
+              <VideoLane video={video} url={vidUrl} map={tmap} barW={barW} viewW={viewW} width={width} tl={tlProps} fps={ptc.fps}
                 height={pseudoH("__video")} resizer={pseudoResizer("__video")} ghost={laneHidden("__video")}
                 eye={revealHidden && <Eye on={!laneHidden("__video")} title={laneHidden("__video") ? s.eyeShow : s.eyeHide} onToggle={() => toggleLane("__video")} />}
                 muted={!!(video.audioTrack && mute[video.audioTrack])}
@@ -11567,7 +11650,7 @@ tb("grid") && (
                   <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden><rect x="1" y="3" width="8" height="8" rx="1" fill="none" stroke="currentColor" strokeWidth="1.2" /><path d="M5 1h6v6" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
                 </button>
               </div>
-              <VideoView video={video} url={vidUrl} />
+              <VideoView video={video} url={vidUrl} tc={ptc} look={videoLook} onMenu={videoViewMenu} />
             </div>
           )}
           {tab === "video" && video && videoWin !== "dock" && (
@@ -11596,7 +11679,7 @@ tb("grid") && (
         />
       )}
       <ScrubLayer barW={barW} enabled={view === "edit"} onStart={scrubStart} onAt={scrubAt} onEnd={scrubEnd} />
-      <RazorLayer areas={razor} barW={barW} snap={(b) => (grid ? tmap.snap(b, grid) : b)} onChange={setRazor} onMove={(dBars, dRows, copy) => void razorAct("move", { dBars, dRows, copy })} keyOf={razorKey} enabled={view === "edit"} />
+      <RazorLayer areas={razor} barW={barW} snap={(b) => (gridSnap ? tmap.snap(b, gridSnap) : b)} onChange={setRazor} onMove={(dBars, dRows, copy) => void razorAct("move", { dBars, dRows, copy })} keyOf={razorKey} enabled={view === "edit"} />
       {markerListOpen && <MarkerList markers={markers} current={markerNow} where={(at) => ({ bbt: formatBbt(at, tmap), time: formatMinSec(at, tmap) })}
         onGo={goMarker} onAdd={addMarkerHere} onRename={(m) => void renameMarker(m)} onMenu={(e, m) => ctx.open(e, markerItems(m))} onClose={() => setMarkerListOpen(false)} />}
       <RadialMenu s={s} hot={hot} where={radialWhere} onRegion={(t) => { setSelected(t.trackId); setSelRegion(t); }} onNotice={setNotice} />
@@ -11676,7 +11759,13 @@ tb("grid") && (
         />
       )}
       {video && (videoWin === "float" || (videoWin === "dock" && !dockShown)) && (
-        <VideoFloat video={video} url={vidUrl} onClose={() => setVideoWin("off")} onDock={() => showVideo("dock")} />
+        <VideoFloat video={video} url={vidUrl} tc={ptc} look={videoLook} onMenu={videoViewMenu} onClose={() => setVideoWin("off")} onDock={() => showVideo("dock")} />
+      )}
+      {vsOpen && (
+        <VideoSettingsWindow tc={ptc} settings={data.timecode ?? undefined} video={video} cursorSec={tmap.sec(cursor)}
+          onSet={(next) => update((d) => void (d.timecode = next), VIDEO.settings)}
+          onVideo={(p) => (p.start != null && video ? moveVideo(p.start) : update((d) => void (d.video && Object.assign(d.video, p)), VIDEO.settings))}
+          onClose={() => setVsOpen(false)} />
       )}
       <input
         ref={videoInput}

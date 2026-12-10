@@ -2416,14 +2416,50 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .tl.vidl > .vidclip.drag > .vidgrip { cursor: var(--cur-grabbing); }
 .studio .tl.vidl > .vidclip .vidtag { position: sticky; left: calc(var(--hdl) + 4px); display: inline-block; margin: 2px 4px; padding: 0 4px; font-size: 10px; font-variant-numeric: tabular-nums; color: var(--blue94); background: color-mix(in srgb, var(--shd) 55%, transparent); border-radius: 2px; pointer-events: none; }
 .studio .fxwin.vidwin { right: auto; z-index: 125; }
+/* Video settings (VideoSettings.tsx): rijen naam links, waarde rechts */
+.studio .fxwin.vswin { right: auto; z-index: 126; }
+.studio .vswin .vsbody { padding: 10px 12px 12px; display: grid; gap: 7px; font-size: 12px; }
+.studio .vswin .vs-h { margin-top: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio .vswin .vs-row { display: grid; grid-template-columns: 112px auto 1fr; align-items: center; gap: 8px; color: var(--ink2); }
+.studio .vswin .vs-row > span:first-child { color: var(--ink2); }
+.studio .vswin .vs-tc, .studio .vswin .vs-off { width: 104px; height: 24px; padding: 0 6px; background: var(--bg8); border: 1px solid var(--edge); border-radius: 4px; color: var(--ink); font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.studio .vswin .vs-off { width: 64px; text-align: right; }
+.studio .vswin .vs-tc.bad { border-color: var(--red62); }
+.studio .vswin .vs-unit { color: var(--ink3); margin-left: -4px; }
+.studio .vswin .vs-row:has(.vs-unit) { grid-template-columns: 112px auto auto 1fr; }
+.studio .vswin .vs-quick { display: flex; gap: 4px; justify-content: flex-end; }
+.studio .vswin .vs-quick .b { height: 22px; padding: 0 7px; font-size: 11px; }
+.studio .vswin .vs-note { margin: -3px 0 0 120px; font-size: 11px; color: var(--ink3); }
+.studio .vswin .vs-btns { grid-template-columns: 112px auto auto 1fr; }
+.studio .vswin .vs-btns .b { height: 24px; padding: 0 9px; font-size: 11.5px; }
 .studio .fxwin.vidwin .wt .vidname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .studio .fxwin.vidwin .wt .wtb { display: flex; gap: 4px; flex: none; }
 .studio .vidgrow { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--ovl) 25%, transparent) 50% 60%, transparent 60% 70%, color-mix(in srgb, var(--ovl) 25%, transparent) 70% 80%, transparent 80%); }
 .vidview { position: relative; width: 100%; background: var(--bg0); overflow: hidden; }
-.vidview > video { display: block; width: 100%; height: 100%; object-fit: contain; }
-.vidview.out > video { visibility: hidden; }
-.vidview > .vidtc { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 1px 8px; font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--tx100); background: color-mix(in srgb, var(--shd) 60%, transparent); border-radius: 3px; pointer-events: none; font-variant-numeric: tabular-nums; }
-.vidview > .vidmiss { display: grid; place-items: center; height: 100%; color: var(--ink3); font-size: 12px; }
+.vidview > .vidframe { position: relative; width: 100%; height: 100%; }
+.vidframe > video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vidview.out .vidframe > video { visibility: hidden; }
+.vidframe > .vidtc { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); padding: 1px 8px; font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--tx100); background: color-mix(in srgb, var(--shd) 60%, transparent); border-radius: 3px; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vidframe > .vidtc:empty { display: none; }
+.vidframe > .vidmiss { display: grid; place-items: center; height: 100%; color: var(--ink3); font-size: 12px; }
+/* Masker voor een andere beeldverhouding, veilige zones, streamer en punch (docs/video.md, VideoLook) */
+.vidframe > .vidmask { position: absolute; background: var(--bg0); pointer-events: none; }
+.vidframe > .vidmask.t { top: 0; left: 0; right: 0; }
+.vidframe > .vidmask.b { bottom: 0; left: 0; right: 0; }
+.vidframe > .vidmask.l { left: 0; top: 0; bottom: 0; }
+.vidframe > .vidmask.r { right: 0; top: 0; bottom: 0; }
+.vidframe > .vidsafe { position: absolute; border: 1px dashed color-mix(in srgb, var(--tx100) 55%, transparent); pointer-events: none; }
+.vidframe > .vidsafe.a { inset: 3.5%; }
+.vidframe > .vidsafe.t { inset: 5%; border-style: solid; border-color: color-mix(in srgb, var(--tx100) 30%, transparent); }
+.vidframe > .vidstreamer { display: none; position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -6px; background: var(--tx100); box-shadow: 0 0 10px var(--tx100); pointer-events: none; }
+.vidframe > .vidpunch { display: none; position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: color-mix(in srgb, var(--tx100) 85%, transparent); pointer-events: none; }
+.vidview > .vidbtns { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.vidview:hover > .vidbtns, .vidview.full > .vidbtns { opacity: 1; }
+.vidview > .vidbtns .b { width: 24px; height: 22px; padding: 0; display: grid; place-items: center; }
+/* Volledig scherm: het beeld over het hele venster (in de app ook het venster zelf), menu's blijven erboven */
+.vidview.full { position: fixed; inset: 0; z-index: 1440; display: grid; place-items: center; aspect-ratio: auto !important; }
+.vidview.full > .vidframe { height: auto; width: min(100vw, calc(100vh * var(--ar, 1.7778))); }
+.vidview.full > .vidbtns { top: 12px; right: 12px; }
 .studio .viddock { display: grid; gap: 8px; padding: 8px; }
 .studio .viddock .vidhd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink2); }
 .studio .viddock .vidhd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

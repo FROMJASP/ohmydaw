@@ -5,6 +5,7 @@
 
 import { formatBars, formatPos } from "./nudge";
 import type { TimeMap } from "./tempoMap";
+import { tcAt, tcLabel, type ProjectTc } from "./timecode";
 
 export type SpotView = "bars" | "time" | "tc";
 export const SPOT_VIEWS: SpotView[] = ["bars", "time", "tc"];
@@ -35,16 +36,19 @@ export function formatTc(sec: number, fps: number): string {
 }
 
 /** Een plek (maten) in de gekozen weergave. */
-export function formatAt(view: SpotView, map: TimeMap, bar: number, fps: number): string {
+export function formatAt(view: SpotView, map: TimeMap, bar: number, fps: number, tc?: ProjectTc): string {
   if (view === "time") return formatTime(map.sec(bar));
+  // Met de timecode van het project: vanaf de starttimecode, met drop frame (src/lib/timecode.ts).
+  if (view === "tc" && tc) return tcAt(tc, map.sec(bar));
   if (view === "tc") return formatTc(map.sec(bar), fps);
   return formatPos(map, bar);
 }
 
 /** Een lengte van `start` tot `end` (maten) in de gekozen weergave; `bars` als lengte in maten.tellen. */
-export function formatSpan(view: SpotView, map: TimeMap, start: number, end: number, fps: number): string {
+export function formatSpan(view: SpotView, map: TimeMap, start: number, end: number, fps: number, tc?: ProjectTc): string {
   const sec = map.secBetween(start, end);
   if (view === "time") return formatTime(sec);
+  if (view === "tc" && tc) return tcLabel(tc, Math.round(sec * tc.fps));
   if (view === "tc") return formatTc(sec, fps);
   return formatBars(map, start, end - start);
 }

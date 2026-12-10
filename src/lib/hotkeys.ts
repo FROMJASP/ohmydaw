@@ -22,6 +22,9 @@ export const COMMANDS = [
   { id: "punchFromSel", group: "transport" },
   { id: "addMarker", group: "transport" },
   { id: "nextMarker", group: "transport" },
+  { id: "goToTimecode", group: "transport" },
+  { id: "framePrev", group: "transport" },
+  { id: "frameNext", group: "transport" },
   { id: "prevMarker", group: "transport" },
   { id: "goToMarker1", group: "transport" },
   { id: "goToMarker2", group: "transport" },
@@ -67,6 +70,7 @@ export const COMMANDS = [
   { id: "hotkeys", group: "windows" },
   { id: "bounce", group: "windows" },
   { id: "videoWindow", group: "windows" },
+  { id: "videoSettings", group: "windows" },
   { id: "mapping", group: "windows" },
   // sporen
   { id: "newMono", group: "tracks" },
@@ -342,6 +346,8 @@ const RAW: Record<TemplateId, { name: string; bindings: Raw }> = {
       autoPunch: "Mod+Alt+U", quickPunch: "Mod+Shift+Space", punchFromSel: "Mod+Alt+Shift+U",
       // Markers (docs/markers.md): M zet er een op de cursor, Alt+cijfer springt naar marker 1 tot 9, Alt+, en Alt+. ernaast.
       addMarker: "M", nextMarker: "Alt+.", prevMarker: "Alt+,", markerList: "Mod+Alt+K",
+      // Video (docs/video.md): een beeld terug of verder, en naar een getypte timecode.
+      framePrev: "Shift+Left", frameNext: "Shift+Right", goToTimecode: "Mod+Shift+J",
       goToMarker1: "Alt+1", goToMarker2: "Alt+2", goToMarker3: "Alt+3", goToMarker4: "Alt+4", goToMarker5: "Alt+5", goToMarker6: "Alt+6", goToMarker7: "Alt+7", goToMarker8: "Alt+8", goToMarker9: "Alt+9",
     },
   },
@@ -479,7 +485,7 @@ export const TEMPLATES: Record<TemplateId, { name: string; bindings: Bindings }>
  * Hoe vaak de templates toetsen hebben gekregen. Een set die van voor zo'n
  * ronde is, krijgt eenmalig de nieuwe toetsen van zijn template erbij.
  */
-export const TEMPLATE_REV = 35;
+export const TEMPLATE_REV = 36;
 
 /**
  * Toetsen die er in een template bij kwamen, in een bestaande set zetten: alleen

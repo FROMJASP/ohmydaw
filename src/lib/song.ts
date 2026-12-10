@@ -218,6 +218,8 @@ export interface SongData {
   midiClips?: Record<string, MidiClip[]>;
   /** De video van het project (videospoor, src/lib/video.ts); het geluid ervan is een gewoon spoor. */
   video?: VideoRef | null;
+  /** Timecode van het project: framerate, drop frame, starttimecode, sync-offset van het beeld (src/lib/timecode.ts). */
+  timecode?: import("./timecode").TcSettings | null;
   /** Notities bij het project (lyrics, script; src/lib/notes.ts, docs/notes.md). */
   notes?: Note[];
   /** Markers (markers.ts, docs/markers.md): plekken met naam, kleur en nummer, los van de delen. */
@@ -266,7 +268,7 @@ export interface StudioState {
   /** De lus (cycle) in de Bars|Beats-liniaal, los van de selectie. In maten, `to` telt niet mee. */
   loopRange?: { from: number; to: number } | null;
   /** Welke linialen te zien zijn (Bars|Beats altijd). */
-  rulers?: { bars?: boolean; minsec?: boolean; key?: boolean; chords?: boolean; markers?: boolean; tempo?: boolean; meter?: boolean; arranger?: boolean };
+  rulers?: { bars?: boolean; minsec?: boolean; tc?: boolean; key?: boolean; chords?: boolean; markers?: boolean; tempo?: boolean; meter?: boolean; arranger?: boolean };
   /** De kanaalstrook van het gekozen spoor links in het Edit-venster, zoals de inspector van Logic. */
   inspector?: boolean;
   /** Hoogte van het klik- en akkoordspoor (`__click`, `__chords`). */
@@ -342,6 +344,8 @@ export interface StudioState {
   midiKeySnap?: boolean;
   /** Het videovenster: zwevend, in het zijpaneel (tab Video) of dicht. */
   videoWin?: "float" | "dock" | "off";
+  /** Wat er over het beeld staat: timecode, veilige zones, masker, streamers (src/lib/video.ts). */
+  videoLook?: import("./video").VideoLook;
   /** Drie piepjes vóór het opnamepunt (opnemen op beeld). */
   beeps?: boolean;
   /** Hoe je het laatst exporteerde: zo staat het de volgende keer weer klaar. */

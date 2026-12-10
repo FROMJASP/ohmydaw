@@ -14,6 +14,18 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-10",
+    title: "Timecode and frame rate for video",
+    items: [
+      "Video settings (right-click the video track, or the View button on the picture): set the timecode rate of the project (23.976 to 60, with drop frame for 29.97 and 59.94), the session start (01:00:00:00 for film) and a picture offset in milliseconds or frames, for a screen or TV that runs late.",
+      "Import a video with its own timecode and the project takes it over: the timeline starts on its first frame and the rulers count in its frame rate.",
+      "A new Timecode ruler (right-click a ruler) shows hours, minutes, seconds and frames, with a tick per frame when you zoom in.",
+      "Grid Frames: selections, moves and trims snap to whole video frames. Shift+Left and Shift+Right step the cursor one frame, and Go to timecode (Cmd+Shift+J) jumps to a timecode you type.",
+      "On the picture: project or file timecode, safe areas, a 1.85 or 2.39 mask, full screen (double-click), and streamers that sweep across the picture to the record point or to your markers, for voice-over and ADR.",
+    ],
+    media: [{ src: "/devlog/video-timecode.jpg", alt: "The video window with timecode 01:00:11:15 and safe areas, the Timecode ruler above the tracks and the Video settings window" }],
+  },
+  {
+    date: "2026-12-10",
     title: "Drag patterns onto the timeline",
     items: [
       "Grab the handle next to the pattern name in the step sequencer and drop it on the timeline, like patterns in a playlist.",

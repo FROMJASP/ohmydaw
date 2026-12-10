@@ -7,7 +7,7 @@ import type { CaptureSettings } from "./captureSettings";
 /** Zoveel eigen workspaces hoogstens (op de server een paar KB per stuk). */
 export const MAX_OWN = 50;
 
-export type RulerId = "bars" | "minsec" | "key" | "chords" | "markers" | "tempo" | "meter";
+export type RulerId = "bars" | "minsec" | "tc" | "key" | "chords" | "markers" | "tempo" | "meter";
 export type Rulers = Record<RulerId, boolean>;
 
 export interface WorkspaceStudio {
@@ -39,7 +39,7 @@ export interface Workspace {
   loudness?: { lufs: number; ceiling: number };
 }
 
-export const ALL_OFF: Rulers = { bars: false, minsec: false, key: false, chords: false, markers: false, tempo: false, meter: false };
+export const ALL_OFF: Rulers = { bars: false, minsec: false, tc: false, key: false, chords: false, markers: false, tempo: false, meter: false };
 
 /** Een indeling zonder accentkleur (die is van jou, niet van de workspace). */
 export function strip(l: Layout): Omit<Layout, "accent" | "updatedAt"> {

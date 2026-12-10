@@ -67,6 +67,11 @@ export function closeGaps<T extends Placed>(list: T[], gaps: { from: number; to:
  */
 export function moveSnap(start: number, dx: number, grid: number, map: TimeMap, rel = false): number {
   if (!grid) return start + dx;
+  if (rel && grid < 0) {
+    // Relatief op beelden: de verschuiving in hele beelden, vanaf waar het stuk lag.
+    const t0 = map.sec(start);
+    return map.bar(Math.max(0, t0 + Math.round((map.sec(Math.max(0, start + dx)) - t0) * -grid) / -grid));
+  }
   if (rel) return start + Math.round(dx / grid) * grid;
   return map.snap(start + dx, grid);
 }

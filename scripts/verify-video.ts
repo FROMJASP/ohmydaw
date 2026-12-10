@@ -4,6 +4,9 @@
 
 import { beepPcm, exactFps, frameAt, timecode, timecodeAt, type VideoRef } from "../src/lib/video";
 import { parseMoov, roundFps } from "../src/lib/mp4info";
+import { framesOf, projectTc, rateId, secOfTc, snapFrame, spotToSource, tcAt, tcSteps } from "../src/lib/timecode";
+import { TimeMap } from "../src/lib/tempoMap";
+import { moveSnap } from "../src/lib/editMode";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => {
@@ -71,6 +74,39 @@ ok(pcm.length === 3 * sr, "drie seconden");
 const peak = (a: number, b: number) => pcm.subarray(Math.round(a * sr), Math.round(b * sr)).reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 ok(peak(0, 0.08) > 0.3 && peak(1, 1.08) > 0.3 && peak(2, 2.08) > 0.3, "een toon op 0, 1 en 2 s");
 ok(peak(0.1, 0.99) === 0 && peak(1.1, 1.99) === 0 && peak(2.1, 3) === 0, "stil tussen de tonen en na de laatste");
+
+// ---- timecode van het project (src/lib/timecode.ts)
+const t25 = projectTc({ fps: 25, start: 90000 }, null); // 01:00:00:00 op 25
+eq(tcAt(t25, 0), "01:00:00:00", "begin van de tijdlijn is de starttimecode");
+eq(tcAt(t25, 61.08), "01:01:01:02", "61,08 s later: 1 minuut, 1 seconde, 2 beelden");
+eq(tcAt(t25, -0.04), "00:59:59:24", "een beeld voor het begin");
+eq(framesOf("01:00:00:00", 25), 90000, "uur op 25");
+eq(framesOf("10:00", 25), 250, "zonder voorste delen: 10 seconden");
+eq(framesOf("01000012", 25), 90012, "acht cijfers zonder scheiding");
+eq(framesOf("00:00:00:25", 25), null, "beeld 25 bestaat niet op 25");
+eq(framesOf("00:61:00:00", 25), null, "minuut 61 bestaat niet");
+// 29.97 DF: 00:01:00;02 is beeld 1800, 00:10:00;00 beeld 17982 (zie boven), ;00 in minuut 1 bestaat niet.
+eq(framesOf("00:01:00;02", 30, true), 1800, "DF terug: 00:01:00;02");
+eq(framesOf("00:10:00;00", 30, true), 17982, "DF terug: minuut 10");
+eq(framesOf("01:00:00;00", 30, true), 107892, "DF terug: een uur");
+eq(framesOf("00:01:00;00", 30, true), 1800, "DF: een label dat niet bestaat wordt het eerste dat wel bestaat");
+eq(secOfTc(t25, "01:00:02:00"), 2, "timecode naar seconde op de tijdlijn");
+eq(secOfTc(t25, "00:59:59:00"), -1, "voor het begin: negatief");
+const tdf = projectTc({ fps: 29.97, drop: true }, null);
+eq([tdf.nominal, tdf.drop, rateId(tdf.fps, tdf.drop)], [30, true, "29.97 DF"], "29.97 DF");
+eq(rateId(25, true), "25", "25 kent geen drop frame");
+eq(projectTc(null, { ...v, fps: exactFps(23.976) }).nominal, 24, "zonder instelling: de framerate van de video");
+eq(projectTc(null, null).fps, 25, "zonder instelling en zonder video: 25");
+eq(snapFrame(1.019, 25), 1.0, "op een heel beeld: 1,019 s wordt 1,00");
+eq(snapFrame(1.021, 25), 1.04, "1,021 s wordt 1,04");
+// Raster op beelden in de tempokaart: 120 bpm, 4/4 is 2 s per maat; een beeld op 25 is 0,02 maat.
+const m120 = new TimeMap({ bpm: 120 } as never);
+eq(Math.round(m120.snap(0.513, -25) * 1000) / 1000, 0.52, "raster op beelden: 1,026 s wordt beeld 26 (1,04 s = 0,52 maat)");
+eq(Math.round(moveSnap(0.51, 0.033, -25, m120, true) * 1e6) / 1e6, 0.55, "relatief op beelden: 0,066 s is 2 beelden (0,08 s), van 1,02 naar 1,10 s");
+eq(tcSteps(1000, t25), { label: 5, tick: 1 }, "ver ingezoomd: label om de 5 beelden, streepje per beeld");
+eq(tcSteps(100, t25), { label: 25, tick: 5 }, "100 px per seconde: label per seconde, streepje om de 5 beelden");
+eq(tcSteps(10, t25), { label: 250, tick: 125 }, "10 px per seconde: label om de 10 s");
+eq(spotToSource(t25, { ...v, fps: 25, tcFrames: 90250, tcFps: 25, tcDrop: false }), 10, "video met tmcd 01:00:10:00 staat 10 s na het begin");
 
 if (fails) {
   console.log(`\n${fails} fout(en)`);

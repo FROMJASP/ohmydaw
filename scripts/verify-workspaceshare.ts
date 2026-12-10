@@ -84,7 +84,7 @@ check("onbekende velden bovenaan weg", bad && Object.keys(bad), ["v", "workspace
 check("onbekende velden in de workspace weg", bad && Object.keys(bad.workspace), ["layout", "studio", "capture", "starter", "loudness"]);
 check("onbekend paneel weg", bad?.workspace.layout.left, ["inspector"]);
 check("onbekend veld in de indeling weg", bad && "extra" in bad.workspace.layout, false);
-check("onbekende linialen weg", bad && Object.keys(bad.workspace.studio.rulers), ["bars", "minsec", "key", "chords", "markers", "tempo", "meter"]);
+check("onbekende linialen weg", bad && Object.keys(bad.workspace.studio.rulers), ["bars", "minsec", "tc", "key", "chords", "markers", "tempo", "meter"]);
 check("raster begrensd", bad?.workspace.studio.grid, 16);
 check("video met rommel valt weg", bad && "video" in bad.workspace.studio, false);
 check("onbekende capture wordt de standaard", bad?.workspace.capture.seconds, 600);
