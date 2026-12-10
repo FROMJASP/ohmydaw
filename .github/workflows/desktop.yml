@@ -63,7 +63,10 @@ jobs:
         shell: bash
         run: |
           curl -sSfL -o asiosdk.zip https://www.steinberg.net/asiosdk
-          unzip -q asiosdk.zip -d asiosdk
+          # Geen unzip meer op de Windows-machines van GitHub (december 2026): 7z staat er wel, PowerShell als terugval.
+          if command -v unzip >/dev/null; then unzip -q asiosdk.zip -d asiosdk
+          elif command -v 7z >/dev/null; then 7z x -y -oasiosdk asiosdk.zip >/dev/null
+          else powershell -NoProfile -Command "Expand-Archive -Force asiosdk.zip asiosdk"; fi
           dir=$(ls -d asiosdk/*/ | head -1)
           ls "$dir"
           lic=$(ls "$dir" | grep -iE "licen[cs]e" | grep -iE "\.txt$|\.md$|^license$" | head -1)
