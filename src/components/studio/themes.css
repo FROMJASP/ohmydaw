@@ -163,3 +163,8 @@ html[data-mixw="narrow"] .studio .mixer .strip:not(.master) { width: 80px; }
 html[data-mixw="narrow"] .studio .mixer .strip.master { width: 92px; }
 html[data-mixw="wide"] .studio .mixer .strip:not(.master) { width: 132px; }
 html[data-mixw="wide"] .studio .mixer .strip.master { width: 144px; }
+/* De knoppen van een strook passen altijd in de strook (Jasper, 10-12-2026: "mixer tracks zijn zo smal dat knoppen er niet
+   eens in passen"): de rij is nooit breder dan het vak, de knoppen krimpen mee (smalle strook: M S Ø elk ~20 px). */
+.studio .mixer .sec.bt .row { max-width: 100%; min-width: 0; }
+.studio .mixer .sec.bt .row > .b, .studio .mixer .sec.bt .row > .thc-p { flex: 0 1 auto; min-width: 0; }
+.studio .mixer .sec.bt .row > .thc-p > .b { width: 100%; min-width: 0; }

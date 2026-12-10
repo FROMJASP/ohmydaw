@@ -19,7 +19,7 @@ export type Accent = (typeof ACCENTS)[number];
  * Wat in de gereedschapsbalk staat; elk deel aan of uit (afspelen staat er altijd). De laatste drie
  * zijn de knoppen boven de spoorkoppen (`HEAD_ITEMS`): een eigen balkje, in dezelfde lijst `hide`.
  */
-export const TOOL_ITEMS = ["views", "session", "grid", "tempo", "tap", "record", "loop", "countIn", "preRoll", "lowLatency", "tuner", "patterns", "remote", "link", "addTrack", "showHidden", "automation"] as const;
+export const TOOL_ITEMS = ["views", "session", "grid", "editMode", "tempo", "tap", "record", "loop", "countIn", "preRoll", "lowLatency", "tuner", "patterns", "remote", "link", "addTrack", "showHidden", "automation"] as const;
 /** De knoppen boven de spoorkoppen (3-12-2026): spoor erbij, verborgen sporen, automation. */
 export const HEAD_ITEMS = ["addTrack", "showHidden", "automation"] as const satisfies readonly ToolItem[];
 export type ToolItem = (typeof TOOL_ITEMS)[number];

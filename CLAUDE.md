@@ -646,7 +646,7 @@ nooit een tweede.
   `hide` uit `TOOL_ITEMS`). Rechtsklik op een lege plek (`emptyToolbarSpot`) of View: "Customize toolbar"
   (`ToolbarCustomizer.tsx`: los venster, te slepen aan de kop via `useDragWindow("toolbar")`, de balk op ware grootte als voorbeeld, klik zet aan/uit, vier schermpjes voor de plek; buiten de Edit/Mix-tak getekend); slepen aan een lege plek (`startToolbarDrag`, `.tbdrop` licht de
   rand op, Esc breekt af). Balk en werkgebied staan in `.work.tb-<plek>` (flex), links/rechts `.tools.vert`
-  (76 px, drie groepen boven/midden/onder zoals liggend links/midden/rechts: transport in het midden). Blokken (`TOOL_BLOCKS`: views, grid, tempo, transport, lowLatency, countIn, preRoll, tuner, loudness) staan in drie zones
+  (76 px, drie groepen boven/midden/onder zoals liggend links/midden/rechts: transport in het midden). Het rasterblok heeft twee onderdelen die elk apart aan en uit gaan: `grid` en `editMode` (10-12-2026, `CZ_SUBS`). Blokken (`TOOL_BLOCKS`: views, grid, tempo, transport, lowLatency, countIn, preRoll, tuner, loudness) staan in drie zones
   (`Layout.toolbar.zones`, `cleanZones`); in EditWindow `toolBlocks` per blok, in het venster te slepen
   (streep waar hij landt, kopie volgt de muis). Een nieuw onderdeel: `TOOL_ITEMS`, `toolItems`, `tb("...")`,
   en een blok in `TOOL_BLOCKS`/`DEFAULT_ZONES` plus `toolBlocks` en `blocks` in ToolbarCustomizer.

@@ -371,7 +371,7 @@ function putClips(d: SongData, tid: string, list: AnyClip[]) {
 const CZ_ALL_PARTS = Object.fromEntries(TRACK_PARTS.map((k) => [k, true])) as Record<TrackPart, boolean>;
 
 /** Blokken met eigen onderdelen (data-tbi) die elk apart aan en uit gaan; het blok zelf heeft dan geen aan/uit. */
-const CZ_SUBS = new Set<ToolBlock>(["views", "tempo", "transport"]);
+const CZ_SUBS = new Set<ToolBlock>(["views", "grid", "tempo", "transport"]);
 
 export function EditWindow({ song, takes: initialTakes, lang, challenge, account, local = false, backend, follower = null, followInit }: { song: Song; takes: Take[]; lang: Lang; challenge: ChallengeInfo | null; account: Account | null; local?: boolean; backend?: ProjectBackend; /** Een extra venster (docs/vensters.md): het hoofdvenster is de baas. */ follower?: FollowerConn | null; followInit?: WinFull }) {
   const s = STUDIO[lang];
@@ -9817,10 +9817,15 @@ tb("views") && (
 )
     ),
     grid: (
-tb("grid") && (
+// Raster en bewerkstand gaan elk apart aan en uit (Jasper, 10-12-2026: "gridlines en edit mode alleen alle 2 aan of
+// uitzetten dat lijkt me onlogisch").
+(tb("grid") || tb("editMode")) && (
           <>
+{tb("grid") && (
           <button
             className="b dark gridbtn"
+            data-tbi="grid"
+            data-off={czOff("grid")}
             {...hot.hk("gridCycle")}
             title={s.cmds.gridCycle}
             onClick={(e) =>
@@ -9850,8 +9855,12 @@ tb("grid") && (
             <span className="num" style={{ color: grid ? "var(--ink)" : "var(--ink3)" }}>{s.gridNames[String(grid)]}</span>
             <svg className="schev" viewBox="0 0 10 10" width="8" height="8" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>
           </button>
+)}
+{tb("editMode") && (
           <button
             className={`b dark editmode${editMode.shuffle ? " on" : ""}`}
+            data-tbi="editMode"
+            data-off={czOff("editMode")}
             data-mode={editMode.shuffle ? (editMode.all ? "all" : "shuffle") : "slip"}
             {...hot.hk("editShuffle")}
             title={editMode.shuffle ? (editMode.all ? s.cmds.editRippleAll : s.cmds.editShuffle) : s.cmds.editSlip}
@@ -9868,6 +9877,7 @@ tb("grid") && (
               <svg viewBox="0 0 16 12" width="15" height="11" aria-hidden><rect x="4.5" y="3" width="7" height="6" rx="1" fill="none" stroke="currentColor" /><path d="M1 6h2.5M2.2 4.8 1 6l1.2 1.2M15 6h-2.5M13.8 4.8 15 6l-1.2 1.2" fill="none" stroke="currentColor" strokeWidth="1.1" /></svg>
             )}
           </button>
+)}
           </>
 )
     ),

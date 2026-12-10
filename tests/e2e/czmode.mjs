@@ -37,6 +37,14 @@ await p.locator(".tools [data-tbi=tap]").click();
 await p.waitForTimeout(300);
 ok((await hidden()).includes("tap"), "TAP gaat uit");
 ok((await tempo()) === t0 && (await p.locator(".tempobox.tapping").count()) === 0, "TAP tikt niet in de stand");
+// Raster en bewerkstand gaan elk apart (10-12-2026): Edit mode uit laat het raster staan, en geen menu open.
+await p.locator(".tools [data-tbi=editMode]").click();
+await p.waitForTimeout(200);
+ok((await hidden()).includes("editMode") && !(await hidden()).includes("grid"), "Edit mode los uit, raster blijft");
+ok(await p.locator(".ctxmenu").count() === 0, "geen bewerkstandmenu in de stand");
+await p.locator(".tools [data-tbi=editMode]").click();
+await p.waitForTimeout(200);
+ok(!(await hidden()).includes("editMode"), "Edit mode weer aan");
 // Play doet niets in de stand.
 await p.locator(".tools.cz-live .transport .play").click();
 await p.waitForTimeout(300);

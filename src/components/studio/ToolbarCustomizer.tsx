@@ -118,13 +118,22 @@ export function ToolbarCustomizerBody({ s }: { s: StudioDict }) {
         {item("session", <button className="b dark sessbtn">{s.toolItems.session}</button>)}
       </span>
     ),
-    grid: item("grid", (
-      <button className="b dark gridbtn">
-        <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M1 1h10v10H1zM5 1v10M8 1v10M1 5h10M1 8h10" fill="none" stroke="currentColor" strokeWidth="1" opacity=".8" /></svg>
-        <span className="num">{s.gridNames["1"]}</span>
-        {chev}
-      </button>
-    )),
+    grid: (
+      <>
+        {item("grid", (
+          <button className="b dark gridbtn">
+            <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden><path d="M1 1h10v10H1zM5 1v10M8 1v10M1 5h10M1 8h10" fill="none" stroke="currentColor" strokeWidth="1" opacity=".8" /></svg>
+            <span className="num">{s.gridNames["1"]}</span>
+            {chev}
+          </button>
+        ))}
+        {item("editMode", (
+          <button className="b dark editmode">
+            <svg viewBox="0 0 16 12" width="15" height="11" aria-hidden><rect x="4.5" y="3" width="7" height="6" rx="1" fill="none" stroke="currentColor" /><path d="M1 6h2.5M2.2 4.8 1 6l1.2 1.2M15 6h-2.5M13.8 4.8 15 6l-1.2 1.2" fill="none" stroke="currentColor" strokeWidth="1.1" /></svg>
+          </button>
+        ))}
+      </>
+    ),
     tempo: (
       <div className="tempobox num">
         {item("tempo", (
