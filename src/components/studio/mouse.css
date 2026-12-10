@@ -1,2 +1,7 @@
 /* Muis per handeling (MouseMappings.tsx): een handeling met dezelfde toetsen als een andere is rood. */
 .mousemods .row.clash > span { color: var(--warn, var(--red60)); }
+/* Toetsen vasthouden: wat een sleep dan doet licht op */
+.mousemods .mm-try { margin: 2px 0 6px; font-size: 11.5px; color: var(--ink3); min-height: 18px; }
+.mousemods .mm-try.on { color: var(--hl-text); font-weight: 600; }
+.mousemods .row.held { border-radius: 4px; background: color-mix(in srgb, var(--hl) 16%, transparent); box-shadow: inset 2px 0 0 var(--hl); }
+.mousemods .row.held > span { color: var(--ink); }

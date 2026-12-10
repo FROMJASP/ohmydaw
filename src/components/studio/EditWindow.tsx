@@ -11426,7 +11426,7 @@ tb("grid") && (
             {rulers.markers && <div className={`lane ruler ${firstRuler === "markers" ? "first" : ""}`}>
               <div className="hd" onContextMenu={rulerMenu}>{firstRuler === "markers" && hdTools}</div>
               <div className="tl mkrlane" style={{ width }} title={MK.hint}
-                onDoubleClick={(e) => { if (e.target === e.currentTarget) addMarkerAt(loopSnap(barAt(e), e.altKey)); }}
+                onDoubleClick={(e) => { if (e.target === e.currentTarget) addMarkerAt(loopSnap(barAt(e), mouseHolds(e, "free"))); }}
                 onContextMenu={(e) => { const at = loopSnap(barAt(e), true); ctx.open(e, [{ label: MK.addHere, onClick: () => addMarkerAt(loopSnap(at, false)) }, { kind: "sep" }, ...rulerItems()]); }}
                 {...(loopRuler === "markers" ? loopProps : tlProps)}>
                 {loopRuler === "markers" && rulerBands()}

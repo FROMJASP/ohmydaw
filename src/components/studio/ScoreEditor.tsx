@@ -29,6 +29,7 @@ import { docToText, type Note as TextNote } from "@/lib/notes";
 import { barFixed } from "@/lib/notation/pages";
 import { TUNINGS } from "@/lib/tunings";
 import "./score.css";
+import { mouseHolds } from "@/lib/mouseMods";
 
 type KeySeg = { from: number; to: number; key: Key };
 
@@ -376,7 +377,7 @@ export function ScoreEditor({
     const dy = e.clientY - drag.y;
     const moved = drag.moved || Math.abs(dx) > 3 || Math.abs(dy) > 3;
     if (!moved) return;
-    const dq = e.altKey ? dx / ppq : snapQ(dx / ppq);
+    const dq = mouseHolds(e, "free") ? dx / ppq : snapQ(dx / ppq);
     const steps = drag.timeOnly ? 0 : Math.round(-dy / (SP / 2));
     setDraft(
       drag.orig.map((n) => {

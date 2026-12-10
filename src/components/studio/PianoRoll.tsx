@@ -44,6 +44,7 @@ import { applyGenerated, connectNotes, generate, genParam, recombineNotes, type 
 import { bend14, cleanExpr, EXPR_KINDS, MPE_BEND, type ExprKind } from "@/lib/mpe";
 import { askText } from "./Dialog";
 import "./pianoroll.css";
+import { mouseHolds } from "@/lib/mouseMods";
 
 /** Het klembord van de piano roll, gedeeld tussen blokken (kopiëren in het ene, plakken in het andere). */
 const board: { clip: NoteClip | null } = { clip: null };
@@ -300,8 +301,8 @@ export function PianoRoll({
       return;
     }
     const p = at(e);
-    const start = e.altKey ? p.beat : Math.floor(p.beat / step) * step;
-    if (keySnap && !e.altKey) {
+    const start = mouseHolds(e, "free") ? p.beat : Math.floor(p.beat / step) * step;
+    if (keySnap && !mouseHolds(e, "free")) {
       // Buiten de toonsoort: naar de laddertoon aan de kant van de rij waar je klikte.
       const r = gridRef.current!.getBoundingClientRect();
       const upper = ((e.clientY - r.top) % ROW) < ROW / 2;
@@ -333,13 +334,13 @@ export function PianoRoll({
     if (!key) return;
     if (drag.mode === "move") {
       // Het gegrepen begin landt op het raster; de rest schuift evenveel mee.
-      const dBeat = snap(key.start + dx, e.altKey) - key.start;
+      const dBeat = snap(key.start + dx, mouseHolds(e, "free")) - key.start;
       // Gevouwen: naar de volgende rij die er is; anders per halve toon.
       const dRows = -Math.round((e.clientY - drag.y) / ROW);
       const dPitch = view.fold ? rowsFrom(key.pitch, dRows) - key.pitch : dRows;
       const lo = Math.min(...drag.orig.filter((n) => drag.ids.has(n.id)).map((n) => n.start));
       const db = Math.max(dBeat, -lo);
-      if (keySnap && !e.altKey) {
+      if (keySnap && !mouseHolds(e, "free")) {
         // Op de toonsoort: de gegrepen noot gaat naar een laddertoon, de rest evenveel laddertonen mee.
         const kk = keyAtBeat(keys, key.start + db);
         const target = snapPitch(key.pitch + dPitch, kk, dPitch >= 0 ? 1 : -1);
@@ -348,15 +349,15 @@ export function PianoRoll({
       } else setDraft(drag.orig.map((n) => (drag.ids.has(n.id) ? { ...n, start: n.start + db, pitch: Math.max(0, Math.min(127, n.pitch + dPitch)) } : n)));
     } else if (drag.mode === "start") {
       // De linkerrand: het begin op het raster, het eind blijft staan.
-      const d = snap(key.start + dx, e.altKey) - key.start;
-      setDraft(moveStartBy(drag.orig, drag.ids, d, e.altKey ? 0.01 : step));
+      const d = snap(key.start + dx, mouseHolds(e, "free")) - key.start;
+      setDraft(moveStartBy(drag.orig, drag.ids, d, mouseHolds(e, "free") ? 0.01 : step));
     } else {
       // Een nieuwe noot: zo lang als tot de muis (maar niet korter dan zijn eerste lengte zolang je niet sleept).
       const want = drag.fresh
-        ? Math.abs(e.clientX - drag.x) > 3 ? snap(at(e).beat, e.altKey) - key.start : key.length
-        : snap(key.start + key.length + dx, e.altKey) - key.start;
-      const dLen = Math.max(e.altKey ? 0.01 : step, want) - key.length;
-      setDraft(drag.orig.map((n) => (drag.ids.has(n.id) ? { ...n, length: Math.max(e.altKey ? 0.01 : step, n.length + dLen) } : n)));
+        ? Math.abs(e.clientX - drag.x) > 3 ? snap(at(e).beat, mouseHolds(e, "free")) - key.start : key.length
+        : snap(key.start + key.length + dx, mouseHolds(e, "free")) - key.start;
+      const dLen = Math.max(mouseHolds(e, "free") ? 0.01 : step, want) - key.length;
+      setDraft(drag.orig.map((n) => (drag.ids.has(n.id) ? { ...n, length: Math.max(mouseHolds(e, "free") ? 0.01 : step, n.length + dLen) } : n)));
     }
     if (moved !== drag.moved) setDrag({ ...drag, moved });
   };

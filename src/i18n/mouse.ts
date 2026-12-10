@@ -4,6 +4,7 @@ export const MOUSE = {
   hint: "Keys you hold while dragging in the timeline",
   template: "From",
   never: "Never",
+  tryKeys: "Hold keys to see what a drag does",
   clash: "Same keys as another drag",
   scrubApp: "Scrubbing works in the desktop app",
   actions: {

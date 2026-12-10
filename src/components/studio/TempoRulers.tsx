@@ -11,6 +11,7 @@ import { cleanMeters, cleanTempos, DENOMINATORS, MAX_BPM, MIN_BPM, type MeterPoi
 import { TEMPO } from "@/i18n/tempo";
 import { askText, askTextCheck } from "./Dialog";
 import type { MenuItem } from "./ContextMenu";
+import { mouseHolds } from "@/lib/mouseMods";
 
 interface Common {
   map: TimeMap;
@@ -157,8 +158,8 @@ export function TempoRuler({ map, data, barW, width, shown, grid, update, openMe
               if (!drag || drag.i !== i) return;
               const moved = drag.moved || Math.abs(e.clientX - drag.x0) > 3;
               const raw = Math.max(1e-3, points[i].bar + (e.clientX - drag.x0) / barW);
-              const bar = e.altKey ? raw : map.snap(raw, grid) || raw;
-              setDrag({ ...drag, bar: Math.max(grid > 0 && !e.altKey ? Math.min(grid, 1) : 0.001, Math.min(shown, bar)), moved });
+              const bar = mouseHolds(e, "free") ? raw : map.snap(raw, grid) || raw;
+              setDrag({ ...drag, bar: Math.max(grid > 0 && !mouseHolds(e, "free") ? Math.min(grid, 1) : 0.001, Math.min(shown, bar)), moved });
             }}
             onPointerUp={() => {
               if (drag?.moved && drag.i === i && Math.abs(drag.bar - points[i].bar) > 1e-9) {

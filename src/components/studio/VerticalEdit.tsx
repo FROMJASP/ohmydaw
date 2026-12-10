@@ -14,6 +14,7 @@ import { rangePeaks } from "@/lib/wavePeaks";
 import { inkOn } from "@/lib/ink";
 import { waveHeight } from "@/lib/waveform";
 import { useLayout } from "./LayoutUI";
+import { mouseHolds } from "@/lib/mouseMods";
 
 export interface VColumn {
   tr: TrackSpec;
@@ -59,7 +60,7 @@ export function VerticalEdit({
     const r = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(total, (e.clientY - r.top) / barH));
   };
-  const grid0 = (e: React.PointerEvent) => (e.altKey ? 0 : grid);
+  const grid0 = (e: React.PointerEvent) => (mouseHolds(e, "free") ? 0 : grid);
 
   return (
     <div className="vedit" style={{ ["--barh" as string]: `${barH}px` }}>
@@ -225,7 +226,7 @@ function VRegion({ r, take, color, barH, rt, grid, selected, onSelect, onMove, o
         }
         const dBars = (e.clientY - drag.y) / barH;
         const moved = drag.moved || Math.abs(e.clientY - drag.y) > 2;
-        const free = e.altKey ? 0 : grid;
+        const free = mouseHolds(e, "free") ? 0 : grid;
         let cur: Region = r;
         if (drag.zone === "move") cur = { ...r, start: Math.max(0, snap(r.start + dBars, free, rt.map)) };
         else if (drag.zone === "trimStart") cur = trimStart(r, snap(r.start + dBars, free, rt.map), rt);

@@ -13,6 +13,7 @@ import { autoBar } from "@/lib/autoLive";
 import { dragEdge, type BarRange } from "@/lib/exportPlan";
 import { onThemeChange, themeColor } from "@/lib/theme";
 import { waveHeight } from "@/lib/waveform";
+import { mouseHolds } from "@/lib/mouseMods";
 
 export interface OverviewItem {
   from: number;
@@ -208,7 +209,7 @@ export function ExportOverview({
     const move = (ev: PointerEvent) => {
       if (!moved && Math.abs(ev.clientX - startX) < 3) return;
       moved = true;
-      const step = ev.altKey ? 0 : grid;
+      const step = mouseHolds(ev, "free") ? 0 : grid;
       const b = barOf(ev.clientX);
       if (kind === "new") {
         const lo = Math.min(at, b);

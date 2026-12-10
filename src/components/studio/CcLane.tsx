@@ -10,6 +10,7 @@ import { useState } from "react";
 import { addCc, clearCc, drawCc, laneDefault, laneMax, moveCc, removeCc, stepsOnly, thinCc, type CcLane, type CcPoint } from "@/lib/midiCc";
 import { PR } from "@/i18n/pianoroll";
 import type { MenuItem } from "./ContextMenu";
+import { mouseHolds } from "@/lib/mouseMods";
 
 type Drag =
   | { mode: "move"; i: number; pts: CcPoint[] }
@@ -83,7 +84,7 @@ export function CcLaneView({
     if (e.ctrlKey || e.metaKey) {
       // Op een punt begonnen: de lijn sluit daarop aan (dezelfde plek en waarde, dan glijden).
       const on = i >= 0 ? pts![i] : null;
-      const a: [number, number] = on ? [on.at, on.v] : [snap(p.beat, e.altKey), p.v];
+      const a: [number, number] = on ? [on.at, on.v] : [snap(p.beat, mouseHolds(e, "free")), p.v];
       setDrag({ mode: "line", a, b: a });
       return;
     }
@@ -91,7 +92,7 @@ export function CcLaneView({
       setDrag({ mode: "free", path: [[p.beat, p.v]] });
       return;
     }
-    const at = snap(p.beat, e.altKey);
+    const at = snap(p.beat, mouseHolds(e, "free"));
     const next = addCc(lane, pts, { at, v: p.v });
     setDrag({ mode: "move", i: next.findIndex((q) => Math.abs(q.at - at) < 1e-6), pts: next });
   };
@@ -100,8 +101,8 @@ export function CcLaneView({
     const p = pos(e);
     if (drag.mode === "move") {
       if (drag.i < 0) return;
-      setDrag({ ...drag, pts: moveCc(lane, drag.pts, drag.i, snap(p.beat, e.altKey), p.v) });
-    } else if (drag.mode === "line") setDrag({ ...drag, b: [snap(p.beat, e.altKey), p.v] });
+      setDrag({ ...drag, pts: moveCc(lane, drag.pts, drag.i, snap(p.beat, mouseHolds(e, "free")), p.v) });
+    } else if (drag.mode === "line") setDrag({ ...drag, b: [snap(p.beat, mouseHolds(e, "free")), p.v] });
     else {
       const last = drag.path[drag.path.length - 1];
       // Uit de vrije hand loopt alleen vooruit (een tel terug overschrijft niet).

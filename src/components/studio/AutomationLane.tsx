@@ -8,6 +8,7 @@
 
 import { useEffect, useRef } from "react";
 import { sorted, VOLUME, type AutoParam, type AutoPoint } from "@/lib/automation";
+import { mouseHolds } from "@/lib/mouseMods";
 
 interface Props {
   points: AutoPoint[];
@@ -135,7 +136,7 @@ export function AutomationLane({ points, param, fallback, width, height, barW, g
           let added = false;
           if (index === null) {
             // Een nieuw punt, meteen vast te pakken.
-            const p = { at: snapAt(x / barW, e.altKey), v: round(valueAtY(py)) };
+            const p = { at: snapAt(x / barW, mouseHolds(e, "free")), v: round(valueAtY(py)) };
             const pts = [...live.current, p].sort((a, b) => a.at - b.at);
             index = pts.indexOf(p);
             live.current = pts;
@@ -155,7 +156,7 @@ export function AutomationLane({ points, param, fallback, width, height, barW, g
           const hi = dr.index < pts.length - 1 ? pts[dr.index + 1].at : Infinity;
           // Shift: fijn, een tiende van de beweging.
           const v = e.shiftKey ? dr.v0 + (valueAtY(py) - valueAtY(dr.y0)) / 10 : valueAtY(py);
-          const p = { at: Math.max(lo, Math.min(hi, snapAt(x / barW, e.altKey))), v: round(v) };
+          const p = { at: Math.max(lo, Math.min(hi, snapAt(x / barW, mouseHolds(e, "free")))), v: round(v) };
           if (!dr.moved && Math.abs(py - dr.y0) < 2 && Math.abs(p.at - pts[dr.index].at) * barW < 2) return;
           dr.moved = true;
           pts[dr.index] = p;
