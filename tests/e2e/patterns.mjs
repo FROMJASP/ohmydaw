@@ -66,4 +66,21 @@ await p.waitForTimeout(400);
 ok(await p.locator(".drumed").count() === 1, "Mod+Alt+D opent hem weer");
 ok((await p.locator(".lane.trk").count()) === before + 1, "geen tweede drumspoor");
 
+// Slepen naar de tijdlijn (10-12-2026): op het drumspoor een blok erbij, op een lege plek een nieuw drumspoor.
+const drumLane = p.locator(".workmain .lane.trk:has(.drumhit)").first();
+const clipsNow = () => drumLane.locator(".clip").count();
+const c0 = await clipsNow();
+const lanes0 = await p.locator(".lane.trk").count();
+const tl = drumLane.locator(".tl").first();
+const tb = await tl.boundingBox();
+await p.locator(".drumed .rk-grab").dragTo(tl, { targetPosition: { x: 300, y: tb.height / 2 } });
+await p.waitForTimeout(400);
+ok((await clipsNow()) > c0, "patroon op het drumspoor: een blok erbij", `${c0} -> ${await clipsNow()}`);
+ok((await p.locator(".lane.trk").count()) === lanes0, "geen nieuw spoor");
+const fill = p.locator(".lane.lanefill .tl").first();
+await p.locator(".drumed .rk-grab").dragTo(fill, { targetPosition: { x: 80, y: 20 } });
+await p.waitForTimeout(500);
+ok((await p.locator(".lane.trk").count()) === lanes0 + 1, "op een lege plek: een nieuw drumspoor");
+ok(await p.locator(".workmain .lane.trk:has(.drumhit)").count() === 2, "het nieuwe spoor is een drumspoor");
+
 await done(ctx, errors);

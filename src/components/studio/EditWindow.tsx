@@ -130,7 +130,7 @@ import { audibleNotes, adoptDrumKind, playsKit, DRUM_KIT, adoptMidiKind, barsFor
 import { addLayer, layered, layerable, layerInstId, layersOf, MAIN, MAX_LAYERS, parseInstId, removeLayer, setLayerInst, setLayerMix, type LayerInstrument } from "@/lib/instLayers";
 import { withLane } from "@/lib/midiCc";
 import { DrumClipView } from "./DrumClip";
-import { defaultKit, type DrumClip, drumGrooveHits, type DrumKit, patternBars, splitClip } from "@/lib/drums";
+import { defaultKit, draggingPattern, type DrumClip, drumGrooveHits, type DrumKit, PATTERN_DRAG, patternBars, patternFor, splitClip } from "@/lib/drums";
 import { clearClipsIn, clearRegionsIn, duplicateClips, duplicateClipsIn, duplicateRegions, duplicateRegionsIn, overlaps, placeClip } from "@/lib/rangeEdit";
 import { loadKitSamples, scheduleDrums } from "@/lib/drumPlay";
 import { ContextMenu, useContextMenu, type MenuItem } from "./ContextMenu";
@@ -8226,16 +8226,70 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     onDragOver: (e: React.DragEvent) => {
       // Een doel dat hem nam (of zelf iets anders doet, zoals een sampler op de kop) gaat voor.
       if (dropClaimed(e) || e.defaultPrevented) return;
+      if (patternOver(e, null)) return;
       if (deviceOver(e, null)) return;
       audioOver(e, null);
     },
     onDrop: (e: React.DragEvent) => {
+      if (!e.defaultPrevented && e.dataTransfer.types.includes(PATTERN_DRAG)) {
+        e.preventDefault();
+        setDropLane(null);
+        return dropPattern(e.dataTransfer, null, dropBarAt(e));
+      }
       if (e.defaultPrevented || !droppable(e.dataTransfer)) return;
       e.preventDefault();
       setDropLane(null);
       dropOnNewTrack(e.dataTransfer, dropBarAt(e));
     },
   };
+  /**
+   * Een patroon uit de sequencer (PATTERN_DRAG, docs: CLAUDE.md "Patterns") boven een drumspoor of een lege plek: het label
+   * zegt waar het heen gaat. Op een spoor zonder kit komt er een nieuw drumspoor.
+   */
+  function patternOver(e: React.DragEvent, trackId: string | null): boolean {
+    if (!e.dataTransfer.types.includes(PATTERN_DRAG) || recording) return false;
+    claimDrop(e);
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    const name = draggingPattern()?.name ?? s.patternWord;
+    const tr = trackId ? tracks.find((t) => t.id === trackId) : undefined;
+    showDropHint(e, tr?.drums ? DROP.addTo(name, tr.name) : DROP.newTrack(name));
+    return true;
+  }
+  /** Een patroon neerleggen: op een drumspoor als blok (in een andere kit eerst als kopie), anders op een nieuw drumspoor. */
+  function dropPattern(dt: DataTransfer, trackId: string | null, at: number) {
+    let src: { track: string; pattern: string } | null = null;
+    try {
+      src = JSON.parse(dt.getData(PATTERN_DRAG));
+    } catch {
+      return;
+    }
+    const from = tracks.find((t) => t.id === src?.track);
+    const pat = from?.drums?.patterns.find((p) => p.id === src?.pattern);
+    if (!from?.drums || !pat) return;
+    const start = Math.max(0, at);
+    const bars = Math.max(1, patternBars(pat));
+    const target = trackId ? tracks.find((t) => t.id === trackId && t.drums) : undefined;
+    if (target) {
+      const pid = target.id === from.id ? pat.id : crypto.randomUUID();
+      const cid = crypto.randomUUID();
+      update((d) => {
+        if (pid !== pat.id) d.tracks = tracksOf(d).map((t) => (t.id === target.id && t.drums ? { ...t, drums: { ...t.drums, patterns: [...t.drums.patterns, patternFor(pat, from.drums!, t.drums, pid)] } } : t));
+        putClips(d, target.id, placeClip(clipsIn(d, target.id), { id: cid, patternId: pid, start, bars } as DrumClip, timeMap(d)));
+      }, "Place pattern");
+      setSelected(target.id);
+      setSelClip({ trackId: target.id, id: cid });
+      return;
+    }
+    const id = crypto.randomUUID();
+    const cid = crypto.randomUUID();
+    update((d) => {
+      d.tracks = [...tracksOf(d), { id, name: s.drumTrackName, channel: 0, armed: false, instrument: { ...DRUM_KIT }, drums: { pads: structuredClone(from.drums!.pads), patterns: [structuredClone(pat)] } }];
+      d.drumClips = { ...(d.drumClips ?? {}), [id]: [{ id: cid, patternId: pat.id, start, bars }] };
+    }, "Place pattern");
+    setSelected(id);
+    setSelTracks(new Set([id]));
+  }
   /**
    * Geluid (een sample, clip of bestand) boven een spoor of een lege plek: het label zegt waar het heen gaat. Geeft false
    * als het geen geluid is. Zelfde soort label als bij instrumenten en effecten (`deviceOver`).
@@ -10351,6 +10405,18 @@ tb("grid") && (
                       ]);
                     }}
                     onDragOver={(e) => {
+                      // Een patroon uit de sequencer: een lijn waar het blok begint (een spoor zonder kit: een nieuw drumspoor).
+                      if (patternOver(e, tr.id)) {
+                        if (!tr.drums) {
+                          if (dropLane !== null) setDropLane(null);
+                          return;
+                        }
+                        setDropLane(tr.id);
+                        const box = e.currentTarget.getBoundingClientRect();
+                        const raw = Math.max(0, (e.clientX - box.left) / barW);
+                        setDropBar(mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                        return;
+                      }
                       // Een instrument of effect geldt het hele spoor: geen lijn, het label zegt wat er gebeurt.
                       if (deviceOver(e, tr.id)) {
                         if (dropBar !== null) setDropBar(null);
@@ -10370,6 +10436,11 @@ tb("grid") && (
                       e.preventDefault();
                       setDropLane(null);
                       setDropBar(null);
+                      if (e.dataTransfer.types.includes(PATTERN_DRAG)) {
+                        const box = e.currentTarget.getBoundingClientRect();
+                        const raw = Math.max(0, (e.clientX - box.left) / barW);
+                        return dropPattern(e.dataTransfer, tr.id, mouseHolds(e, "free") ? raw : snap(raw, grid, tmap));
+                      }
                       const device = readDevice(e.dataTransfer);
                       if (device) return applyDevice(tr.id, device, e);
                       const takeId = e.dataTransfer.getData(TAKE_DRAG);
@@ -11422,12 +11493,13 @@ tb("grid") && (
               title={s.addTrackHint}
               onDragOver={(e) => {
                 // Een instrument of effect: een nieuw spoor ermee (het label zegt het).
-                if (deviceOver(e, null) || audioOver(e, null)) return void (dropLane !== "__new" && setDropLane("__new"));
+                if (patternOver(e, null) || deviceOver(e, null) || audioOver(e, null)) return void (dropLane !== "__new" && setDropLane("__new"));
               }}
               onDragLeave={() => setDropLane(null)}
               onDrop={(e) => {
                 e.preventDefault();
                 setDropLane(null);
+                if (e.dataTransfer.types.includes(PATTERN_DRAG)) return dropPattern(e.dataTransfer, null, dropBarAt(e));
                 dropOnNewTrack(e.dataTransfer, dropBarAt(e));
               }}
             >

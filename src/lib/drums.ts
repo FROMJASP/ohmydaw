@@ -371,3 +371,28 @@ export function noteHits(pads: Pad[], clips: MidiClip[] | undefined, from: numbe
   }
   return out;
 }
+
+// ---------------------------------------------------------------- patronen slepen
+// Uit de sequencer naar de tijdlijn, zoals patronen in de playlist van FL Studio (10-12-2026). Tijdens het slepen kan
+// de pagina de gegevens niet lezen (alleen het soort), dus het patroon dat gesleept wordt staat ook hier.
+
+export const PATTERN_DRAG = "application/x-ohmydaw-pattern";
+let dragging: { track: string; pattern: string; name: string } | null = null;
+export const draggingPattern = () => dragging;
+export function setDraggingPattern(x: typeof dragging) {
+  dragging = x;
+}
+
+/**
+ * Een patroon naar een andere kit: elke pad van de nieuwe kit krijgt de stappen van de pad met dezelfde id, anders met
+ * dezelfde klank; een klank die de bron niet heeft blijft stil.
+ */
+export function patternFor(src: Pattern, from: DrumKit, to: DrumKit, id: string): Pattern {
+  const hits: Record<string, number[]> = {};
+  for (const pad of to.pads) {
+    const same = from.pads.find((p) => p.id === pad.id) ?? from.pads.find((p) => p.sound === pad.sound);
+    const row = same ? src.hits[same.id] : undefined;
+    hits[pad.id] = Array.from({ length: src.steps }, (_, i) => row?.[i] ?? 0);
+  }
+  return { ...src, id, hits };
+}

@@ -14,6 +14,15 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-10",
+    title: "Drag patterns onto the timeline",
+    items: [
+      "Grab the handle next to the pattern name in the step sequencer and drop it on the timeline, like patterns in a playlist.",
+      "Drop it on a drum track and the pattern lands as a block on the bar under the mouse. Drop it on another drum track and that track gets its own copy, with each sound on the right row.",
+      "Drop it on an empty spot and you get a new drum track with the same kit and that pattern.",
+    ],
+  },
+  {
+    date: "2026-12-10",
     title: "A new step sequencer",
     items: [
       "The step sequencer is rebuilt from the ground up. Every sound has its own colour, so you read a beat at a glance: kick red, snare yellow, hats teal.",

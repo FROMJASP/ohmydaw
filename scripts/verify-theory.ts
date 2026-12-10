@@ -23,7 +23,7 @@ import { resample } from "../src/lib/varispeed";
 import { audibleNotes, notesInSeconds, splitMidiClip, quantize as quantizeNotes, barsFor, pitchName, isBlackKey, recordedClip } from "../src/lib/midi";
 import { readSmf, writeSmf } from "../src/lib/smf";
 import { cropRegion, clearClipsIn, clearRegionsIn, duplicateClips, duplicateClipsIn, duplicateRegions, duplicateRegionsIn } from "../src/lib/rangeEdit";
-import { stepTime, hitsInRange, grooveHits, grooveSteps, GENRES, GROOVES, defaultKit, splitClip, drumNotes, noteHits, padForNote, GM_NOTE } from "../src/lib/drums";
+import { stepTime, hitsInRange, grooveHits, grooveSteps, GENRES, GROOVES, defaultKit, patternFor, splitClip, drumNotes, noteHits, padForNote, GM_NOTE } from "../src/lib/drums";
 import { renderDrum, DRUM_SOUNDS } from "../src/lib/drumSynth";
 import { crc32, zipStore } from "../src/lib/zip";
 import { crossfade, setGain, place, split as splitRegion, trimStart, trimEnd, move as moveRegion, setFades, snap, fadeGainAt, regionsOf, regionEnd } from "../src/lib/regions";
@@ -834,6 +834,14 @@ check("pan midden", formatPan(0), "0");
     });
     check("geen open en gesloten hi-hat op dezelfde stap", clash, []);
     check("elk genre heeft een tempo", GENRES.filter((g) => !(GROOVES[g].bpm >= 60 && GROOVES[g].bpm <= 200)), []);
+    // Een patroon naar een andere kit (slepen naar een ander drumspoor): op klank, niet op volgorde.
+    const from = { pads: [{ id: "a", sound: "kick" as const }, { id: "b", sound: "snare" as const }], patterns: [] };
+    const to = { pads: [{ id: "x", sound: "snare" as const }, { id: "y", sound: "crash" as const }], patterns: [] };
+    const src = { id: "p", name: "P", steps: 16, swing: 0.5, swingOn: 16 as const, hits: { a: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], b: [0, 0, 0, 0, 0.8, 0, 0, 0, 0, 0, 0, 0, 0.8, 0, 0, 0] } };
+    const moved = patternFor(src, from, to, "q");
+    check("patroon naar een andere kit: snare blijft snare", at(moved.hits.x), [4, 12]);
+    check("een klank die de bron niet had blijft stil", at(moved.hits.y), []);
+    check("het nieuwe patroon heeft zijn eigen id", moved.id, "q");
   }
   // Elke klank is er, niet stil, niet boven 0,9, en hi-hats zijn veel helderder dan de kick.
   const zc = (x: Float32Array) => { let n = 0; for (let i = 1; i < x.length; i++) if ((x[i - 1] < 0) !== (x[i] < 0)) n++; return n / x.length; };

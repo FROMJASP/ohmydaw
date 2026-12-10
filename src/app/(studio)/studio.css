@@ -2699,3 +2699,8 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .drumed.rack .vb i, .studio .drumed.rack .vb.acc i, .studio .drumed.rack .vb.ghost i { left: 1px; right: 1px; background: var(--pc); border-radius: 3px 3px 0 0; }
 .studio .drumed.rack .vb.ghost i { opacity: .55; }
 .studio .drumed.rack .vb.now { outline: 1px solid var(--ink); }
+
+/* Een patroon slepen (de greep voor de patroonkeuze): het sleepbeeld is de naam als een blokje. */
+.studio .drumed.rack .rk-grab { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 24px; margin-right: 2px; border-radius: 3px; color: var(--ink3); cursor: var(--cur-grab, grab); }
+.studio .drumed.rack .rk-grab:hover { color: var(--ink); background: color-mix(in srgb, var(--ovl) 6%, transparent); }
+.studio .rk-dragimg { position: fixed; top: -100px; left: -100px; padding: 4px 10px; border-radius: 4px; background: var(--hl); color: var(--hl-ink, var(--bg12)); font: 600 12px/1.2 var(--font-inter), system-ui, sans-serif; white-space: nowrap; }

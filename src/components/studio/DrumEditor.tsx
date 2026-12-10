@@ -34,6 +34,8 @@ import {
   type GrooveId,
   type Pad,
   type Pattern,
+  PATTERN_DRAG,
+  setDraggingPattern,
 } from "@/lib/drums";
 import { auditionPad, loadKitSamples, scheduleDrums } from "@/lib/drumPlay";
 import { decodedTake } from "@/lib/comp";
@@ -394,6 +396,28 @@ export function DrumEditor({
           <span className="ttl" title={track.name}>{track.name}</span>
           {instrument}
           <span className="rk-pat">
+            {/* Slepen naar de tijdlijn legt het patroon neer (op een drumspoor, of een nieuw spoor op een lege plek). */}
+            <span
+              className="rk-grab"
+              draggable
+              title={s.dragPattern}
+              aria-label={s.dragPattern}
+              onDragStart={(e) => {
+                e.dataTransfer.setData(PATTERN_DRAG, JSON.stringify({ track: track.id, pattern: pattern.id }));
+                e.dataTransfer.effectAllowed = "copy";
+                setDraggingPattern({ track: track.id, pattern: pattern.id, name: pattern.name });
+                // Het sleepbeeld: de naam van het patroon in de kleur van de highlight.
+                const ghost = document.createElement("div");
+                ghost.className = "rk-dragimg";
+                ghost.textContent = pattern.name;
+                document.querySelector(".studio")?.appendChild(ghost);
+                e.dataTransfer.setDragImage(ghost, 10, 12);
+                setTimeout(() => ghost.remove(), 0);
+              }}
+              onDragEnd={() => setDraggingPattern(null)}
+            >
+              <svg viewBox="0 0 10 14" width="8" height="12" aria-hidden>{[2, 7, 12].flatMap((y) => [2.5, 7.5].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.2" fill="currentColor" />))}</svg>
+            </span>
             <Select value={pattern.id} onChange={(e) => onPattern(e.target.value)} title={s.patternWord}>
               {kit.patterns.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>

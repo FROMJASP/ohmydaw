@@ -1163,6 +1163,11 @@ nooit een tweede.
   per klank (`PAD_COLORS`, themakleuren); een stap toont zijn sterkte als vulling, wiel boven een stap zet hoe hard. Tellen
   boven de stappen. Aanslagbaan alleen met de knop (`ohmydaw-rack-vel`). Docked zo hoog als de inhoud, los ook.
   Nooit de klasse `vsel` in de studio (`.studio .vsel` is absoluut, van staand bewerken): de gekozen rij heet `rk-sel`.
+  **Patronen slepen** (10-12-2026): de greep `.rk-grab` voor de patroonkeuze sleept `PATTERN_DRAG` (json {track,
+  pattern}; tijdens het slepen `draggingPattern()` voor het label). Op een drumspoor een blok op de maat onder de muis (een
+  ander drumspoor krijgt eerst een kopie via `patternFor`: per klank, niet per volgorde), op een spoor zonder kit of een
+  lege plek (`emptyDrop`, `.lanefill`) een nieuw drumspoor met de pads en dat patroon (`patternOver`, `dropPattern` in
+  EditWindow). Dubbelklik op een drumspoor legt het gekozen patroon neer (bestond al).
 - **Drumsequencer**: een sequencer zoals de
   channel rack van FL Studio (`DrumEditor.tsx`), patroonblokken op de tijdlijn
   (`DrumClip.tsx`, `SongData.drumClips`), de kit en patronen in
