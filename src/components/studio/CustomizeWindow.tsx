@@ -30,6 +30,7 @@ import { MouseMappings } from "./MouseMappings";
 import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
 import { TracksSection, showTracksTab } from "./TracksCustomizer";
 import { Field, LookRow, Seg } from "./LookControls";
+import { Select } from "./Select";
 import { Group } from "./TracksCustomizer";
 import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
@@ -38,7 +39,6 @@ import { ExplainToggle } from "./Explain";
 import "./customize.css";
 
 const ICONS: Record<CustomizeSection, React.ReactNode> = {
-  workspace: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M1.5 5h11M5 5v6.5" /></svg>,
   layout: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M4.5 2.5v9M9.5 2.5v9" /></svg>,
   toolbar: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M1.5 5.2h11" /><path d="M3.5 3.9h1M6 3.9h1" /></svg>,
   headers: <svg viewBox="0 0 14 14"><rect x="1.5" y="3" width="11" height="3" rx=".8" /><rect x="1.5" y="8" width="11" height="3" rx=".8" /></svg>,
@@ -49,12 +49,13 @@ const ICONS: Record<CustomizeSection, React.ReactNode> = {
 };
 
 /** Eén instelling: waar ze staat en hoe je haar vindt. Elke `id` staat als data-setting in precies één onderdeel. */
-export interface SettingEntry { id: string; section: CustomizeSection; label: string; words?: string; tab?: "edit" | "mixer" }
+export interface SettingEntry { id: string; section: CustomizeSection | "workspace"; label: string; words?: string; tab?: "edit" | "mixer" }
 
 export function settingsIndex(s: StudioDict): SettingEntry[] {
   const look = (k: keyof typeof TH.lookNames, section: CustomizeSection): SettingEntry => ({ id: `look.${k}`, section, label: TH.lookNames[k], words: TH.lookTips[k] });
   return [
-    { id: "workspace", section: "workspace", label: CZ.sections.workspace, words: "save share browse voice-over" },
+    // De workspace staat bovenin, boven de onderdelen (Jasper, 10-12-2026): alles hieronder hoort erbij.
+    { id: "workspace", section: "workspace", label: CZ.workspace, words: "save share browse voice-over" },
     { id: "layout.template", section: "layout", label: s.layTemplate, words: "template pro tools logic ableton" },
     ...PANELS.map((p): SettingEntry => ({ id: `panel.${p}`, section: "layout", label: panelName(p, s), words: "panel left right hidden" })),
     { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
@@ -122,7 +123,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     return index.filter((e) => {
-      const hay = `${e.label} ${CZ.sections[e.section]} ${e.words ?? ""}`.toLowerCase();
+      const hay = `${e.label} ${sectionName(e.section)} ${e.words ?? ""}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     }).slice(0, 12);
   }, [q, index]);
@@ -130,7 +131,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
     (window as unknown as { __czIndex?: SettingEntry[] }).__czIndex = index;
   }, [index]);
   const go = (e: SettingEntry) => {
-    onSection(e.section);
+    if (e.section !== "workspace") onSection(e.section);
     if (e.tab) showTracksTab(e.tab);
     setQ("");
     setTimeout(() => {
@@ -150,6 +151,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
         <b>{CZ.title}</b>
         <button className="b cz-done" data-cz-done onClick={onClose}>{CZ.done}</button>
       </div>
+      <WorkspaceBar s={s} />
       <div className="cz-body">
         <nav className="cz-nav">
           <label className="cz-search">
@@ -175,7 +177,7 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
               {hits.map((h) => (
                 <button key={h.id} data-hit={h.id} onClick={() => go(h)}>
                   <span>{h.label}</span>
-                  <small>{CZ.sections[h.section]}</small>
+                  <small>{sectionName(h.section)}</small>
                 </button>
               ))}
             </div>
@@ -197,7 +199,6 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
               </button>
             )}
           </div>
-          {section === "workspace" && <WorkspaceSection s={s} />}
           {section === "layout" && <LayoutSection s={s} account={account} onClose={onClose} />}
           {section === "toolbar" && <div data-setting="toolbar"><p className="cz-note cz-livehint">{CZ.liveToolbar}</p><ToolbarCustomizerBody s={s} /></div>}
           {section === "headers" && <TracksSection s={s} />}
@@ -211,38 +212,44 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
   );
 }
 
-function WorkspaceSection({ s }: { s: StudioDict }) {
+const sectionName = (x: CustomizeSection | "workspace") => (x === "workspace" ? CZ.workspace : CZ.sections[x]);
+
+const ICON_SAVE = <svg viewBox="0 0 14 14" aria-hidden><path d="M2.5 2.5h7l2 2v7h-9z" /><path d="M4.5 2.5v3h4v-3M4.5 11.5v-3h5v3" /></svg>;
+const ICON_SHARE = <svg viewBox="0 0 14 14" aria-hidden><path d="M7 9V2M4.5 4.5 7 2l2.5 2.5" /><path d="M3 7.5v4h8v-4" /></svg>;
+const ICON_BROWSE = <svg viewBox="0 0 14 14" aria-hidden><rect x="2" y="2" width="4" height="4" rx=".6" /><rect x="8" y="2" width="4" height="4" rx=".6" /><rect x="2" y="8" width="4" height="4" rx=".6" /><rect x="8" y="8" width="4" height="4" rx=".6" /></svg>;
+
+/**
+ * De workspace bovenin Customize, boven de onderdelen (Jasper, 10-12-2026: "behoort die indeling niet gewoon tot
+ * Workspace"): alles wat je hieronder instelt hoort bij de workspace die hier staat. Kiezen, bewaren onder een naam,
+ * delen, gedeelde bekijken en een eigen workspace weggooien.
+ */
+function WorkspaceBar({ s }: { s: StudioDict }) {
   const ws = useWorkspaces();
   const host = customizeHost();
+  const all = [...BUILT_IN, ...ws.own];
+  const active = all.find((w) => w.id === ws.active);
   const saveAs = async () => {
     const name = await askText(s.wsSaveAsk, { title: s.wsSaveTitle, ok: s.wsSave, cancel: s.askCancel });
     if (name) saveWorkspace(name, host?.studioNow() ?? activeWorkspace().studio, captureNow());
   };
   return (
-    <div className="cz-ws cz-col" data-setting="workspace">
-      <p className="cz-note">{CZ.wsIntro}</p>
-      <div className="cz-list">
-        {[...BUILT_IN, ...ws.own].map((w) => (
-          <div key={w.id} className={`cz-row ${ws.active === w.id ? "on" : ""}`} data-ws={w.id}>
-            <button className="cz-pick" onClick={() => applyWorkspace(w, host?.applyStudio)}>
-              <span className="chk">{ws.active === w.id ? "✓" : ""}</span>
-              {w.builtIn ? s.wsNames[w.id] ?? w.name : w.name}
-            </button>
-            {!w.builtIn && (
-              <button
-                className="b dark mini"
-                title={s.wsDelete}
-                onClick={async () => (await askConfirm(CZ.wsDeleteAsk(w.name), { ok: s.askDelete, cancel: s.askCancel, danger: true })) && deleteWorkspace(w.id)}
-              >×</button>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="cz-btns">
-        <button className="b" onClick={() => void saveAs()}>{s.wsSaveAs}…</button>
-        <button className="b" data-ws-share onClick={() => openSharedWorkspaces("share")}>{WS.shareThis}</button>
-        <button className="b" data-ws-browse onClick={() => openSharedWorkspaces("browse")}>{WS.browseShared}</button>
-      </div>
+    <div className="cz-wsbar" data-setting="workspace" title={CZ.wsIntro}>
+      <span className="cz-wsl">{CZ.workspace}</span>
+      <Select value={ws.active} className="cz-wssel" onChange={(e) => {
+        const w = all.find((x) => x.id === e.target.value);
+        if (w) applyWorkspace(w, host?.applyStudio);
+      }}>
+        {all.map((w) => <option key={w.id} value={w.id}>{w.builtIn ? s.wsNames[w.id] ?? w.name : w.name}</option>)}
+      </Select>
+      <span className="cz-wsbtns">
+        <button className="b" data-ws-save title={`${s.wsSaveAs}…`} aria-label={`${s.wsSaveAs}…`} onClick={() => void saveAs()}>{ICON_SAVE}</button>
+        <button className="b" data-ws-share title={WS.shareThis} aria-label={WS.shareThis} onClick={() => openSharedWorkspaces("share")}>{ICON_SHARE}</button>
+        <button className="b" data-ws-browse title={WS.browseShared} aria-label={WS.browseShared} onClick={() => openSharedWorkspaces("browse")}>{ICON_BROWSE}</button>
+        {active && !active.builtIn && (
+          <button className="b" data-ws-delete title={s.wsDelete} aria-label={s.wsDelete}
+            onClick={async () => (await askConfirm(CZ.wsDeleteAsk(active.name), { ok: s.askDelete, cancel: s.askCancel, danger: true })) && deleteWorkspace(active.id)}>×</button>
+        )}
+      </span>
     </div>
   );
 }

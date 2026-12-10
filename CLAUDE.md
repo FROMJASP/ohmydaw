@@ -1752,13 +1752,15 @@ nooit een tweede.
   `data-off`). Ook de echte spoorkoppen (`czPart`, `data-thp`) en de vakken van de mixerstroken zijn dan aan- en uit te
   klikken. Geen nagebootste voorbeelden meer in het paneel. Test `tests/e2e/czmode.mjs`.
 - **Eén Customize-venster** (5-12-2026, app 0.224.0, alles in `docs/customize.md`; Jasper: "dit in 1 scherm"): `CustomizeWindow.tsx`
-  (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Workspace, Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
+  (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
   (`TracksCustomizer.tsx`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),
   Preferences. De oude losse vensters en het Preferences-venster bestaan niet meer. Openen: `openCustomize(onderdeel?, toggle?)`
   (`src/lib/customize.ts`); commando `customizeLayout` heet "Customize", `preferences` en `hotkeys` openen hun onderdeel;
   rechtsklik > "Customize…" op de balk (Toolbar) en een spoorkop (Track headers). EditWindow meldt zich met
   `setCustomizeHost` (workspace op het project, "Drag panels…" zet de oude sleepstand aan). Workspace bewaren, delen en
-  gedeelde bekijken staan sinds 0.227.0 alleen in Customize > Workspace (het View-menu wisselt alleen). Edit-menu in de
+  gedeelde bekijken staan alleen in Customize (het View-menu wisselt alleen); sinds 10-12-2026 als vaste balk bovenin
+  (`WorkspaceBar`: keuzelijst plus bewaren, delen, gedeelde bekijken, weggooien), geen eigen onderdeel meer (Jasper: "behoort
+  die indeling niet gewoon tot Workspace"): alles eronder hoort bij die workspace. Edit-menu in de
   kopbalk (`EditMenu.tsx`, Undo, Redo, Undo History) in Edit en Mix gelijk. Test: `tests/e2e/customize.mjs`.
   **Ronde 2** (6-12-2026, app 0.234.0, Jasper: "je kan helemaal niet zien wat je precies veranderd", track header-dingen
   stonden onder Theme): **één plek per instelling**, tabel in docs/customize.md. Spoorkop (kant, Density, Buttons, Track names,

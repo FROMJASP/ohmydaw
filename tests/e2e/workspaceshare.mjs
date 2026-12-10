@@ -39,11 +39,11 @@ async function studio(who, layout, themes = []) {
 }
 
 async function viewItem(p, name) {
-  // Sinds 0.227.0 in Customize > Workspace (één plek), niet meer in het View-menu.
+  // Sinds 0.227.0 in Customize (één plek), niet meer in het View-menu.
   await p.locator(".mw > button.m", { hasText: /^View$/ }).first().click();
   await p.locator(".viewdrop button", { hasText: /^Customize/ }).first().click();
-  await p.locator('.czwin [data-cz="workspace"]').click();
-  await p.locator(".czwin .cz-btns button", { hasText: name.replace(/…$/, "") }).first().click();
+  // Sinds 10-12-2026 bovenin Customize, als icoonknop.
+  await p.locator(name.startsWith("Share") ? ".czwin [data-ws-share]" : ".czwin [data-ws-browse]").click();
 }
 
 const a = await account("Alice");

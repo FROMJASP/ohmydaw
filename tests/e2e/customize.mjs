@@ -15,8 +15,10 @@ const section = () => win.getAttribute("data-section");
 await cmd("customizeLayout");
 await p.waitForTimeout(300);
 ok((await win.count()) === 1, "Customize gaat open");
-ok((await win.locator(".cz-nav button").count()) === 8, "acht onderdelen", await win.locator(".cz-nav button").count());
-ok((await section()) === "workspace", "eerste keer op Workspace", await section());
+ok((await win.locator(".cz-nav button").count()) === 7, "zeven onderdelen", await win.locator(".cz-nav button").count());
+ok((await section()) === "layout", "eerste keer op Layout", await section());
+// De workspace staat bovenin, boven de onderdelen (10-12-2026): geen eigen onderdeel meer.
+ok((await win.locator(".cz-wsbar .osel.cz-wssel").count()) === 1 && (await win.locator('[data-cz="workspace"]').count()) === 0, "workspace bovenin, geen onderdeel Workspace");
 
 // Toolbar: in de Customize-stand (ronde 5) zet een klik in de echte balk het stemapparaat uit en weer aan.
 await win.locator('[data-cz="toolbar"]').click();
@@ -78,17 +80,19 @@ await win.locator('[data-panel-row="browser"] button', { hasText: "Hidden" }).cl
 await p.waitForTimeout(300);
 ok((await p.locator('[data-panel="browser"]').count()) === 0, "en verbergt hem");
 
-// Workspace: Voice-over kiezen en terug.
-await win.locator('[data-cz="workspace"]').click();
-await win.locator('[data-ws="voiceover"] .cz-pick').click();
-await p.waitForTimeout(300);
-ok((await win.locator('[data-ws="voiceover"].on').count()) === 1, "Voice-over is actief");
-await win.locator('[data-ws="default"] .cz-pick').click();
-await p.waitForTimeout(300);
-ok((await win.locator('[data-ws="default"].on').count()) === 1, "Default weer actief");
+// Workspace bovenin: Voice-over kiezen en terug.
+const wsPick = async (name) => {
+  await win.locator(".cz-wsbar .osel.cz-wssel").click();
+  await p.locator(".selmenu [role=option]", { hasText: name }).first().click();
+  await p.waitForTimeout(300);
+};
+await wsPick("Voice-over");
+ok(((await win.locator(".cz-wsbar .osel.cz-wssel").textContent()) ?? "").includes("Voice-over"), "Voice-over is actief");
+await wsPick("Default");
+ok(((await win.locator(".cz-wsbar .osel.cz-wssel").textContent()) ?? "").includes("Default"), "Default weer actief");
 
-// Delen staat op één plek: in Workspace, niet meer in het View-menu.
-ok((await win.locator("[data-ws-share]").count()) === 1 && (await win.locator("[data-ws-browse]").count()) === 1, "Workspace heeft Share en Browse shared");
+// Delen staat op één plek: bovenin bij de workspace, niet meer in het View-menu.
+ok((await win.locator("[data-ws-share]").count()) === 1 && (await win.locator("[data-ws-browse]").count()) === 1 && (await win.locator("[data-ws-save]").count()) === 1, "bovenin: bewaren, delen, gedeelde bekijken");
 await p.keyboard.press("Escape");
 await p.locator(".appbar button.m", { hasText: /^View$/ }).click();
 ok((await p.locator(".viewdrop", { hasText: "Share this workspace" }).count()) === 0, "het View-menu heeft geen deelregels meer");
@@ -112,7 +116,7 @@ await p.waitForTimeout(200);
 // Eén plek per instelling (6-12-2026): elke data-setting staat in precies één onderdeel, en alles uit de zoeklijst
 // staat ook echt in zijn onderdeel.
 const seen = {};
-for (const sec of ["workspace", "layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"]) {
+for (const sec of ["layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"]) {
   await win.locator(`[data-cz="${sec}"]`).click();
   await p.waitForTimeout(150);
   for (const tab of sec === "headers" ? ["edit", "mixer"] : [null]) {
@@ -124,7 +128,11 @@ for (const sec of ["workspace", "layout", "toolbar", "headers", "mouse", "keys",
   }
 }
 const index = await p.evaluate(() => window.__czIndex.map((e) => [e.id, e.section]));
-for (const [id, sec] of index) ok(seen[id] === sec, `${id} staat onder ${sec}`, seen[id]);
+// De workspace staat bovenin, buiten de onderdelen: daar precies één keer.
+for (const [id, sec] of index) {
+  if (sec === "workspace") ok((await win.locator(`.cz-wsbar[data-setting="${id}"]`).count()) === 1 && !seen[id], `${id} staat bovenin`);
+  else ok(seen[id] === sec, `${id} staat onder ${sec}`, seen[id]);
+}
 ok(!Object.keys(seen).some((k) => k.startsWith("look.") && seen[k] === "theme"), "Theme heeft alleen kleuren (6-12-2026)");
 ok(seen["look.clips"] === "headers" && seen["look.strip"] === "headers" && seen["look.mixWidth"] === "headers" && seen["look.scroll"] === "prefs", "sporen en regions onder Tracks, meeschuiven onder Preferences");
 ok((await p.locator(".czwin .lc.parts, .czwin .acc").count()) === 0, "geen onderdelen van de kop of accent onder Layout");

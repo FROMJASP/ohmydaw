@@ -66,27 +66,38 @@ ok((await view.count()) === 1, "na herladen nog Session");
 await seg.locator("button", { hasText: "Edit" }).click();
 await p.waitForTimeout(300);
 
-// Customize > Toolbar: Session uit en weer aan.
+// Customize-stand (ronde 5): een klik op Session in de echte balk zet hem uit (gedimd zolang Customize open is) en weer aan.
 await cmd("customizeLayout");
 const cz = p.locator(".czwin");
 await cz.locator('[data-cz="toolbar"]').click();
 await p.waitForTimeout(200);
-const demo = cz.locator(".tbc-demo .sessbtn");
-ok((await demo.count()) === 1, "Customize toont Session in het voorbeeld");
-await demo.click();
+const real = p.locator(".tools [data-tbi=session]");
+ok((await real.count()) === 1, "Customize: Session staat in de echte balk");
+await real.click();
 await p.waitForTimeout(200);
+ok((await real.getAttribute("data-off")) !== null, "een klik zet hem uit");
+await cz.locator("[data-cz-done]").click();
+await p.waitForTimeout(300);
 ok((await btn.count()) === 0, "uitzetten haalt hem uit het vak");
-await cz.locator(".tbc-demo .sessbtn").click();
+await cmd("customizeLayout");
 await p.waitForTimeout(200);
-ok((await btn.count()) === 1, "en weer aan");
+await p.locator(".tools [data-tbi=session]").click();
+await p.waitForTimeout(200);
+ok((await btn.count()) === 1 && (await p.locator(".tools [data-tbi=session]").getAttribute("data-off")) === null, "en weer aan");
 
 // Voice-over verbergt hem, Default zet hem terug.
-await cz.locator('[data-cz="workspace"]').click();
-await cz.locator('[data-ws="voiceover"] .cz-pick').click();
+// De workspace staat bovenin Customize (10-12-2026).
+const wsPick = async (name) => {
+  await cz.locator(".cz-wsbar .osel.cz-wssel").click();
+  await p.locator(".selmenu [role=option]", { hasText: name }).first().click();
+};
+await wsPick("Voice-over");
 await p.waitForTimeout(400);
-ok((await btn.count()) === 0, "Voice-over: geen Session");
-await cz.locator('[data-ws="default"] .cz-pick').click();
+// In de Customize-stand blijft een verborgen knop gedimd staan (data-off).
+const hiddenNow = async () => (await btn.count()) === 0 || (await btn.getAttribute("data-off")) !== null;
+ok(await hiddenNow(), "Voice-over: geen Session");
+await wsPick("Default");
 await p.waitForTimeout(400);
-ok((await btn.count()) === 1, "Default: Session terug");
+ok(!(await hiddenNow()), "Default: Session terug");
 await p.keyboard.press("Escape");
 await done(ctx, errors);

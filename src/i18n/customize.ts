@@ -6,7 +6,6 @@ export const CZ = {
   done: "Done",
   liveToolbar: "Click a button in the toolbar to turn it on or off. Drag a block to move it.",
   sections: {
-    workspace: "Workspace",
     layout: "Layout",
     toolbar: "Toolbar",
     headers: "Tracks",
@@ -15,7 +14,8 @@ export const CZ = {
     theme: "Theme",
     prefs: "Preferences",
   } satisfies Record<CustomizeSection, string>,
-  wsIntro: "Your workspace is everything you set here. Save it under a name and switch back anytime.",
+  workspace: "Workspace",
+  wsIntro: "Everything you set here belongs to this workspace. Save it under a name and switch back anytime.",
   wsDeleteAsk: (name: string) => `Delete the workspace "${name}"? Your current setup stays as it is.`,
   panels: "Panels",
   hidden: "Hidden",

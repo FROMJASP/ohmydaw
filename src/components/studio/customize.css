@@ -197,3 +197,11 @@ html.cz-mode .studio .czp > *:hover { outline-style: solid; outline-color: var(-
 html.cz-mode .studio .czp[data-off] > * { opacity: .35; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ovl) 9%, transparent) 0 3px, transparent 3px 7px); }
 html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.fd) { outline: 1px dashed color-mix(in srgb, var(--hl) 35%, transparent); outline-offset: -1px; cursor: var(--cur-pointer); }
 html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.fd):hover { outline-style: solid; outline-color: var(--hl); }
+
+/* De workspace bovenin (WorkspaceBar): alles eronder hoort erbij */
+.czwin .cz-wsbar { display: flex; align-items: center; gap: 8px; margin: 0 -20px; padding: 8px 20px; border-top: 1px solid var(--ln7); background: color-mix(in srgb, var(--ovl) 3%, transparent); }
+.czwin .cz-wsbar .cz-wsl { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+.czwin .cz-wsbar .cz-wssel { flex: 1; min-width: 0; max-width: 280px; }
+.czwin .cz-wsbar .cz-wsbtns { display: flex; gap: 4px; margin-left: auto; }
+.czwin .cz-wsbar .cz-wsbtns .b { width: 28px; height: 26px; padding: 0; display: grid; place-items: center; }
+.czwin .cz-wsbar .cz-wsbtns svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }

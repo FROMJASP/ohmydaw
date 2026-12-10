@@ -181,3 +181,14 @@ Sinds 0.227.0 (`EditMenu.tsx`): Undo, Redo en Undo History, in Edit en Mix gelij
 Customize > Layout heeft één rij `layout.comping` (`CompingRow.tsx`): hoe takebanen eruitzien en werken per DAW
 (`Layout.comping`, docs/comping.md "Per DAW"). Hoort bij de indeling, niet bij Tracks (Edit tracks/Mixer tracks gaan over
 spoorkoppen en stroken); de sessie van de Tracks-presets laat deze rij staan en zet hem niet in een preset.
+
+## Ronde 6: de workspace bovenin (10-12-2026)
+
+Jasper: "we hebben layout nu nog als apart ding maar behoort die indeling niet gewoon tot 'Workspace' anders wordt het
+misschien te verwarrend voor mensen?" Alles in Customize hoort bij de workspace, niet alleen de indeling. Daarom geen
+onderdeel Workspace meer naast Layout, maar een vaste balk bovenin, boven de zoekbalk en de onderdelen (`WorkspaceBar` in
+CustomizeWindow.tsx, `.cz-wsbar`): de actieve workspace als keuzelijst, en iconen voor bewaren onder een naam, delen,
+gedeelde bekijken en (bij een eigen workspace) weggooien. De onderdelen zijn nu Layout, Toolbar, Tracks, Mouse, Keys,
+Theme, Preferences; Customize opent standaard op Layout. De zoeklijst kent `workspace` nog (sectie "workspace" in
+`settingsIndex`): een treffer laat het onderdeel staan, de balk is altijd te zien. Test: `tests/e2e/customize.mjs`,
+`sessionbar.mjs`.

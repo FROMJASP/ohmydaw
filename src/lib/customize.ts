@@ -4,16 +4,16 @@
 // stel voor dat we dit in 1 scherm maken"). Hier staan de onderdelen en hoe je het venster opent; het venster
 // zelf is studio/CustomizeWindow.tsx (getekend door StudioMenus, dus in Edit, Mix, Projects en losse vensters).
 
-export const CUSTOMIZE_SECTIONS = ["workspace", "layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"] as const;
+export const CUSTOMIZE_SECTIONS = ["layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"] as const;
 export type CustomizeSection = (typeof CUSTOMIZE_SECTIONS)[number];
 
 const LAST = "ohmydaw-customize";
 export function lastSection(): CustomizeSection {
   try {
     const v = localStorage.getItem(LAST) as CustomizeSection | null;
-    return v && (CUSTOMIZE_SECTIONS as readonly string[]).includes(v) ? v : "workspace";
+    return v && (CUSTOMIZE_SECTIONS as readonly string[]).includes(v) ? v : "layout";
   } catch {
-    return "workspace";
+    return "layout";
   }
 }
 export function rememberSection(s: CustomizeSection) {
