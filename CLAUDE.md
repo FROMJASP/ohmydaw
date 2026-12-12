@@ -224,6 +224,8 @@ nooit een tweede.
   WebView2 op Windows geen HTML-drop. Bestanden uit de Finder komen via `dataTransfer.files`.
 - **Inspector** (`Inspector` in `MixWindow.tsx`): de strook van het gekozen spoor en
   de master, zoals in Logic; een paneel van de indeling. Commando `inspector` (Logic: I).
+  Insertvakken houden hun hoogte (`flex: none`), het vak `.sec.ins` scrolt en toont minstens drie (12-12-2026, Jasper:
+  "beter verticaal scrollen door inserts ipv zulke smalle inserts"). Test: `tests/e2e/livetempo.mjs`.
 - **Instrument bovenaan de strook** (3-12-2026, Jasper: "het eerste in je signal pad"): `StripSpec.instrument`
   (`name`, `auto` gestreept) met `onInstrument`/`onInstrumentMenu`; rij `.sec.inst` boven de inserts, alleen als een
   strook een instrument heeft (dan bij allemaal, zodat de vakken gelijk lopen). Klik: plug-in-venster of drumsequencer
@@ -2321,6 +2323,10 @@ nooit een tweede.
   tempo op de cursor en zet het punt dat daar geldt (`setTempoAtCursor`, ook TAP). Templates bewaren ze.
   De export van de browser legt region-begin en offset op hele monsters, zoals de motor. Testen:
   `verify:parity` variant `tempo` (-96 dB), `.qa-out/site/tempo.mjs`.
+  **Tempo tijdens afspelen** (12-12-2026, Jasper: "bpm aan kunnen passen terwijl je afspeelt en dan moet metronome ook
+  aanpassen"): elke nieuwe tempokaart (`tmap`: tempoveld, TAP, tempopunten, Link) gaat terwijl de motor speelt via
+  `engine_set_tempo_live` naar de motor (plek in kwartnoten vast, klik en regions meteen in het nieuwe tempo), daarna een
+  nieuw arrangement; vroeger alleen met Link. Niet tijdens opnemen. Test: `tests/e2e/livetempo.mjs`.
 - **Time-stretch en transponeren** (3-12-2026, app 0.59.0, alles in `docs/stretch.md`; zoals Elastic Audio, Flex en
   Warp). `Region.elastic` (`bpm`: tellen per minuut in het bestand, `mode: "rhythmic"` voor drums) en `Region.pitch`
   (halve tonen, cents als breuk, -24 tot 24). Elastisch ligt in tellen: `fileSec`/`barAfterFile` rekenen dan via

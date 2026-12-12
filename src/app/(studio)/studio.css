@@ -1820,6 +1820,13 @@ body.panning, body.panning * { cursor: var(--cur-grabbing, grabbing) !important;
 /* Mix-venster: tien inserts (A tot J, zoals Pro Tools) en een fader met een vaste hoogte;
    wat er over is gaat naar de inserts (later ook sends). */
 .studio .mixer .sec.ins { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* Inserts houden hun hoogte; past het niet (inspector, laag venster), dan scrolt het vak (Jasper, 12-12-2026: "beter
+   verticaal scrollen door inserts ipv zulke smalle inserts"). Minstens drie vakken blijven zichtbaar. */
+.studio .mixer .sec.ins { min-height: 74px; overscroll-behavior: contain; }
+.studio .mixer .sec.ins > .slot { flex: none; }
+.studio .mixer .sec.ins::-webkit-scrollbar { width: 5px; }
+.studio .mixer .sec.ins::-webkit-scrollbar-track { background: transparent; }
+.studio .mixer .sec.ins::-webkit-scrollbar-thumb { border: 0; border-radius: 3px; }
 .studio .mixer .sec.fd { flex: 0 0 auto; height: clamp(220px, 36vh, 340px); min-height: 0; }
 .studio .mixer .sec.fd .mfader.v, .studio .mixer .sec.fd { --cap: 28px; }
 

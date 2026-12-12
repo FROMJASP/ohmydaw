@@ -13,6 +13,15 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-12",
+    title: "Change the tempo while you play",
+    items: [
+      "Change the tempo while the song plays (type it, drag it, arrow keys or TAP) and the click, your audio and MIDI follow right away, from the beat you are on.",
+      "Inserts in the Inspector keep their full size. When they do not fit, scroll through them instead of getting tiny slots.",
+    ],
+    media: [{ src: "/devlog/live-tempo.jpg", alt: "The Inspector with full-size insert slots and the tempo field set to 132 BPM while the song plays" }],
+  },
+  {
     date: "2026-12-10",
     title: "Timecode and frame rate for video",
     items: [

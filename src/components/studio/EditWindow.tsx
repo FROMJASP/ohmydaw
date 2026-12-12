@@ -7968,8 +7968,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   useEffect(() => {
     nativeSpecRef.current = nativeSpec;
   });
-  // Ableton Link: een ander tempo van de sessie terwijl de motor speelt. De motor houdt de plek
-  // in kwartnoten vast (set_tempo_live), daarna komen de regions in het nieuwe tempo.
+  // Een ander tempo terwijl de motor speelt (het tempoveld, TAP, tempopunten of Ableton Link): de motor houdt de plek
+  // in kwartnoten vast (set_tempo_live), dus klik en regions lopen meteen in het nieuwe tempo verder.
   useEffect(() => {
     const run = nativeRun.current;
     if (!run || run.map === tmap || recordingRef.current) return;
@@ -7977,12 +7977,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const sr = run.sr;
     const f = (bar: number) => Math.round(tmap.sec(bar) * sr);
     const to = rangeRef.current.from + rangeRef.current.count;
+    if (run.loopFrames) run.loopFrames = { start: f(run.from), len: f(to) - f(run.from) };
     void setTempoLive(tmap.toEngine(), run.looping ? null : f(to), run.looping ? [f(run.from), f(to)] : null)
       .then(() => nativeSpecRef.current(sr))
       .then((spec) => (nativeRun.current === run ? setEngineArrangement(spec) : undefined))
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkBpm]);
+  }, [tmap]);
   // Een tempo dat je hier zet gaat naar de sessie (alleen bij een wijziging, niet bij openen).
   const projTempo = JSON.stringify([data.bpm ?? null, data.tempos ?? null]);
   const lastProjTempo = useRef(projTempo);
