@@ -290,11 +290,11 @@ mod asio {
         name: [u8; 32],
     }
 
-    // De SDK (host/asio.cpp) is C++ en wordt door asio-sys met MSVC meegebouwd en gelinkt; de functie heeft dus
-    // de C++-naam van MSVC (nagerekend met clang --target=x86_64-pc-windows-msvc). Ze praat met de driver die cpal
-    // geladen heeft (`theAsioDriver`); zonder driver geeft ze ASE_NotPresent.
+    // De SDK (host/asio.cpp) wordt door asio-sys met MSVC meegebouwd en gelinkt. Sinds SDK 2.3.5 (10-12-2026) is de functie
+    // extern "C"; daarvoor had ze de C++-naam `?ASIOGetChannelInfo@@YAJPEAUASIOChannelInfo@@@Z`. Ze praat met de driver die
+    // cpal geladen heeft (`theAsioDriver`); zonder driver geeft ze ASE_NotPresent.
     extern "C" {
-        #[link_name = "?ASIOGetChannelInfo@@YAJPEAUASIOChannelInfo@@@Z"]
+        #[link_name = "ASIOGetChannelInfo"]
         fn asio_get_channel_info(info: *mut ChannelInfo) -> i32;
     }
 
