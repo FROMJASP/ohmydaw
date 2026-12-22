@@ -14,7 +14,7 @@ import { fadeLine } from "@/lib/fadeShape";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { regionName } from "@/i18n/stretch";
 import type { Take } from "@/db/schema";
-import { clipFill as fillOf, css, nameColors, selectedFill, titleFor, waveInk, type ClipGround, type RGB } from "@/lib/clipColors";
+import { clipFill as fillOf, css, nameColors, selectedFill, titleFor, waveInk, type ClipGround, type RGB, type TitleLook } from "@/lib/clipColors";
 import { takeIsHere } from "@/lib/comp";
 import { rangePeaks } from "@/lib/wavePeaks";
 import { barAfterFile, fileSec, hasMarkers, regionEnd, type Region, type RegionTime } from "@/lib/regions";
@@ -184,7 +184,7 @@ function readLook() {
   }
 }
 /** Waar de naam van een stuk staat: een eigen keuze, of (auto) wat bij de clips hoort, zoals tot 0.232.0. */
-function titleOf(): "bar" | "label" | "text" {
+function titleOf(): TitleLook {
   return titleFor(clipLook, titleLook);
 }
 if (typeof window !== "undefined") {
@@ -497,13 +497,18 @@ function body(d: DrawCtx, left: number, width: number, fill: RGB, selected: bool
   if (nc.bar) {
     ctx.fillStyle = hex(nc.bar);
     ctx.fillRect(x, y + 1, width, 12);
-    if (!selected && (clipLook === "solid" || clipLook === "bright")) {
+    if (!selected && (clipLook === "solid" || clipLook === "bright" || clipLook === "ink")) {
       ctx.fillStyle = hex(mix(color, 0.5, BLACK));
       ctx.fillRect(x, y + 13, width, 1);
     }
   }
+  // Onze eigen regions: een lijn in de spoorkleur bovenin.
+  if (clipLook === "line") {
+    ctx.fillStyle = hex(rgbOf(color));
+    ctx.fillRect(x, y, width, 2);
+  }
   if (name && width > 12) {
-    ctx.font = d.font;
+    ctx.font = title === "label" ? d.font.replace(/^\S+/, "700") : d.font;
     ctx.textBaseline = "middle";
     const tx = Math.max(x, 0) + 5;
     const room = Math.max(0, x + width - Math.max(x, 0) - 8);

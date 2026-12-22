@@ -10,8 +10,10 @@ import { join } from "node:path";
 import { SLOTS } from "../src/lib/themeSlots";
 import { DARK, EDGE_MIN, EDGE_STEP, GRID_MIN, MARK_MIN, oklabDistance, READ_LABEL, type BaseName, readabilityFixes, themeVars, cleanTheme, cleanThemeSync, contrast, mergeThemes, resolved, slotColor, themeCss, type Theme } from "../src/lib/themeClean";
 import { BUILT_IN_THEMES, DEFAULT_THEME_CSS } from "../src/lib/themes";
-import { cleanLook, CLIP_LOOKS } from "../src/lib/look";
-import { clipFill, nameColors, NAME_MIN, ratio, rgbHex, SEL_MIN, selectedFill, WAVE_MIN, waveInk, type RGB } from "../src/lib/clipColors";
+import { cleanLook, CLIP_LOOKS, DEFAULT_LOOK, HEADS, type Look } from "../src/lib/look";
+import { HEAD_COLORS, trackColor, TRACK_COLORS } from "../src/lib/trackColors";
+import { presetLook, TRACK_PRESETS } from "../src/lib/trackPresets";
+import { clipFill, nameColors, NAME_MIN, ratio, rgbHex, SEL_MIN, selectedFill, waveInk, waveMin, type RGB } from "../src/lib/clipColors";
 import { PALETTE } from "../src/components/studio/ColorPicker";
 
 let fails = 0;
@@ -129,13 +131,13 @@ for (const f of walk("src/components/studio")) {
 // spoorkleur (het palet plus de standaardkleuren): de naam leest (NAME_MIN), de golfvorm staat los van de vulling
 // (WAVE_MIN) en een gekozen stuk is anders dan een niet-gekozen (SEL_MIN). Drempels met uitleg in clipColors.ts.
 {
-  const colors = [...new Set([...PALETTE, "#3fb468", "#c9b45a", "#6f8796"])];
+  const colors = [...new Set([...PALETTE, ...Object.values(HEAD_COLORS).flat(), "#3fb468", "#c9b45a", "#6f8796"])];
   let n = 0;
   for (const th of BUILT_IN_THEMES) {
     const v = themeVars(th);
     const g = { lanes: rgbHex(v["--lanes"]), well: rgbHex(v["--bg11"]), deep: rgbHex(v["--bg8"]) };
     for (const look of CLIP_LOOKS)
-      for (const title of ["bar", "label", "text"] as const)
+      for (const title of ["bar", "label", "text", "plate"] as const)
         for (const hex of colors)
           for (const sel of [false, true]) {
             const color = rgbHex(hex);
@@ -144,7 +146,7 @@ for (const f of walk("src/components/studio")) {
             const nc = nameColors(look, title, color, fill, sel, g);
             const where = `${th.name} ${look}/${title} ${hex}${sel ? " gekozen" : ""}`;
             ok(ratio(nc.ink, nc.ground) >= NAME_MIN - 0.01, `${where}: naam ${ratio(nc.ink, nc.ground).toFixed(2)} < ${NAME_MIN}`);
-            ok(ratio(waveInk(look, color, fill), fill) >= WAVE_MIN - 0.01, `${where}: golfvorm ${ratio(waveInk(look, color, fill), fill).toFixed(2)} < ${WAVE_MIN}`);
+            ok(ratio(waveInk(look, color, fill), fill) >= waveMin(look) - 0.01, `${where}: golfvorm ${ratio(waveInk(look, color, fill), fill).toFixed(2)} < ${waveMin(look)}`);
             if (sel) ok(ratio(fill, raw) >= SEL_MIN - 0.01, `${where}: gekozen niet te zien (${ratio(fill, raw).toFixed(2)})`);
             n++;
           }
@@ -152,10 +154,6 @@ for (const f of walk("src/components/studio")) {
   console.log(`verify-themes: ${n} regions (thema x clipstijl x naam x kleur x keuze) leesbaar`);
 }
 
-if (fails) {
-  console.error(`verify-themes: ${fails} fout(en)`);
-  process.exit(1);
-}
 // Ronde 4 (docs/themes.md): elk DAW-thema zet ook de vorm van sporen en regions zelf, met geldige waarden, en geen twee
 // DAW's hebben precies dezelfde vorm.
 {
@@ -172,5 +170,46 @@ if (fails) {
     shapes.set(daw, key);
   }
   ok(shapes.size >= 8, `vorm voor elke DAW (nu ${shapes.size})`);
+}
+// Ronde 6: de regions van een DAW-thema tegen wat er in echte schermafdrukken staat (docs/themes.md, "Ronde 6"): de kleur van
+// het spoor, de vulling en de golfvorm. TOL is de grootste afwijking per kanaal (0 tot 255).
+{
+  const TOL = 28;
+  const REAL: Record<string, [string, string, string][]> = {
+    "classic-pro-dark": [["#33679e", "#adcbe6", "#33679e"], ["#712063", "#cca3c8", "#712063"], ["#22455d", "#99bed4", "#22455d"]],
+    aluminium: [["#376fab", "#376fab", "#cfe5fc"], ["#c9a410", "#c9a410", "#fff0b0"], ["#553fae", "#553fae", "#dcd4ff"], ["#2e97cc", "#2e97cc", "#bce8fe"], ["#c824c7", "#c824c7", "#feb2fd"]],
+    "session-grey": [["#92a7ff", "#92a7ff", "#1e1f23"], ["#5cffe8", "#5cffe8", "#1e1f23"]],
+    "modular-dark": [["#fffe24", "#fffe24", "#64640d"], ["#2b91ba", "#2b91ba", "#0d2732"]],
+    "slate-dark": [["#f3ff37", "#f3ff37", "#566405"], ["#ff2c2b", "#ff2c2b", "#69090a"], ["#1b598a", "#1b598a", "#082b47"]],
+    "console-dark": [["#ff5960", "#ff5960", "#591508"]],
+    "pattern-dark": [["#734c6e", "#43394f", "#fad1f3"], ["#424263", "#2d374c", "#cbcbed"], ["#60687e", "#3a4958", "#bdc7db"]],
+  };
+  let worst = 0;
+  for (const [id, list] of Object.entries(REAL)) {
+    const th = BUILT_IN_THEMES.find((x) => x.id === id)!;
+    const look = cleanLook(th.look).clips, v = themeVars(th);
+    const g = { lanes: rgbHex(v["--lanes"]), well: rgbHex(v["--bg11"]), deep: rgbHex(v["--bg8"]) };
+    for (const [c, fill, wave] of list) {
+      const f = clipFill(look, rgbHex(c), 0.62, g), w = waveInk(look, rgbHex(c), f);
+      for (const [what, got, want] of [["vulling", f, rgbHex(fill)], ["golfvorm", w, rgbHex(wave)]] as const) {
+        const d = Math.max(...got.map((x, i) => Math.abs(x - want[i])));
+        worst = Math.max(worst, d);
+        ok(d <= TOL, `${id} ${c}: ${what} ${got.map(Math.round)} wijkt ${Math.round(d)} af van gemeten ${want}`);
+      }
+    }
+  }
+  for (const h of HEADS) ok(HEAD_COLORS[h].length >= 4 && TRACK_PRESETS.some((p) => presetLook(p).head === h), `${h}: palet en preset`);
+  // Een eigen kleur blijft; een basiskleur is een plek in het palet.
+  ok(trackColor("#123456", 0, HEAD_COLORS.pro) === "#123456" && trackColor(TRACK_COLORS[1], 5, HEAD_COLORS.pro) === HEAD_COLORS.pro[1] && trackColor(undefined, 2, HEAD_COLORS.signal) === TRACK_COLORS[2], "spoorkleur volgt de stijl, een eigen kleur niet");
+  // Een indeling van voor ronde 6: de oude standaard wordt onze nieuwe, een eigen keuze blijft.
+  const old = (x: Partial<Look>) => cleanLook({ clips: "fill", title: "auto", wave: "fill", corners: "soft", strip: "thin", names: "plain", btnOrder: ["rec", "monitor", "solo", "mute", "phase"], ...x });
+  ok(JSON.stringify(old({})) === JSON.stringify(DEFAULT_LOOK), "oude standaard wordt de nieuwe");
+  ok(old({ clips: "outline" }).clips === "outline" && old({ clips: "outline" }).head === "signal", "eigen clips blijven");
+  ok(old({ clips: "pastel", title: "label", corners: "square", strip: "wide" }).head === "pro", "oude Pro Tools-look krijgt zijn kop");
+  console.log(`verify-themes: gemeten regions hoogstens ${Math.round(worst)} van 255 anders`);
+}
+if (fails) {
+  console.error(`verify-themes: ${fails} fout(en)`);
+  process.exit(1);
 }
 console.log(`verify-themes: ${Object.keys(SLOTS).length} tokens, ${BUILT_IN_THEMES.length} thema's, CSS zonder vaste kleuren`);

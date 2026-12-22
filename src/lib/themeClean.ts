@@ -29,7 +29,7 @@ export const TOKENS = [
  * Rollen: één kleur voor één ding, los van de familie (in de ene DAW is demp oranje, in de
  * andere blauw of geel). Zonder waarde volgt een rol zijn familie, zoals in OhMyDAW Dark.
  */
-export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header", "button", "lanes", "cap"] as const;
+export const ROLES = ["rec", "solo", "mute", "input", "meterLo", "meterMid", "meterHi", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header", "button", "lanes", "cap", "tile", "row", "rowSel", "field", "level"] as const;
 export type BaseName = (typeof TOKENS)[number];
 export type RoleName = (typeof ROLES)[number];
 export type TokenName = BaseName | RoleName;
@@ -389,6 +389,14 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   out["--trk-hd"] = tk.header ?? slot("bg22");
   // De banen van de tijdlijn, los van de lichtheidsschaal (Pro Tools en Studio One: een lichte tijdlijn in een donker thema).
   out["--lanes"] = tk.lanes ?? slot("bg15");
+  // Ronde 6, de spoorkop per DAW (heads.css): het tweede vlak van de kop (Pro Tools: onder de naam; REAPER: het grijs onder de
+  // tint), een keuzeveld in de kop, de vulling van een volumevak, en het vlak om de maat in de tijdlijn.
+  out["--hd-row"] = tk.row ?? slot("bg28");
+  out["--hd-row-sel"] = tk.rowSel ?? (tk.row ? mix(tk.row, WHITE, 0.2) : "var(--seltrk)");
+  out["--hd-field"] = tk.field ?? slot("bg11");
+  out["--hd-field-ink"] = tk.field ? inkFor(tk.field) : "var(--tx78)";
+  out["--hd-level"] = tk.level ?? "var(--tx54)";
+  if (tk.tile) out["--lane-tile"] = tk.tile;
   // Rasterlijnen: zonder rol een laagje licht (donker) over de tijdlijn, zoals altijd.
   out["--grid-bar"] = tk.gridBar ?? "color-mix(in srgb, var(--ovl) 15%, transparent)";
   out["--grid-group"] = tk.gridBar ? mix(tk.gridBar, tk.ink, 0.25) : "color-mix(in srgb, var(--ovl) 22%, transparent)";

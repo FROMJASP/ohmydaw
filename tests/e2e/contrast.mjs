@@ -135,6 +135,9 @@ export function measure([L, rootSel]) {
   // 3. Randen van knoppen en invoervelden.
   for (const el0 of root.querySelectorAll("button, input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]), textarea, [role=button], .osel")) {
     if (el0.closest(SKIP) || !visible(el0) || op(el0) < 0.75) continue;
+    // Spoorkop in de stijl van een andere DAW (ronde 6): vlak en achtergrond zijn daar gemeten, en de rand is er soms zo zacht
+    // (Logic, Cubase). De letter zelf moet wel gewoon te lezen zijn (deel 1). Onze eigen stijl volgt de regel.
+    if (document.documentElement.dataset.head !== "signal" && el0.closest(".hd.th")) continue;
     // Een kaal invoerveld in een omhulsel met de rand (zoekvelden): het omhulsel is het veld.
     const bare = (e) => { const c = getComputedStyle(e); return !(parse(c.backgroundColor)?.[3] > 0) && !(parseFloat(c.borderTopWidth) >= 1 && parse(c.borderTopColor)?.[3] > 0.05); };
     const el = /^(INPUT|TEXTAREA)$/.test(el0.tagName) && bare(el0) && el0.parentElement && !bare(el0.parentElement) ? el0.parentElement : el0;

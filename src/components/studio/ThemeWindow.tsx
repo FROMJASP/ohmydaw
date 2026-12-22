@@ -28,7 +28,7 @@ const GROUPS: { id: keyof typeof TH.groups; tokens: TokenName[] }[] = [
   { id: "accent", tokens: ["hl", "hlInk", "accHi", "accLo", "accInk", "sel", "selbg", "seltrk", "accText"] },
   { id: "controls", tokens: ["rec", "solo", "mute", "input", "button"] },
   { id: "meters", tokens: ["meterLo", "meterMid", "meterHi", "cap"] },
-  { id: "timeline", tokens: ["lanes", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "header"] },
+  { id: "timeline", tokens: ["lanes", "playhead", "cursor", "selRange", "gridBar", "gridBeat", "tile", "header", "row", "rowSel", "field", "level"] },
   { id: "colors", tokens: ["red", "orange", "yellow", "green", "cyan", "blue", "purple", "pink", "overlay", "shadow"] },
 ];
 const ROLE_SET = new Set<string>(ROLES);
@@ -37,7 +37,7 @@ function roleShown(t: Theme, k: TokenName): string {
   const tk = resolved(t);
   const v = tk[k as keyof typeof tk];
   if (v) return v;
-  const from: Partial<Record<TokenName, string>> = { rec: "red57", solo: "yellow61", mute: "orange65", input: "green57", meterLo: "green57", meterMid: "yellow61", meterHi: "red62", playhead: "bg100", cursor: "blue80", selRange: "blue74", header: "bg22", button: "bg30", lanes: "bg15", cap: "bg89", gridBar: "bg30", gridBeat: "bg20" };
+  const from: Partial<Record<TokenName, string>> = { rec: "red57", solo: "yellow61", mute: "orange65", input: "green57", meterLo: "green57", meterMid: "yellow61", meterHi: "red62", playhead: "bg100", cursor: "blue80", selRange: "blue74", header: "bg22", button: "bg30", lanes: "bg15", cap: "bg89", gridBar: "bg30", gridBeat: "bg20", tile: "bg15", row: "bg28", rowSel: "bg35", field: "bg11", level: "tx54" };
   return from[k] ? slotColor(from[k]!, tk) : tk.ink3;
 }
 

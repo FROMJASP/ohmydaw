@@ -404,6 +404,36 @@ bord `ba ?set=themes-readable-8`.
 
 Research date: 5-12-2026. Goal: recreate the general feel (colors, density, clip and button style) of eight DAWs with our own drawing. No logos, no artwork, no brand names in theme names.
 
+
+## Ronde 6: spoorkop en kleuren per DAW (23-12-2026)
+
+Jasper: "kan je niet onze eigen versie maken en dan precies zoals ze zijn in andere daws?" en "het gaat echt om alles wat de
+kleur maakt, opacity rgb etc". Goedgekeurd op bord heads-3.
+
+- **`Look.head`** (`HEADS` in look.ts): `signal` (onze eigen), `pro` Pro Tools, `aluminium` Logic, `session` Ableton, `modular`
+  Bitwig, `console` Cubase, `workshop` REAPER, `slate` Studio One, `pattern` FL Studio. Opbouw per stijl in `TrackHeadBody`
+  (TrackHead.tsx), uiterlijk in `heads.css`. Zit in de presets en de thema's, geen losse rij in Customize.
+- **Meter los van de fader**: `HeadMeter` (MeterFader.tsx). In `signal` is hij de kleurstreep; in `aluminium` loopt hij door de
+  schuif. Rechtsklik op een fader > Meter in track headers geldt ook hiervoor.
+- **Kleuren zijn rollen** van het thema: `row`, `rowSel` (tweede vlak van de kop), `field` (keuzevelden), `level` (volume),
+  `tile` (om de maat). heads.css staat overal onder `html:root[data-head]`, zodat de volgorde van de CSS-bestanden niet uitmaakt.
+- **Spoorkleuren** (`trackColors.ts`): elke stijl zijn eigen palet. In het project staat de basiskleur (of niets); `trackColor`
+  tekent de kleur op die plek in het palet van nu. Een zelfgekozen kleur blijft. Nieuwe code: nooit `tr.color ?? ...`.
+- **Regions** (clipColors.ts), vulling en golf gemeten met `.qa-out/designs/daw-ref/measure.mjs`:
+
+| Stijl | Vulling | Golfvorm |
+|---|---|---|
+| `line` (OhMyDAW) | 24% kleur over de baan, 2 px lijn | de kleur |
+| `pastel` (Pro Tools) | 38% kleur op wit | de kleur; naam wit vet op 43% zwart |
+| `bright` (Logic) | de kleur | 26% kleur op wit, 1,6x verzadigd |
+| `ink` (Ableton) | de kleur | #1e1f23; naam 24% van de kleur |
+| `solid` (Bitwig, Cubase, Studio One, REAPER) | de kleur | 36% van de kleur; REAPER met `plate` als naambalk |
+| `bar` (FL Studio) | 48% kleur over de donkere bodem | 25% kleur op wit, 2x verzadigd |
+
+`verify-themes.ts` vergelijkt 18 gemeten paren (hoogstens 28 van 255 per kanaal anders). De Cubase-waarden komen uit een klein
+beeld en zijn dus minder zeker. Een indeling van voor deze ronde wordt herkend aan zijn vorm (`upgradeLook`). Tests:
+`tests/e2e/headfit.mjs` (elke stijl op vier hoogtes, niets over elkaar), `tracklook.mjs`; beelden `.qa-out/site/headshots.mjs`.
+
 ## How reliable is this
 
 | DAW | Source of hex values | Confidence |

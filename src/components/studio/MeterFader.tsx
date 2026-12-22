@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatDb } from "@/lib/mixer";
 import { layoutNow, setLayout, type MeterMode, type PeakHold } from "@/lib/layout";
+import { cleanLook } from "@/lib/look";
 import { useLayout } from "./LayoutUI";
 import { ownValue, useAutoValue } from "@/lib/autoLive";
 
@@ -127,8 +128,9 @@ export function MeterFader({
     cfg.current = { mode, hold };
   });
   const headersMeter = layout.meter?.headers !== false;
-  // Zonder meter blijft er één lege balk staan: dat is de baan van de kap.
-  const showMeter = meter && (!inHeader || headersMeter);
+  // Zonder meter blijft er één lege balk staan: dat is de baan van de kap. In een spoorkop staat de meter los
+  // (HeadMeter), behalve in de stijl van Logic: daar loopt hij door de volumeschuif.
+  const showMeter = meter && (!inHeader || (headersMeter && cleanLook(layout.look).head === "aluminium"));
   const lanes = showMeter ? Math.max(1, sources().length) : 1;
 
   // Het scrollwiel boven de fader verzet hem (Shift fijner); de tijdlijn scrolt dan niet mee.
@@ -355,6 +357,67 @@ export function MeterFader({
           document.body,
         )}
     </>
+  );
+}
+
+/**
+ * De meter van een spoorkop, los van de fader (ronde 6): een smalle staande kolom per kanaal. In onze eigen kop is dat de
+ * kleurstreep links, in blokjes in de spoorkleur; in de DAW-koppen staat hij rechts. Het uiterlijk staat in heads.css.
+ * Zelfde beeldlus en dezelfde schaal en stand (piek, RMS, VU) als de fader; schrijft alleen wat verandert.
+ */
+export function HeadMeter({ sources, color }: { sources: () => (AnalyserNode | null)[]; color?: string }) {
+  const layout = useLayout();
+  const mode: MeterMode = layout.meter?.mode ?? "peak";
+  const cfg = useRef({ sources, mode });
+  useEffect(() => {
+    cfg.current = { sources, mode };
+  });
+  const box = useRef<HTMLSpanElement>(null);
+  const bars = useRef<(HTMLElement | null)[]>([]);
+  const lanes = Math.max(1, sources().length);
+  useEffect(() => {
+    let buf: Float32Array<ArrayBuffer> | null = null;
+    const lvl: number[] = [], power: number[] = [], wrote: string[] = [];
+    let last = performance.now(), shown = true;
+    const stop = onMeterFrame((now) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      cfg.current.sources().forEach((node, i) => {
+        let p = 0, sq = 0;
+        if (node) {
+          if (!buf || buf.length !== node.fftSize) buf = new Float32Array(node.fftSize);
+          node.getFloatTimeDomainData(buf);
+          for (const v of buf) {
+            p = Math.max(p, Math.abs(v));
+            sq += v * v;
+          }
+          sq /= buf.length;
+        }
+        const d = toDb(p), cur = lvl[i] ?? FLOOR;
+        lvl[i] = d >= cur ? d : Math.max(d, cur - PEAK_RELEASE_DB_S * dt);
+        power[i] = (power[i] ?? 0) + ((sq || p * p * 0.5) - (power[i] ?? 0)) * (1 - Math.exp(-dt / RMS_TAU));
+        const m = cfg.current.mode, rms = toDb(Math.sqrt(power[i]));
+        const at = m === "rms" ? rms : m === "vu" ? rms + VU_REF : lvl[i];
+        const v = `inset(${((1 - mfPos(at)) * 100).toFixed(1)}% 0 0 0)`;
+        const el = bars.current[i];
+        if (!el || !shown || wrote[i] === v) return;
+        wrote[i] = v;
+        el.style.clipPath = v;
+      });
+    });
+    const unwatch = box.current ? watchSeen(box.current, (on) => void (shown = on)) : () => {};
+    return () => {
+      stop();
+      unwatch();
+    };
+  }, [lanes]);
+  if (layout.meter?.headers === false) return null;
+  return (
+    <span ref={box} className="hdmeter" style={color ? ({ "--mc": color } as React.CSSProperties) : undefined} aria-hidden>
+      {Array.from({ length: lanes }, (_, i) => (
+        <span key={i}><i ref={(el) => void (bars.current[i] = el)} /></span>
+      ))}
+    </span>
   );
 }
 

@@ -42,7 +42,7 @@ await closes(".toasts .toast.warn", "ontbrekende audio");
 // 2. Undo-melding: een spoor weggooien (klik in de kop, Delete).
 await p.evaluate(() => window.__ohmydawTest.cmd("newMono"));
 await p.waitForTimeout(800);
-await p.locator(".lane.trk[data-track]:not(.special) .hd").last().click({ position: { x: 6, y: 6 } });
+await p.locator(".lane.trk[data-track]:not(.special) .hd .nm").last().click();
 await p.keyboard.press("Delete");
 await p.waitForTimeout(600);
 await closes(".toasts .toast:has(button.b.dark):not(.warn)", "undo na weggooien");

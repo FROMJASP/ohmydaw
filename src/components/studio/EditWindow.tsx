@@ -39,6 +39,7 @@ import { formatDb, formatPan, getMixer, mixerNow } from "@/lib/mixer";
 import { AutoNum, Inspector, Knob, MixWindow, StripSpec } from "./MixWindow";
 import { VerticalEdit } from "./VerticalEdit";
 import { ColorPicker } from "./ColorPicker";
+import { TRACK_COLORS, colorSlot, paletteOf, trackColor } from "@/lib/trackColors";
 import { regionLookItems } from "./regionLook";
 import { fadeItems } from "./fadeMenu";
 import { lineFrom, reverseLine } from "@/lib/clipGain";
@@ -77,7 +78,7 @@ import { midiStatusNow } from "./MidiControl";
 import { MIDI_CTL } from "@/i18n/midiCtl";
 import { setPrefsAccount } from "@/lib/prefsAccount";
 import { cleanZones, DEFAULT_ZONES, layoutNow, pullLayout, TOOL_ITEMS, TRACK_PARTS, setLayout, togglePanel, TOOL_HIDDEN, type PanelId, type ToolBlock, type ToolbarPlace, type ToolItem, type TrackPart } from "@/lib/layout";
-import { MeterFader } from "./MeterFader";
+import { HeadMeter, MeterFader } from "./MeterFader";
 
 /** Elders (mixer, inspector) staan alle knoppen er altijd. */
 const ALL_PARTS: Partial<Record<TrackPart, boolean>> = { rec: true, monitor: true, solo: true, mute: true };
@@ -300,7 +301,6 @@ import { parseNote, transposeChord } from "@/lib/theory";
 
 // Standaardkleuren per plek; geel en oranje niet meer vooraan (Jasper, 3-12-2026: "lelijk").
 /** Seconden als m:ss.s. */
-const TRACK_COLORS = ["#3aa0c9", "#3fbf9f", "#7b7bf0", "#e0629a", "#a8c94f", "#b58ae8", "#5b9e8f", "#6f8796", "#c9b45a"];
 const MARKER_COLORS = ["#8fb4ff", "#4fd3b5", "#b58ae8", "#e0629a", "#a8c94f", "#6f8796"];
 const ROLE_COLOR: Record<number, string> = { 1: "var(--root)", 3: "var(--third)", 5: "var(--fifth)", 7: "#b79cff" };
 
@@ -651,6 +651,8 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // Click en de M van het clickspoor zijn één schakelaar: Click uit is het spoor gedempt.
   // De indeling hoort bij jou, niet bij het project (src/lib/layout.ts).
   const layoutSaved = useLayout();
+  /** De spoorkleuren van deze stijl (trackColors.ts): in het project blijft de basiskleur staan. */
+  const pal = paletteOf(layoutSaved.look);
   // Tijdens het verslepen van een paneel: de voorlopige indeling, zodat de rest al opzij schuift.
   /** De plug-in-kiezer: voor een insert (effect) of het instrument van een spoor. */
   const [pluginPick, setPluginPick] = useState<{ mode: "effect" | "instrument"; strip: string; layer?: string } | null>(null);
@@ -3203,7 +3205,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   /** De kleur van een spoor zoals hij nu is, ook als de volgorde tijdelijk anders getekend wordt. */
   const colorOfTrack = (id: string) => {
     const k = Math.max(0, tracks.findIndex((t) => t.id === id));
-    return tracks[k]?.color ?? TRACK_COLORS[k % TRACK_COLORS.length];
+    return trackColor(tracks[k]?.color, k, pal);
   };
   /** Het overzicht in het exportvenster (alleen als het open is; één keer per stand van het project). */
   const exportOverview = useMemo(
@@ -4426,7 +4428,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const r = tl.getBoundingClientRect();
     const at = snap(Math.max(0, (x - r.left) / barW), alt ? 0 : gridSnap, tmap);
     const { bar, beat } = tmap.bbt(at);
-    const color = tr.color ?? TRACK_COLORS[Math.max(0, tracks.indexOf(tr)) % TRACK_COLORS.length];
+    const color = trackColor(tr.color, tracks.indexOf(tr), pal);
     return { trackId: tr.id, at, label: s.captureDropOn(tr.name, beat > 1 ? `${bar}.${beat}` : String(bar)), tl, left: at * barW, color };
   }
   /**
@@ -5202,7 +5204,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const rowTrack = (trackId: string) => {
       const i = tracks.findIndex((t) => t.id === trackId);
       const tr = i >= 0 ? tracks[i] : null;
-      return tr ? { name: tr.name, color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length] } : null;
+      return tr ? { name: tr.name, color: trackColor(tr.color, i, pal) } : null;
     };
     // Freeze-takes horen niet in de lijst: die zijn van het spoor, niet van jou.
     const rows: ClipRow[] = takes.filter((take) => take.trackId !== FREEZE_TRACK && take.trackId !== REGION_FX_TRACK).map((take) => ({ take, track: rowTrack(take.trackId), used: used.has(take.id), missing: miss.has(take.id) }));
@@ -5220,7 +5222,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     tracks.forEach((tr, i) => {
       if (isBox(tr)) return;
       for (const r of regionsOf(data, takes, tr.id, firstTrackId)) {
-        out.push({ id: r.id, trackId: tr.id, name: byId.get(r.takeId)?.name ?? "", track: { name: tr.name, color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length] }, start: r.start, seconds: r.length });
+        out.push({ id: r.id, trackId: tr.id, name: byId.get(r.takeId)?.name ?? "", track: { name: tr.name, color: trackColor(tr.color, i, pal) }, start: r.start, seconds: r.length });
       }
     });
     return out;
@@ -9006,7 +9008,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       movable: true,
       buttons: <div className="row">{soloMute(tr.id)}</div>,
     }) : ({
-      id: tr.id, name: tr.name, color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length], output: outputName(tr),
+      id: tr.id, name: tr.name, color: trackColor(tr.color, i, pal), output: outputName(tr),
       ...(outputItems(tr.id).length ? { onOutput: (e: React.MouseEvent) => ctx.open(e, outputItems(tr.id)) } : {}),
       db: tr.volumeDb ?? 0, pan: tr.pan ?? 0,
       onDb: (db) => updateTrack(tr.id, (x) => void (x.volumeDb = db)),
@@ -9398,11 +9400,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         <span className="cb" style={{ background: "#e4e4e4" }} />
         <TrackHeadBody
           size={headSize(masterH)}
+          height={masterH}
           name={<div className="name">{revealHidden && <Eye on={!laneHidden("__master")} title={laneHidden("__master") ? s.eyeShow : s.eyeHide} onToggle={() => toggleLane("__master")} />}<span className="nm">{s.master}</span></div>}
           slots={{
             fader: (
               <MeterFader
-                vertical={masterH >= 50}
+                inHeader
                 db={data.mix?.masterDb ?? 0}
                 sources={masterSources}
                 title={s.volHint}
@@ -9411,6 +9414,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
               />
             ),
             inserts: parts.inserts && <TrackInserts {...insertProps("__master")} s={s} />,
+            meter: <HeadMeter sources={masterSources} color="var(--ink2)" />,
           }}
         />
       </div>
@@ -9426,7 +9430,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const buildRemoteStrips = (): RemoteStrip[] => [
     { id: "__click", name: s.clickTrack, color: "#8c8c8c", db: data.mix?.click?.volumeDb ?? 0, pan: data.mix?.click?.pan ?? 0, kind: "click", output: s.master, muted: !click, soloed: !!solo.__click },
     ...mixOrder.map(({ tr, i }): RemoteStrip => ({
-      id: tr.id, name: tr.name, color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length], db: tr.volumeDb ?? 0, pan: tr.pan ?? 0,
+      id: tr.id, name: tr.name, color: trackColor(tr.color, i, pal), db: tr.volumeDb ?? 0, pan: tr.pan ?? 0,
       kind: tr.kind === "group" ? "group" : "track", output: outputName(tr),
       ...(outputItems(tr.id).length ? { outputs: true } : {}),
       input: (tr.kind ?? "audio") === "audio" ? (instrumentOf(tr, data) ? "MIDI" : channelText(inNames, tr.channel, !!tr.stereo, s.input(tr.channel + 1, !!tr.stereo))) : undefined,
@@ -10173,20 +10177,20 @@ tb("views") && (
     const chosen = chosenLive;
               // De laatste van een groep: daar sluit de groepsbalk af.
               const lastMember = depth === 1 && editRows[rowIx + 1]?.depth !== 1;
-              const color = tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length];
+              const color = trackColor(tr.color, i, pal);
               const isGroup = isBox(tr);
               const folder = isFolder(tr);
               // Een VCA (docs/vca.md): alleen naam, S, M en de fader; geen geluid, dus geen fase, pan of inserts.
               const vca = isVca(tr);
-              const groupColor = depth ? (() => { const g = tracks.find((t) => t.id === tr.group); return g ? g.color ?? TRACK_COLORS[tracks.indexOf(g) % TRACK_COLORS.length] : color; })() : null;
+              const groupColor = depth ? (() => { const g = tracks.find((t) => t.id === tr.group); return g ? trackColor(g.color, tracks.indexOf(g), pal) : color; })() : null;
               const own = takes.filter((tk) => trackOfTake(tk, firstTrackId) === tr.id);
               const regs = regionsOf(data, takes, tr.id, firstTrackId);
               // De comps van dit spoor en hoeveel takes er verborgen zijn.
               const cs = compsOf(data, tr.id, regs, compName);
               const hiddenN = own.filter((tk) => tr.hiddenTakes?.includes(tk.id)).length;
               // Comping-stijl (compStyle.ts): in Logic-stijl heeft elke take een eigen kleur, ook op de comp.
-              const colorIx = tr.color && TRACK_COLORS.includes(tr.color) ? TRACK_COLORS.indexOf(tr.color) : i % TRACK_COLORS.length;
-              const takeCol = new Map(own.map((tk, k) => [tk.id, cstyle.takeColors ? takeColor(TRACK_COLORS, colorIx, k) : color]));
+              const colorIx = colorSlot(tr.color, i) % pal.length;
+              const takeCol = new Map(own.map((tk, k) => [tk.id, cstyle.takeColors ? takeColor(pal, colorIx, k) : color]));
               return (
                 <Fragment key={tr.id}>
                 <div data-track={tr.id} className={`lane trk ${rowIx < pinnedRows.count ? "pinned" : ""} ${laneDrag && (laneDrag.id === tr.id || laneDrag.id === tr.group) ? "lifted" : ""} ${isHiddenTrack(tr) ? "ghost" : ""} ${chosen.has(tr.id) ? "sel" : ""} ${isGroup ? `isgroup ${tr.collapsed ? "" : "open"}` : ""} ${depth ? "member" : ""} ${lastMember ? "glast" : ""}`} style={{
@@ -10240,7 +10244,7 @@ tb("views") && (
                     }}
                     onContextMenu={(e) => {
                       // Knoppen en velden hebben hun eigen menu; dit is voor de rest van de kop.
-                      if ((e.target as Element).closest("button, input, select, .mslider")) return;
+                      if ((e.target as Element).closest("button:not(.th-in, .th-takes), input, select, .mslider")) return;
                       ctx.open(e, [
                         { kind: "title", label: `${s.trackMenuTitle.toUpperCase()}: ${tr.name}` },
                         pinItem(tr.id),
@@ -10323,6 +10327,7 @@ tb("views") && (
                     />
                     <TrackHeadBody
                       size={headSize(heightOf(tr))}
+                      height={heightOf(tr)}
                       name={<>
                       {renaming?.id === tr.id && renaming.at === "head" ? (
                         <input
@@ -10437,7 +10442,6 @@ tb("views") && (
                         )),
                         fader: czPart("volume", !folder && parts.volume && (
                           <MeterFader
-                            vertical={heightOf(tr) >= 50}
                             db={tr.volumeDb ?? 0}
                             inHeader
                             sources={vca ? noMeter : trackMeter(tr)}
@@ -10447,6 +10451,7 @@ tb("views") && (
                           />
                         )),
                         inserts: czPart("inserts", !folder && !vca && parts.inserts && <TrackInserts {...insertProps(tr.id)} s={s} />),
+                        meter: !folder && !vca && <HeadMeter sources={trackMeter(tr)} color={color} />,
                       }}
                     />
                   </div>
@@ -10696,7 +10701,7 @@ tb("views") && (
                         const members = ordered.filter((o) => o.tr.group === tr.id);
                         const rowH = heightOf(tr) / Math.max(1, members.length);
                         members.forEach(({ tr: m, i: mi }, k) => {
-                          const mc = m.color ?? TRACK_COLORS[mi % TRACK_COLORS.length];
+                          const mc = trackColor(m.color, mi, pal);
                           const blocks = isClipTrack(m)
                             ? clipsIn(data, m.id).map((c) => ({ id: c.id, at: c.start, len: c.bars }))
                             : isBox(m) ? [] : regionsOf(data, takes, m.id, firstTrackId).map((r) => ({ id: r.id, at: r.start, len: regionEnd(r, rtime) - r.start }));
@@ -11162,14 +11167,14 @@ tb("views") && (
           {notesPanel}
           <SessionView
             s={s}
-            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: t.color ?? TRACK_COLORS[tracks.indexOf(t) % TRACK_COLORS.length], armed: !!t.armed, midi: !!instrumentOf(t, data) }))}
+            cols={tracks.filter((t) => !isBox(t) && !t.hidden).map((t) => ({ id: t.id, name: t.name, color: trackColor(t.color, tracks.indexOf(t), pal), armed: !!t.armed, midi: !!instrumentOf(t, data) }))}
             strips={stripsNow()}
             session={data.session ?? emptySession()}
             launches={launches}
             pos={sessPos}
             rec={sessRec}
             recording={recording}
-            colors={TRACK_COLORS}
+            colors={pal}
             apiRef={sessApi}
             onLaunch={launchSlot}
             onRelease={releaseSlot}
@@ -11374,7 +11379,7 @@ tb("views") && (
                 tr,
                 depth,
                 pinned: rowIx < pinnedRows.count,
-                color: tr.color ?? TRACK_COLORS[i % TRACK_COLORS.length],
+                color: trackColor(tr.color, i, pal),
                 regions: isBox(tr) ? [] : regionsOf(data, takes, tr.id, firstTrackId),
                 drums: tr.drums ? (data.drumClips?.[tr.id] ?? []) : [],
               }))}
@@ -11583,7 +11588,7 @@ tb("views") && (
             ))}
 
             {czMode && !tracks.some((t) => openTakes[t.id] && takes.filter((tk) => trackOfTake(tk, firstTrackId) === t.id).length > 1) && (
-              <DemoTakes s={s} barW={barW} width={width} grid={gridBg} palette={TRACK_COLORS} />
+              <DemoTakes s={s} barW={barW} width={width} grid={gridBg} palette={pal} />
             )}
             <div className="lane addrow" onDoubleClick={openAddMenu} onContextMenu={openAddMenu}>
               <div className="hd">
@@ -11903,7 +11908,7 @@ tb("views") && (
         if (rollView.mode === "score")
           return (
             <ScoreEditor
-              track={tr}
+              track={tr.color ? { ...tr, color: trackColor(tr.color, 0, pal) } : tr}
               clip={clip}
               s={s}
               float={midiFloat}
@@ -11922,7 +11927,7 @@ tb("views") && (
           );
         return (
           <PianoRoll
-            track={tr}
+            track={tr.color ? { ...tr, color: trackColor(tr.color, 0, pal) } : tr}
             clip={clip}
             s={s}
             float={midiFloat}
@@ -12225,11 +12230,13 @@ function PseudoTrack({
         <span className={`cb ${onColor ? "pick" : ""}`} style={{ background: color }} onClick={(e) => { if (!onColor) return; e.stopPropagation(); onColor(e); }} />
         <TrackHeadBody
           size={headSize(height)}
+          height={height}
           name={<div className="name">{eye}{icon}<span className="nm">{name}</span></div>}
           slots={{
             solo: <button className={`b solo ${soloed ? "on" : ""}`} onClick={onSolo}>S</button>,
             mute: <button className={`b mute ${muted ? "on" : ""}`} onClick={onMute}>M</button>,
-            fader: <MeterFader db={db} onChange={onDb} sources={meter} title={dbHint} vertical={height >= 50} />,
+            fader: <MeterFader db={db} onChange={onDb} sources={meter} title={dbHint} inHeader />,
+            meter: <HeadMeter sources={meter} color={color} />,
           }}
         />
       </div>

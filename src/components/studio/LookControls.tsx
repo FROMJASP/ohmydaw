@@ -11,7 +11,7 @@ import { useLayout } from "./LayoutUI";
 
 const ATTR: Partial<Record<keyof Look, string>> = { velocity: "vel", mixWidth: "mixw" };
 /** De keuzes met één waarde (de volgordes hebben hun eigen lijst in TracksCustomizer.tsx). */
-export type SimpleLookKey = Exclude<keyof Look, "btnOrder" | "mixOrder" | "mixHide">;
+export type SimpleLookKey = Exclude<keyof Look, "head" | "btnOrder" | "mixOrder" | "mixHide">;
 
 /** Een keuze even op de studio zetten (aanwijzen); null zet het uiterlijk van de indeling terug. */
 function previewAttr(attr: string, v: string | null) {

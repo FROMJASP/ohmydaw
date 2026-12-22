@@ -13,6 +13,17 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-23",
+    title: "New tracks, and tracks like the DAW you know",
+    items: [
+      "Track headers are new. The color stripe is the level meter now, every button has a light under its letter, and the volume runs across the full width when a track is tall enough.",
+      "Regions are calmer: a soft fill with a line in the track color on top and the waveform in full color.",
+      "Pick Pro Tools, Logic Pro, Ableton Live, Bitwig Studio, Cubase, REAPER, Studio One or FL Studio tracks in Customize and the whole header is laid out like it is there: the name bar and input fields, the round volume, the colored name block, the record button in its plate.",
+      "The colors match too. We measured region fills, waveforms, headers, grid lines and track colors in real screenshots and use those. Colors you picked yourself stay yours.",
+    ],
+    media: [{ src: "/devlog/track-heads.jpg", alt: "Tracks in the OhMyDAW, Pro Tools, Logic Pro, Ableton Live, Bitwig Studio and REAPER styles" }],
+  },
+  {
     date: "2026-12-22",
     title: "Customize right where you look",
     items: [

@@ -7,6 +7,7 @@ import "./midi.css";
 import "@/components/studio/regions.css";
 import "@/components/studio/collections.css";
 import "@/components/studio/themes.css";
+import "@/components/studio/heads.css";
 import { DEFAULT_THEME_CSS } from "@/lib/themes";
 import { ThemeHost } from "@/components/studio/ThemeHost";
 import { HotkeysProvider } from "@/components/studio/Hotkeys";

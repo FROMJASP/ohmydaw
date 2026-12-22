@@ -2,7 +2,7 @@
 // worden, hoe de piano roll de aanslag toont, hoe ruim de spoorkoppen zijn en welke vorm de
 // knoppen hebben. Hoort bij de indeling (Layout.look), dus bij een workspace. Zonder React.
 
-export const CLIP_LOOKS = ["fill", "solid", "bright", "pastel", "bar", "outline"] as const;
+export const CLIP_LOOKS = ["line", "fill", "solid", "ink", "bright", "pastel", "bar", "outline"] as const;
 export const VELOCITY_LOOKS = ["shade", "bar"] as const;
 export const DENSITIES = ["compact", "normal", "roomy"] as const;
 export const BUTTON_SHAPES = ["square", "round", "pill"] as const;
@@ -11,11 +11,16 @@ export const SCROLLS = ["page", "center"] as const;
 export const SELECTIONS = ["tint", "strong"] as const;
 export const NAMES = ["plain", "color", "plates", "header"] as const;
 export const CORNERS = ["soft", "square", "round"] as const;
-export const TITLES = ["auto", "bar", "label", "text"] as const;
+export const TITLES = ["auto", "bar", "label", "text", "plate"] as const;
 export const WAVES = ["fill", "outline"] as const;
 export const INSETS = ["gap", "flush"] as const;
 export const STRIPS = ["thin", "wide", "number"] as const;
 export const GRIDS = ["lines", "tiles"] as const;
+/** Hoe een spoorkop is opgebouwd (TrackHead.tsx, heads.css; ronde 6 in docs/themes.md): onze eigen, of zoals in een DAW (de
+ *  namen van onze thema's: pro is Pro Tools, aluminium Logic, session Ableton, modular Bitwig, console Cubase, workshop REAPER,
+ *  slate Studio One, pattern FL Studio). Bepaalt ook de spoorkleuren van sporen zonder eigen kleur (trackColors.ts). */
+export const HEADS = ["signal", "pro", "aluminium", "session", "console", "slate", "workshop", "pattern", "modular"] as const;
+export type HeadStyle = (typeof HEADS)[number];
 /** De knoppen van een spoor, in de volgorde van links naar rechts (spoorkop en mixerstrook). */
 export const TRACK_BUTTONS = ["rec", "monitor", "solo", "mute", "phase"] as const;
 export type TrackButton = (typeof TRACK_BUTTONS)[number];
@@ -25,8 +30,12 @@ export type MixSection = (typeof MIX_SECTIONS)[number];
 export const MIX_WIDTHS = ["narrow", "normal", "wide"] as const;
 
 export interface Look {
+  /** De opbouw van de spoorkop. Zit in de presets (trackPresets.ts), geen losse rij in Customize. */
+  head: HeadStyle;
   /**
-   * fill: de clip in de spoorkleur gemengd met de tijdlijn, golfvorm zwart (OhMyDAW); solid: de volle spoorkleur, golfvorm
+   * line: een zachte vulling (24%) met een lijn in de spoorkleur bovenin, golfvorm in de volle spoorkleur (OhMyDAW, ronde 6);
+   * ink: de volle spoorkleur met een bijna zwarte golfvorm (Ableton);
+   * fill: de clip in de spoorkleur gemengd met de tijdlijn, golfvorm zwart; solid: de volle spoorkleur, golfvorm
    * een donkere tint ervan (Ableton, Cubase, Studio One, Bitwig); bright: de volle kleur met een lichte golfvorm en de naam
    * zonder balk (Logic, REAPER); pastel: een lichte vulling, golfvorm in de donkere spoorkleur, naam in een donker label
    * (Pro Tools); bar: een donker vlak met een gekleurde naambalk (FL Studio); outline: donker met een gekleurde rand.
@@ -68,7 +77,7 @@ export interface Look {
   mixHide: MixSection[];
 }
 
-export const DEFAULT_LOOK: Look = { clips: "fill", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain", corners: "soft", title: "auto", wave: "fill", inset: "gap", strip: "thin", grid: "lines", btnOrder: [...TRACK_BUTTONS], mixWidth: "normal", mixOrder: [...MIX_SECTIONS], mixHide: [] };
+export const DEFAULT_LOOK: Look = { head: "signal", clips: "line", velocity: "shade", density: "normal", buttons: "square", playhead: "line", scroll: "page", selection: "tint", names: "plain", corners: "soft", title: "auto", wave: "fill", inset: "gap", strip: "thin", grid: "lines", btnOrder: ["mute", "solo", "rec", "monitor", "phase"], mixWidth: "normal", mixOrder: [...MIX_SECTIONS], mixHide: [] };
 
 const pick = <T extends string>(list: readonly T[], v: unknown, d: T): T => ((list as readonly string[]).includes(v as string) ? (v as T) : d);
 
@@ -80,9 +89,31 @@ function cleanOrder<T extends string>(list: readonly T[], v: unknown): T[] {
   return [...seen];
 }
 
+/** Van voor ronde 6 (22-12-2026) had een indeling geen `head`. Aan de vorm zie je van welke DAW hij was: die krijgt zijn
+ *  nieuwe kop en zijn gemeten regions; de oude standaard wordt onze eigen nieuwe. Wat je zelf anders had blijft staan. */
+const BEFORE: [string, Partial<Look>][] = [
+  ["fill/auto/fill/soft/thin/plain", { head: "signal", clips: "line" }],
+  ["pastel/label/fill/square/wide/plain", { head: "pro" }],
+  ["bright/text/fill/round/number/plates", { head: "aluminium" }],
+  ["solid/bar/fill/square/thin/color", { head: "session", clips: "ink" }],
+  ["solid/bar/fill/soft/wide/header", { head: "console", title: "text", corners: "square" }],
+  ["solid/text/outline/round/number/color", { head: "slate", wave: "fill", corners: "soft", names: "plates" }],
+  ["bright/bar/fill/square/number/header", { head: "workshop", clips: "solid", title: "plate" }],
+  ["bar/bar/outline/square/thin/header", { head: "pattern", wave: "fill" }],
+  ["solid/bar/fill/soft/thin/color", { head: "modular", title: "text", names: "plates" }],
+];
+function upgradeLook(o: Partial<Record<keyof Look, unknown>>): Partial<Record<keyof Look, unknown>> {
+  if (o.head !== undefined || !Object.keys(o).length) return o;
+  const key = [o.clips ?? "fill", o.title ?? "auto", o.wave ?? "fill", o.corners ?? "soft", o.strip ?? "thin", o.names ?? "plain"].join("/");
+  const hit = BEFORE.find(([k]) => k === key)?.[1];
+  const order = Array.isArray(o.btnOrder) && o.btnOrder.join() !== TRACK_BUTTONS.join() ? o.btnOrder : undefined;
+  return { ...o, head: "signal", clips: o.clips ?? "fill", ...hit, btnOrder: !hit || hit.head === "signal" ? order : o.btnOrder };
+}
+
 export function cleanLook(x: unknown): Look {
-  const o = (x && typeof x === "object" ? x : {}) as Partial<Record<keyof Look, unknown>>;
+  const o = upgradeLook((x && typeof x === "object" ? x : {}) as Partial<Record<keyof Look, unknown>>);
   return {
+    head: pick(HEADS, o.head, DEFAULT_LOOK.head),
     clips: pick(CLIP_LOOKS, o.clips, DEFAULT_LOOK.clips),
     velocity: pick(VELOCITY_LOOKS, o.velocity, DEFAULT_LOOK.velocity),
     density: pick(DENSITIES, o.density, DEFAULT_LOOK.density),
@@ -97,7 +128,7 @@ export function cleanLook(x: unknown): Look {
     inset: pick(INSETS, o.inset, DEFAULT_LOOK.inset),
     strip: pick(STRIPS, o.strip, DEFAULT_LOOK.strip),
     grid: pick(GRIDS, o.grid, DEFAULT_LOOK.grid),
-    btnOrder: cleanOrder(TRACK_BUTTONS, o.btnOrder),
+    btnOrder: cleanOrder(DEFAULT_LOOK.btnOrder, o.btnOrder),
     mixWidth: pick(MIX_WIDTHS, o.mixWidth, DEFAULT_LOOK.mixWidth),
     mixOrder: cleanOrder(MIX_SECTIONS, o.mixOrder),
     mixHide: MIX_SECTIONS.filter((k) => k !== "fd" && Array.isArray(o.mixHide) && o.mixHide.includes(k)),
@@ -108,6 +139,7 @@ export function cleanLook(x: unknown): Look {
 export function applyLook(l: Look): void {
   if (typeof document === "undefined") return;
   const d = document.documentElement.dataset;
+  d.head = l.head;
   d.clips = l.clips;
   d.vel = l.velocity;
   d.density = l.density;

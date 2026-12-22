@@ -121,11 +121,11 @@ export const LAYOUT_TEMPLATES: Record<LayoutTemplate, { name: string; parts: Omi
   // Rustig (3-12-2026, Jasper): alle panelen dicht, spoorkoppen rechts; open ze met hun rand.
   default: { name: "OhMyDAW", parts: T([], [], "right") },
   // Pro Tools: de Tracks-lijst links, geen inspector, rechts niets.
-  protools: { name: "Pro Tools", parts: T(["tracks"], [], "left", { density: "compact" }, "protools") },
+  protools: { name: "Pro Tools", parts: T(["tracks"], [], "left", { head: "pro", clips: "pastel", title: "label", corners: "square", strip: "wide", density: "compact" }, "protools") },
   // Logic: de inspector links, rechts de bibliotheek en browsers.
-  logic: { name: "Logic Pro", parts: T(["inspector"], ["panel"], "left", { clips: "bar", playhead: "head", scroll: "center" }, "logic") },
+  logic: { name: "Logic Pro", parts: T(["inspector"], ["panel"], "left", { head: "aluminium", clips: "bright", title: "text", corners: "round", strip: "number", playhead: "head", scroll: "center" }, "logic") },
   // Ableton: de browser links, de spoorkoppen rechts van de clips.
-  ableton: { name: "Ableton Live", parts: T(["browser"], [], "right", { density: "compact", selection: "strong" }, "ableton") },
+  ableton: { name: "Ableton Live", parts: T(["browser"], [], "right", { head: "session", clips: "ink", title: "bar", corners: "square", inset: "flush", grid: "tiles", density: "compact", selection: "strong" }, "ableton") },
 };
 
 /** Waar een paneel komt als je het voor het eerst opent: de inspector en de browser (zoals Ableton) links, de rest rechts. */

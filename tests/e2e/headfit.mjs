@@ -42,7 +42,9 @@ const setLook = (look) => p.evaluate((l) => {
   localStorage.setItem(k, JSON.stringify({ ...x, look: { ...(x.look ?? {}), ...l } }));
 }, look);
 const head = p.locator(".workmain .lane.trk[data-track]:not(.special) > .hd.th").first();
-for (const look of [{}, { density: "roomy", strip: "number" }, { density: "compact", strip: "wide" }]) {
+// Elke stijl van de kop (ronde 6), en onze eigen met elke dichtheid en kleurstrook.
+const HEADS = ["pro", "aluminium", "session", "console", "slate", "workshop", "pattern", "modular"];
+for (const look of [{ head: "signal" }, { head: "signal", density: "roomy", strip: "number" }, { head: "signal", density: "compact", strip: "wide" }, ...HEADS.map((head) => ({ head, density: "normal", strip: "thin" }))]) {
   await setLook(look);
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForTimeout(1500);
@@ -56,7 +58,7 @@ for (const look of [{}, { density: "roomy", strip: "number" }, { density: "compa
     await p.waitForTimeout(250);
     const c = await clashes();
     ok(c.length === 0, `${JSON.stringify(look)} op ${Math.round((await head.boundingBox()).height)} px: niets over elkaar`, c.join(", "));
-    if (process.env.SHOT && to === 160) await p.screenshot({ path: `${process.env.SHOT}/head-${look.density ?? "std"}.png`, clip: { x: b.x - 40, y: b.y - 80, width: b.width + 60, height: 280 } });
+    if (process.env.SHOT && to === 160) await p.screenshot({ path: `${process.env.SHOT}/head-${look.head}-${look.density ?? "std"}.png`, clip: { x: b.x - 40, y: b.y - 80, width: b.width + 60, height: 280 } });
   }
 }
 await done(ctx, errors);

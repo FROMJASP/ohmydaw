@@ -1,0 +1,269 @@
+/* De spoorkop per stijl (Look.head, ronde 6 in docs/themes.md): onze eigen kop en die van elke DAW, nagemeten in echte
+   schermafdrukken. De opbouw staat in TrackHead.tsx; de kleuren zijn rollen van het thema (--trk-hd, --hd-row, --hd-field,
+   --hd-level, --btn-*), dus een kop werkt ook met een ander thema. --bw en --bh zijn de maat van een knop, --dn wat de
+   dichtheid (Customize > Density) eraf of erbij doet. */
+
+/* ---------------- alle stijlen */
+html { --dn: 0px; }
+html:root[data-density="compact"] { --dn: -2px; }
+html:root[data-density="roomy"] { --dn: 3px; }
+.studio .lane.trk > .hd.th { --bw: 26px; --bh: 22px; gap: 9px; padding: 0 9px 0 0; }
+.studio .lane.trk > .hd.th > .cb { width: 9px; margin: 0; }
+.studio .lane.trk > .hd.th > .hdmeter { order: 9; }
+html:root[data-head] .studio .hd.th .th-main { justify-content: center; gap: 5px; align-self: stretch; padding-top: 0; }
+html:root[data-head] .studio .hd.th .th-main.big { justify-content: flex-start; padding-top: 10px; }
+.studio .hd.th .th-r { height: auto; gap: 8px; }
+.studio .hd.th .th-r > .name, .studio .hd.th .th-side > .name { height: 19px; padding: 0 2px; background: none; border-color: transparent; color: var(--tx95); font-size: 13px; }
+html:root[data-head] .studio .hd.th.s-l .th-r > .name { height: 19px; }
+.studio .hd.th .th-side > input.name.edit { width: 100%; height: 19px; min-height: 0; }
+.studio .hd.th .th-r > input.name.edit { height: 19px; }
+.studio .hd.th.s-xs .th-r > .name { height: 17px; font-size: 11.5px; }
+html:root[data-head] .studio .hd.th .th-btns { gap: 3px; flex: none; }
+html:root[data-head] .studio .hd.th .th-btns .b { width: calc(var(--bw) + var(--dn)); height: calc(var(--bh) + var(--dn)); font-size: 11px; font-weight: 650; }
+.studio .lane.trk > .hd.th.s-xs { --bw: 22px; --bh: 18px; }
+.studio .lane.trk > .hd.th.s-s { --bw: 23px; --bh: 20px; }
+html:root[data-head] .studio .hd.th .th-btns .b.rec { font-size: 14px; }
+/* Takes en ingang: rustige tekst met een pijltje, geen eigen vakken meer. */
+html:root[data-head] .studio .hd.th .th-takes { height: 19px; padding: 0 5px; border-radius: 4px; background: none; border-color: transparent; box-shadow: none; color: var(--tx67); font-weight: 500; }
+html:root[data-head] .studio .hd.th .th-takes:hover:not(:disabled) { background: color-mix(in srgb, var(--ovl) 9%, transparent); color: var(--tx95); }
+html:root[data-head] .studio .hd.th .th-takes.on { background: color-mix(in srgb, var(--ovl) 14%, transparent); color: var(--tx95); }
+.studio .hd.th .th-takes .stack { display: none; }
+.studio .hd.th.s-s .th-takes .stack { display: block; }
+html:root[data-head] .studio .hd.th .th-in { flex: 1 1 0; min-width: 40px; margin-left: 0; height: 22px; background: none; border-color: transparent; box-shadow: none; color: var(--tx78); justify-content: flex-end; }
+html:root[data-head] .studio .hd.th .th-in::before { display: none; }
+html:root[data-head] .studio .hd.th .th-in .sv { flex: 0 1 auto; }
+html:root[data-head] .studio .hd.th .th-in:hover:not(:disabled) { background: color-mix(in srgb, var(--ovl) 8%, transparent); color: var(--tx95); }
+.studio .hd.th .th-btns:empty { display: none; }
+html:root[data-head] .studio .lane.trk.special.special-capture > .hd.th { padding-right: 9px; }
+/* De losse meter. */
+.studio .hdmeter { flex: none; align-self: stretch; width: 7px; display: flex; gap: 1px; margin: 3px -5px 3px 0; pointer-events: none; }
+.studio .hdmeter > span { flex: 1; position: relative; background: var(--bg7); overflow: hidden; }
+.studio .hdmeter i { position: absolute; inset: 0; clip-path: inset(100% 0 0 0); background: linear-gradient(0deg, var(--meter-2) 0 62%, var(--meter-4) 80%, var(--meter-6) 92%); }
+/* Volume en pan in de kop. */
+.studio .hd.th .th-fad { display: flex; align-items: center; gap: 7px; flex: 0 1 112px; min-width: 60px; }
+.studio .hd.th .r3 > .th-fad { flex: 1; }
+.studio .hd.th .th-fad > .th-hfader, .studio .hd.th .th-plate .th-hfader { flex: 1 1 60px; min-width: 40px; }
+html:root[data-head] .studio .hd.th .th-pan { flex: none; width: auto; flex-direction: row; gap: 4px; }
+html:root[data-head] .studio .hd.th .th-pan .knob { width: 20px; height: 20px; }
+.studio .hd.th .th-pan .pv { display: none; }
+.studio .hd.th .r3 .th-pan .pv { display: block; min-width: 18px; }
+/* Onze schuif: een dunne lijn die tot de waarde gevuld is, met een smalle greep. */
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) { --cap: 6px; height: 14px; background: none; border-color: transparent; border-radius: 3px; box-shadow: none; overflow: visible; clip-path: inset(-40px -30px -4px 0); }
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v)::before { content: ""; position: absolute; inset: 5px 0; border-radius: 2px; background: var(--bg7); }
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) .groove, html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) :is(.zero, .clip) { display: none; }
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) .knob { top: 0; bottom: 0; border-radius: 2px; background: var(--tx93); box-shadow: 0 0 0 2px var(--trk-hd); }
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) .knob::after { display: none; }
+html:root[data-head] .studio .hd.th .mfader.nometer:not(.v) .knob::before { left: auto; right: 6px; top: 5px; bottom: 5px; width: 400px; border-radius: 2px; background: var(--tx54); opacity: 1; -webkit-mask: none; mask: none; }
+html:root[data-head] .studio .sel > .hd.th .mfader.nometer:not(.v) .knob { box-shadow: 0 0 0 2px var(--seltrk); }
+
+/* ---------------- OhMyDAW: de kleurstreep is de meter, de knoppen hebben een lampje */
+html:root[data-head="signal"] .studio .lane.trk > .hd.th > .hdmeter { position: absolute; left: var(--in, 0px); top: 0; bottom: 0; width: 9px; margin: 0; gap: 0; }
+html:root[data-head="signal"] .studio .lane.trk > .hd.th > .cb { opacity: .3; -webkit-mask: repeating-linear-gradient(0deg, var(--bg0) 0 4.5px, transparent 4.5px 6px); mask: repeating-linear-gradient(0deg, var(--bg0) 0 4.5px, transparent 4.5px 6px); }
+html:root[data-head="signal"] .studio .lane.trk > .hd.th > .hdmeter > span { background: none; }
+html:root[data-head="signal"] .studio .lane.trk > .hd.th > .hdmeter i { background: linear-gradient(0deg, var(--mc, var(--tc)) 0 74%, var(--yellow61) 74% 88%, var(--red62) 88%); -webkit-mask: repeating-linear-gradient(0deg, var(--bg0) 0 4.5px, transparent 4.5px 6px); mask: repeating-linear-gradient(0deg, var(--bg0) 0 4.5px, transparent 4.5px 6px); }
+html:root[data-strip="wide"][data-head="signal"] .studio .lane.trk > .hd.th > .hdmeter { width: 14px; }
+html:root[data-head="signal"] .studio .lane.trk > .hd.th { --in: 0px; }
+html:root[data-head="signal"] .studio .lane.trk.member > .hd.th { --in: 14px; }
+html:root[data-strip="number"][data-head="signal"] .studio .lane.trk > .hd.th > .cb { opacity: 1; -webkit-mask: none; mask: none; }
+html:root[data-strip="number"][data-head="signal"] .studio .lane.trk > .hd.th > .hdmeter { left: calc(24px + var(--in, 0px)); width: 5px; }
+html:root[data-strip="number"][data-head="signal"] .studio .lane.trk > .hd.th { gap: 13px; }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b { --k: var(--tx89); display: grid; align-content: center; justify-items: center; gap: 3px; line-height: 1; border: 0; border-radius: 4px; background: var(--bg8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tx89) var(--ring, 0%), transparent); color: var(--tx73); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b::after { content: ""; width: 15px; height: 3px; border-radius: 1px; background: var(--bg35); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b:hover { color: var(--tx95); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.mute { --k: var(--mute-lo); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.solo { --k: var(--solo-lo); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.rec { --k: var(--rec-lo); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.inp { --k: var(--input-lo); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.rec { font-size: 12px; line-height: 10px; }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b:is(.mute, .solo, .rec, .inp, .phase, .grid, .lanes).on { background: color-mix(in srgb, var(--k) 20%, var(--bg8)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 55%, transparent); color: color-mix(in srgb, var(--k) 45%, var(--tx95)); }
+html:root[data-head="signal"] .studio .hd.th .th-main .th-btns .b.on::after { background: var(--k); box-shadow: 0 0 7px color-mix(in srgb, var(--k) 75%, transparent); }
+html:root[data-head="signal"] .studio .hd.th.s-xs .th-btns .b { gap: 2px; font-size: 9.5px; }
+html:root[data-head="signal"] .studio .hd.th.s-xs .th-btns .b.rec { font-size: 9px; line-height: 8px; }
+html:root[data-head="signal"] .studio .hd.th.s-xs .th-btns .b::after { width: 12px; height: 2px; }
+
+/* ---------------- Pro Tools: naambalk over de hele breedte, knoppenblok en lichte keuzevelden eronder */
+html:root[data-head="pro"] .studio .lane.trk > .hd.th { --bw: 23px; --bh: 24px; gap: 0; padding: 0; }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th .th-main { gap: 0; }
+html:root[data-head="pro"] .studio .lane.trk:not(.special-capture) > .hd.th .th-main:not(.one) { background: var(--hd-row); }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th .th-main:not(.one) .r1 { flex: 1 1 0; min-height: 21px; background: var(--trk-hd); }
+html:root[data-head="pro"] .studio .hd.th .th-main.big { padding-top: 0; }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th .th-main:not(.one) .r1 { max-height: 44px; }
+html:root[data-head="pro"] .studio .hd.th .th-main:not(.one) { justify-content: flex-start; }
+html:root[data-head="pro"] .studio .hd.th .th-r.r1 > .name { height: 100%; justify-content: center; font-size: 13.5px; font-weight: 700; }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th .r2, html:root[data-head="pro"] .studio .lane.trk > .hd.th .r3, html:root[data-head="pro"] .studio .lane.trk > .hd.th .th-insrow { flex: 1.25 1 0; padding: 0 5px; gap: 5px; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--shd) 45%, transparent); }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th .th-main.one { padding: 0 6px; }
+html:root[data-head="pro"] .studio .lane.trk.sel > .hd.th .th-main:not(.one) .r1 { background: var(--bg100); }
+html:root[data-head="pro"] .studio .lane.trk.sel > .hd.th .r1 > .name { color: var(--blue53); }
+html:root[data-head="pro"] .studio .lane.trk > .hd.th > .hdmeter { width: 15px; margin: 0; padding: 2px; background: var(--bg7); }
+html:root[data-head="pro"] .studio .hd.th .th-btns { gap: 0; border-radius: 5px; overflow: hidden; background: var(--btn-lo); box-shadow: 0 0 0 1px var(--ln7), inset 0 1px 0 color-mix(in srgb, var(--ovl) 24%, transparent); }
+html:root[data-head="pro"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--btn-ink, var(--tx93)); font-size: 12.5px; font-weight: 700; }
+html:root[data-head="pro"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { background: color-mix(in srgb, var(--rec-lo) 26%, var(--btn-lo)); color: var(--btn-ink, var(--tx93)); }
+html:root[data-head="pro"] .studio .hd.th .th-main .th-btns .b:is(.mute, .solo).on { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="pro"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="pro"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+html:root[data-head="pro"] .studio .hd.th :is(.th-in, .th-takes:not(.none)) { height: 24px; border-radius: 5px; background: var(--hd-field); color: var(--hd-field-ink); font-size: 11.5px; font-weight: 700; justify-content: center; box-shadow: 0 0 0 1px var(--ln7), inset 0 1px 0 color-mix(in srgb, var(--ovl) 40%, transparent); }
+html:root[data-head="pro"] .studio .hd.th :is(.th-in, .th-takes:not(.none)):hover:not(:disabled) { background: color-mix(in srgb, var(--ovl) 18%, var(--hd-field)); color: var(--hd-field-ink); }
+html:root[data-head="pro"] .studio .hd.th .th-main.one .th-takes { height: 20px; }
+
+/* ---------------- Logic: nummerkolom, knoppen in één stuk, de meter loopt door de ronde volumeschuif */
+html:root[data-head="aluminium"] .studio .lane.trk > .hd.th { --bw: 25px; --bh: 22px; gap: 10px; }
+html:root[data-head="aluminium"] .studio .lane.trk > .hd.th .r1 > .name { font-weight: 500; }
+html:root[data-head="aluminium"] .studio .lane.trk > .hd.th .r2 { gap: 12px; }
+html:root[data-head="aluminium"] .studio .lane.trk > .hd.th .r2 > .th-fad { flex: 1; }
+html:root[data-head="aluminium"] .studio .hd.th .th-btns { gap: 1px; border-radius: 5px; overflow: hidden; }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 0; background: var(--btn-lo); box-shadow: none; color: var(--btn-ink, var(--tx95)); font-size: 12px; font-weight: 500; }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { color: var(--rec-off, var(--rec-lo)); }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="aluminium"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) { --cap: 18px; --mw: 7px; height: 22px; border: 0; border-radius: 11px; background: var(--hd-field); box-shadow: none; overflow: hidden; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v)::before { display: none; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) .lanes { inset: auto 9px 7px 9px; height: 8px; gap: 2px; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) .lane { background: none; border-radius: 1px; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) :is(.groove, .zero) { display: none; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) .knob { top: 2px; bottom: 2px; border-radius: 50%; background: color-mix(in srgb, var(--tx55) 80%, transparent); box-shadow: none; }
+html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) .knob::before, html:root[data-head="aluminium"] .studio .hd.th .mfader:not(.v) .knob::after { display: none; }
+html:root[data-head="aluminium"] .studio .hd.th.s-xs .mfader:not(.v) { height: 18px; --cap: 14px; }
+html:root[data-head="aluminium"] .studio .lane.trk > .hd.th > .hdmeter { display: none; }
+
+/* ---------------- Ableton en Bitwig: naam links, bediening in vakjes rechts */
+.studio .hd.th .th-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.studio .hd.th .th-side { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 5px 4px 4px 6px; overflow: hidden; }
+.studio .hd.th .th-side .r-sub { flex-wrap: wrap; gap: 3px; }
+.studio .hd.th .th-ctl { width: 148px; display: grid; gap: 5px; align-content: center; padding: 0 0 0 6px; }
+.studio .hd.th .th-ctl .th-btns { width: 100%; }
+html:root[data-head] .studio .hd.th .th-ctl .th-btns .b { flex: 1; width: auto; min-width: 0; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th { --bh: 20px; gap: 0; padding: 0; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th > .cb { width: 5px; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th .th-split { align-self: stretch; }
+html:root:is([data-head="session"], [data-head="modular"], [data-head="slate"]) .studio .hd.th .th-main.big { padding-top: 0; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th .th-main:not(.one) { justify-content: stretch; }
+html:root[data-head="session"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th .th-side { background: var(--tc); border-right: 2px solid var(--ln7); }
+html:root[data-head="session"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th :is(.th-side > .name, .th-side .th-takes, .th-side .th-in, .th-side .th-kind, .th-side .th-aux) { color: color-mix(in srgb, var(--tci) 78%, var(--tc)); background: none; }
+html:root[data-head="session"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th :is(.th-side, .th-main.one > .th-r) > .name { border-color: transparent; }
+html:root[data-head="session"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th .th-main.one > .th-r > .name { background: var(--tc); color: color-mix(in srgb, var(--tci) 78%, var(--tc)); padding: 0 6px; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th .th-main.one { padding-right: 6px; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th .th-ctl { padding-right: 6px; }
+html:root[data-head="session"] .studio .lane.trk > .hd.th > .hdmeter { width: 11px; margin: 0; }
+html:root[data-head="session"] .studio .hd.th .th-btns { gap: 5px; }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b { border: 1px solid var(--ln0); border-radius: 0; background: var(--btn-lo); box-shadow: none; color: var(--btn-ink, var(--tx78)); font-size: 11.5px; font-weight: 500; }
+/* De activator: licht op zolang het spoor klinkt, uit is gedempt (zoals in Live). */
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.mute:not(.on) { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--btn-lo); color: var(--btn-ink, var(--tx78)); }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { color: var(--tx62); }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="session"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+
+/* Volume als vak met de waarde erin (Ableton, Bitwig). */
+html:root:is([data-head="session"], [data-head="modular"]) .studio .hd.th .mfader.nometer:not(.v) { --cap: 2px; height: 20px; border: 1px solid var(--ln0); border-radius: 0; background: var(--hd-field); overflow: hidden; clip-path: none; }
+html:root:is([data-head="session"], [data-head="modular"]) .studio .hd.th .mfader.nometer:not(.v)::before { display: none; }
+html:root:is([data-head="session"], [data-head="modular"]) .studio .hd.th .mfader.nometer:not(.v) .knob { top: 0; bottom: 0; border-radius: 0; background: var(--hd-level); box-shadow: none; }
+html:root[data-head="session"] .studio .hd.th .mfader.nometer:not(.v) .knob::before { right: 2px; top: 0; bottom: 0; border-radius: 0; background: var(--hd-level); }
+html:root[data-head="modular"] .studio .hd.th .mfader.nometer:not(.v) .knob::before { display: none; }
+html:root:is([data-head="session"], [data-head="modular"]) .studio .hd.th .mfader.nometer:not(.v) .val { opacity: 1; left: 0; right: 0; top: 0; bottom: 0; transform: none; display: grid; place-items: center; padding: 0; font-size: 11px; font-weight: 500; color: var(--hd-field-ink); text-shadow: none; background: none; }
+html:root[data-head="modular"] .studio .hd.th .mfader.nometer:not(.v) .val { justify-items: start; padding-left: 4px; color: var(--hd-level); }
+html:root:is([data-head="session"], [data-head="modular"]) .studio .hd.th.s-xs .mfader.nometer:not(.v) { height: 17px; }
+
+html:root[data-head="modular"] .studio .lane.trk > .hd.th { --bh: 18px; gap: 5px; padding: 0 4px 0 0; }
+html:root[data-head="modular"] .studio .lane.trk > .hd.th > .cb { width: 8px; }
+html:root[data-head="modular"] .studio .lane.trk > .hd.th .th-ctl { width: 112px; gap: 4px; }
+html:root[data-head="modular"] .studio .lane.trk > .hd.th > .hdmeter { width: 10px; margin: 3px 0; }
+html:root[data-head="modular"] .studio .lane.trk > .hd.th > .hdmeter > span { background: var(--hd-field); }
+html:root[data-head="modular"] .studio .hd.th .th-btns { gap: 1px; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 1px var(--ln7); background: var(--ln7); }
+html:root[data-head="modular"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 0; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo)); box-shadow: none; color: var(--btn-ink, var(--tx95)); font-weight: 600; }
+html:root[data-head="modular"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="modular"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="modular"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="modular"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+html:root[data-head="modular"] .studio .hd.th .mfader.nometer:not(.v) { height: 18px; border-radius: 2px; }
+
+/* ---------------- Cubase: de hele kop in de spoorkleur, M en S voor de naam */
+html:root[data-head="console"] .studio .lane.trk > .hd.th { --bw: 25px; --bh: 22px; gap: 9px; padding: 0; }
+html:root[data-head="console"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th { background: color-mix(in srgb, var(--tc) 33%, var(--bg11)); }
+html:root[data-head="console"] .studio .lane.trk.sel[style*="--tc"]:not(.special) > .hd.th { background: color-mix(in srgb, var(--tc) 48%, var(--bg18)); }
+html:root[data-head="console"] .studio .lane.trk > .hd.th .r1 > .name { font-size: 14px; font-weight: 600; }
+html:root[data-head="console"] .studio .lane.trk > .hd.th > .hdmeter { width: 9px; margin: 0; }
+html:root[data-head="console"] .studio .hd.th .th-btns { gap: 4px; }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 3px; background: color-mix(in srgb, var(--shd) 24%, transparent); box-shadow: none; color: var(--tx93); font-size: 12px; font-weight: 700; }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { color: var(--tx93); }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="console"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+
+/* ---------------- REAPER: grijs met een zweem van de spoorkleur, opnemen en naam in een ronde plaat */
+html:root[data-head="workshop"] .studio .lane.trk > .hd.th { --bw: 25px; --bh: 21px; gap: 6px; padding: 0; }
+html:root[data-head="workshop"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th { background: color-mix(in srgb, var(--tc) 31%, var(--hd-row)); }
+html:root[data-head="workshop"] .studio .lane.trk.sel:not(.special) > .hd.th { background: color-mix(in srgb, var(--tc) 31%, var(--hd-row-sel)); }
+.studio .hd.th .th-plate { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 6px; padding-right: 4px; border-radius: 12px; background: var(--hd-field); box-shadow: 0 0 0 1px color-mix(in srgb, var(--shd) 40%, transparent); }
+.studio .hd.th .th-plate > :is(.name, input.name.edit) { flex: 1; min-width: 0; height: 20px; padding: 0 4px; background: none; border-color: transparent; color: color-mix(in srgb, var(--tc, var(--tx95)) 40%, var(--hd-field-ink)); font-size: 12.5px; }
+.studio .hd.th .th-plate > .name:first-child { padding-left: 10px; }
+html:root[data-head="workshop"] .studio .lane.trk > .hd.th .th-main.one .name { padding: 0 9px; border-radius: 10px; background: var(--hd-field); color: color-mix(in srgb, var(--tc, var(--tx95)) 40%, var(--hd-field-ink)); }
+html:root[data-head="workshop"] .studio .lane.trk > .hd.th > .hdmeter { width: 14px; margin: 0; padding: 2px; background: var(--bg7); }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 4px; background: linear-gradient(180deg, var(--btn-hi), var(--btn-lo)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--shd) 55%, transparent); color: var(--btn-ink, var(--tx89)); }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b.rec { width: 24px; height: 24px; border-radius: 50%; background: var(--hd-field); box-shadow: inset 0 0 0 3px var(--rec-lo); color: var(--rec-hi); }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="workshop"] .studio .hd.th.s-xs .th-btns .b.rec { width: 18px; height: 18px; }
+html:root[data-head="workshop"] .studio .hd.th.s-s .th-btns .b.rec { width: 20px; height: 20px; }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="workshop"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+html:root[data-head="workshop"] .studio .hd.th :is(.th-in, .th-takes:not(.none)) { height: 20px; padding: 0 6px; border-radius: 4px; background: var(--hd-field); color: var(--hd-field-ink); }
+
+/* ---------------- Studio One: nummerkolom, knoppen zo hoog als de rij met lijnen ertussen */
+html:root[data-head="slate"] .studio .lane.trk > .hd.th { --bw: 26px; gap: 0; padding: 0 6px 0 0; }
+html:root[data-head="slate"] .studio .lane.trk > .hd.th .th-main:not(.one) { gap: 0; justify-content: stretch; }
+html:root[data-head="slate"] .studio .lane.trk > .hd.th .r1 { flex: 1; align-items: stretch; min-height: 0; }
+html:root[data-head="slate"] .studio .lane.trk > .hd.th .r1 > :not(.th-btns) { align-self: center; }
+html:root[data-head="slate"] .studio .lane.trk > .hd.th .r2 { padding: 0 0 3px 6px; }
+html:root[data-head="slate"] .studio .hd.th .th-main:not(.one) .th-btns { gap: 0; align-self: stretch; }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b { border: 0; border-right: 1px solid var(--hd-field); border-radius: 0; background: none; box-shadow: none; color: var(--tx78); font-size: 12.5px; font-weight: 500; }
+html:root[data-head="slate"] .studio .hd.th .th-main:not(.one) .th-btns .b { height: 100%; }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { color: var(--rec-text); }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b.mute.on { background: var(--mute-lo); color: var(--mute-ink); }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="slate"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+html:root[data-head="slate"] .studio .lane.trk > .hd.th .th-main.one { padding-left: 6px; }
+
+/* ---------------- FL Studio: de hele kop in de spoorkleur, ronde lampjes rechtsonder */
+html:root[data-head="pattern"] .studio .lane.trk > .hd.th { --bw: 18px; --bh: 18px; gap: 6px; padding: 0 8px 0 0; }
+html:root[data-head="pattern"] .studio .lane.trk > .hd.th > .cb { width: 4px; }
+html:root[data-head="pattern"] .studio .lane.trk > .hd.th > .hdmeter { margin: 4px 0; width: 6px; }
+html:root[data-head="pattern"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th { background: linear-gradient(180deg, color-mix(in srgb, var(--ovl) 5%, var(--tc)), var(--tc)); border-radius: 0 8px 8px 0; }
+html:root[data-head="pattern"] .studio .lane.trk.sel[style*="--tc"]:not(.special) > .hd.th { background: color-mix(in srgb, var(--ovl) 22%, var(--tc)); }
+html:root[data-head="pattern"] .studio .lane.trk[style*="--tc"]:not(.special) > .hd.th :is(.name, .th-in, .th-takes, .th-kind, .th-aux) { color: var(--tci); }
+html:root[data-head="pattern"] .studio .lane.trk > .hd.th .r2 { justify-content: flex-end; }
+html:root[data-head="pattern"] .studio .hd.th .th-btns { gap: 5px; }
+html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 50%; background: color-mix(in srgb, var(--shd) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--shd) 40%, transparent); color: var(--bg89); font-size: 9.5px; }
+/* Het groene lampje: aan zolang het spoor klinkt. */
+html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.mute:not(.on) { background: radial-gradient(circle at 45% 35%, color-mix(in srgb, var(--input-hi) 60%, var(--bg100)) 10%, var(--input-lo) 50%); color: var(--input-ink); }
+html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.solo.on { background: var(--solo-lo); color: var(--solo-ink); }
+html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.rec.on { background: var(--rec-lo); color: var(--rec-ink); }
+html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.inp.on { background: var(--input-lo); color: var(--input-ink); }
+
+/* Het tweede vlak van de tijdlijn (Ableton, Bitwig, FL Studio): de gemeten kleur van het thema, anders iets donkerder. */
+html:root[data-grid="tiles"] .studio { --grid-tile: var(--lane-tile, color-mix(in srgb, var(--shd) 13%, transparent)); }
+
+/* De breedte van de kleurstreep (Look.strip) wint van de stijl. */
+html:root[data-strip="wide"][data-head] .studio .lane.trk > .hd.th > .cb { width: 14px; }
+html:root[data-strip="number"][data-head] .studio .lane.trk > .hd.th > .cb { width: 24px; }
+/* Met een vinger: grotere knoppen (touch.css). */
+@media (pointer: coarse) { html:root[data-head] .studio .lane.trk > .hd.th { --bw: 34px !important; --bh: 30px !important; } }
+/* Een lid van een groep springt in, ook in de koppen zonder eigen marge. */
+html:root[data-head] .studio .lane.trk.member > .hd.th { padding-left: 14px; }
+
+/* Lichte thema's: een wit knopje op lichtgrijs krijgt een dun randje. */
+html:root[data-theme="light"] .studio { --ring: 34%; }
+
+/* ---------------- de knoppen van onze stijl ook in de mixer */
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b { --k: var(--tx89); display: grid; align-content: center; justify-items: center; gap: 3px; line-height: 1; border: 0; border-radius: 4px; background: var(--bg8); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tx89) var(--ring, 0%), transparent); color: var(--tx73); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b::after { content: ""; width: 12px; height: 3px; border-radius: 1px; background: var(--bg35); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.mute { --k: var(--mute-lo); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.solo { --k: var(--solo-lo); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.rec { --k: var(--rec-lo); font-size: 12px; line-height: 10px; }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.inp { --k: var(--input-lo); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.on { background: color-mix(in srgb, var(--k) 20%, var(--bg8)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 55%, transparent); color: color-mix(in srgb, var(--k) 45%, var(--tx95)); }
+html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.on::after { background: var(--k); box-shadow: 0 0 7px color-mix(in srgb, var(--k) 75%, transparent); }

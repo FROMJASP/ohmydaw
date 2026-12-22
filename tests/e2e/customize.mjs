@@ -209,7 +209,7 @@ const realCb = () => p.locator(".workmain .lane.trk .hd.th > .cb").first().evalu
 const plain = await realCb();
 await win.locator('[data-setting="look.strip"] .lk-tile[data-v="wide"]').hover();
 await wait(100);
-ok((await realCb()) === 12 && plain < 12, "aanwijzen Wide: de echte kleurstrook wordt breed", `${plain} -> ${await realCb()}`);
+ok((await realCb()) === 14 && plain < 14, "aanwijzen Wide: de echte kleurstrook wordt breed", `${plain} -> ${await realCb()}`);
 await win.locator(".tbwin-h b").hover();
 await wait();
 ok((await realCb()) === plain, "weggaan zet terug");

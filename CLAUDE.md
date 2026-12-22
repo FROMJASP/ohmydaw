@@ -330,6 +330,11 @@ nooit een tweede.
   rand of inkt (`--deep` is in een licht thema het lichtste vlak): rand = `--ln..`/`--edge`, inkt = `--tx..`. Een DOM-clip
   zet `--tci` (inkOn) naast `--tc`. Een canvas dat themakleuren onthoudt: opnieuw lezen bij `onThemeChange`.
   Alle schermen met beelden: `.qa-out/site/themeaudit.mjs`, bord `.qa-out/site/themeboard.mjs`.
+  **Ronde 6, spoorkop en kleuren per DAW** (23-12-2026, docs/themes.md "Ronde 6"): `Look.head` kiest de opbouw van de spoorkop
+  (`signal` is onze eigen, verder een per DAW; TrackHead.tsx en `heads.css`), `HeadMeter` is de meter los van de fader. Een
+  spoorkleur komt altijd uit `trackColor(tr.color, i, pal)` (`trackColors.ts`, palet per stijl), nooit `tr.color ?? ...`.
+  Region-kleuren zijn gemeten en vastgelegd in `verify-themes.ts`; niet op het oog veranderen. Een nieuw onderdeel in de kop:
+  in elke tak van `TrackHeadBody`. Test: `tests/e2e/headfit.mjs`.
 - **Kleur per spoor**: klik op het kleurvakje in de sporenlijst of de spoorkop
   (`ColorPicker.tsx`, `TrackSpec.color`).
 - **Fader en pan**: dubbelklik of Alt-klik zet terug op 0 dB of het midden.

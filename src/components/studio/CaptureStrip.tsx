@@ -672,6 +672,7 @@ export function CaptureStrip({ s, channels, dropAt, onPlace, openMenu, pxPerSec,
         <span className="cb" style={{ background: "#ff4b3e" }} />
         <TrackHeadBody
           size={size}
+          height={height}
           name={<div className="name">{eye}<span className={`capdot ${want && !unsupported ? "on" : ""}`} aria-hidden /><span className="nm">{s.capture}</span></div>}
           slots={{ kind: <span className="th-kind">{want ? s.captureMinutes(cfg.seconds / 60) : cfg.seconds ? s.captureNoTracks : s.captureOff}</span> }}
         />

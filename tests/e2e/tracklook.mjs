@@ -8,16 +8,16 @@ await newProject(p);
 await importWav(p);
 
 const EXPECT = {
-  "Classic Pro Dark": { corners: "square", title: "label", wave: "fill", inset: "gap", strip: "wide", grid: "lines" },
-  "Session Grey": { corners: "square", title: "bar", wave: "fill", inset: "flush", strip: "thin", grid: "tiles" },
-  "Aluminium": { corners: "round", title: "text", wave: "fill", inset: "gap", strip: "number", grid: "lines" },
-  "Console Dark": { corners: "soft", title: "bar", wave: "fill", inset: "flush", strip: "wide", grid: "lines" },
-  "Workshop Dark": { corners: "square", title: "bar", wave: "fill", inset: "flush", strip: "number", grid: "lines" },
-  "Slate Dark": { corners: "round", title: "text", wave: "outline", inset: "gap", strip: "number", grid: "lines" },
-  "Pattern Dark": { corners: "square", title: "bar", wave: "outline", inset: "flush", strip: "thin", grid: "tiles" },
-  "Modular Dark": { corners: "soft", title: "bar", wave: "fill", inset: "flush", strip: "thin", grid: "lines" },
+  "Classic Pro Dark": { head: "pro", clips: "pastel", corners: "square", title: "label", wave: "fill", inset: "gap", strip: "wide", grid: "lines" },
+  "Session Grey": { head: "session", clips: "ink", corners: "square", title: "bar", wave: "fill", inset: "flush", strip: "thin", grid: "tiles" },
+  "Aluminium": { head: "aluminium", clips: "bright", corners: "round", title: "text", wave: "fill", inset: "gap", strip: "number", grid: "lines" },
+  "Console Dark": { head: "console", clips: "solid", corners: "square", title: "text", wave: "fill", inset: "flush", strip: "wide", grid: "lines" },
+  "Workshop Dark": { head: "workshop", clips: "solid", corners: "square", title: "plate", wave: "fill", inset: "flush", strip: "number", grid: "lines" },
+  "Slate Dark": { head: "slate", clips: "solid", corners: "soft", title: "text", wave: "fill", inset: "gap", strip: "number", grid: "lines" },
+  "Pattern Dark": { head: "pattern", clips: "bar", corners: "square", title: "bar", wave: "fill", inset: "flush", strip: "thin", grid: "tiles" },
+  "Modular Dark": { head: "modular", clips: "solid", corners: "soft", title: "text", wave: "fill", inset: "flush", strip: "thin", grid: "tiles" },
 };
-const WIDTH = { thin: 6, wide: 12, number: 24 };
+const WIDTH = { wide: 14, number: 24 }, THIN = { session: 5, pattern: 4, modular: 8 };
 
 /** Kleur van het lane-canvas op een plek (css-pixels vanaf de linkerbovenhoek van de region), en ver rechts daarvan in de baan. */
 const probe = () => p.evaluate(() => {
@@ -47,7 +47,7 @@ for (const [name, want] of Object.entries(EXPECT)) {
     const cb = document.querySelector(".lane.trk[data-track]:not(.special) > .hd.th > .cb");
     return cb ? { w: cb.getBoundingClientRect().width, n: getComputedStyle(cb, "::after").content } : null;
   });
-  ok(strip && Math.abs(strip.w - WIDTH[want.strip]) < 0.6, `${name}: kleurstrook ${want.strip}`, JSON.stringify(strip));
+  ok(strip && Math.abs(strip.w - (WIDTH[want.strip] ?? THIN[want.head])) < 0.6, `${name}: kleurstrook ${want.strip}`, JSON.stringify(strip));
   if (want.strip === "number") ok(/counter/.test(strip?.n ?? ""), `${name}: het spoornummer in de strook`, strip?.n);
   else ok(!strip || strip.n === "none" || strip.n === "normal", `${name}: geen nummer`, strip?.n);
   const tile = await p.evaluate(() => getComputedStyle(document.querySelector(".studio")).getPropertyValue("--grid-tile").trim());

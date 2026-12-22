@@ -7,7 +7,7 @@ import type { CLIP_LOOKS } from "./look";
 
 export type RGB = [number, number, number];
 export type ClipLook = (typeof CLIP_LOOKS)[number];
-export type TitleLook = "bar" | "label" | "text";
+export type TitleLook = "bar" | "label" | "text" | "plate";
 
 /**
  * Drempels (contrast zoals WCAG, 1 tot 21):
@@ -20,6 +20,9 @@ export type TitleLook = "bar" | "label" | "text";
 export const NAME_MIN = 4.5;
 export const WAVE_MIN = 2.5;
 export const SEL_MIN = 1.25;
+/** Logic tekent lichte golven op volle kleuren, ook op okergeel en groen (gemeten 1,9:1): met 2,5 werden die zwart. Studio One
+ *  tekent zijn golf op donkerblauw op 2,0:1. */
+export const waveMin = (look: ClipLook) => (look === "bright" ? 1.7 : look === "solid" ? 1.9 : WAVE_MIN);
 
 const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
@@ -74,12 +77,21 @@ export interface ClipGround {
 /** Het vlak van een clip in deze look; `p` is hoeveel spoorkleur er in `fill` zit. */
 export function clipFill(look: ClipLook, color: RGB, p: number, g: ClipGround): RGB {
   switch (look) {
+    case "line": return blend(g.lanes, color, 0.24);
     case "fill": return blend(g.lanes, color, p);
-    case "solid": case "bright": return color;
-    case "pastel": return blend(WHITE, color, 0.42);
-    case "bar": return blend(g.well, color, 0.16);
+    case "solid": case "bright": case "ink": return color;
+    // Gemeten (ronde 6): #712063 op #cca3c8, #33679e op #adcbe6, #183f1d op #b0d8b6: 36 tot 41% kleur op wit.
+    case "pastel": return blend(WHITE, color, 0.38);
+    // FL Studio: het lijf is 48% van de kleur van de kop over de donkere bodem.
+    case "bar": return blend(g.well, color, 0.48);
     default: return blend(g.well, color, 0.1);
   }
+}
+
+/** Dezelfde lichtheid, `k` keer zo verzadigd (de lichte golven van Logic en FL Studio zijn gekleurd, niet grijs). */
+function vivid(c: RGB, k: number): RGB {
+  const grey = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return c.map((v) => clamp(grey + (v - grey) * k)) as RGB;
 }
 
 /** Zoals `filter: brightness(1.22) saturate(1.08)`; is dat te weinig verschil (een lichte vulling), dan donkerder. */
@@ -92,7 +104,12 @@ export function selectedFill(fill: RGB): RGB {
     const c = blend(fill, BLACK, t);
     if (ratio(c, fill) >= SEL_MIN) return c;
   }
-  return BLACK;
+  // Bijna zwart van zichzelf (donkerblauw): dan lichter.
+  for (let t = 0.05; t < 1; t += 0.05) {
+    const c = blend(fill, WHITE, t);
+    if (ratio(c, fill) >= SEL_MIN) return c;
+  }
+  return WHITE;
 }
 
 /** De golfvorm (en de slagen van een drumblok) op de vulling: de kleur van de look, leesbaar gemaakt. */
@@ -100,36 +117,44 @@ export function waveInk(look: ClipLook, color: RGB, fill: RGB): RGB {
   const over = (c: RGB, a: number) => blend(fill, c, Math.min(1, a));
   let want: RGB;
   switch (look) {
+    case "line": want = color; break;
+    case "ink": want = [30, 31, 35]; break;
     case "fill": want = over(BLACK, 0.62); break;
-    case "solid": want = over(blend(BLACK, color, 0.36), 0.92); break;
-    case "pastel": want = over(blend(BLACK, color, 0.62), 0.97); break;
-    case "bright": want = over(blend(WHITE, color, 0.22), 0.92); break;
+    case "solid": want = blend(BLACK, color, 0.36); break;
+    case "pastel": want = color; break;
+    case "bright": want = vivid(blend(WHITE, color, 0.26), 1.6); break;
+    case "bar": want = vivid(blend(WHITE, color, 0.25), 2); break;
     default: want = over(blend(WHITE, color, 0.82), 0.82);
   }
-  return legible(want, fill, WAVE_MIN);
+  return legible(want, fill, waveMin(look));
 }
 
 /** Waar de naam van een stuk staat als de look het zegt (`auto`). */
 export function titleFor(look: ClipLook, title: "auto" | TitleLook): TitleLook {
   if (title !== "auto") return title;
   if (look === "pastel") return "label";
-  return look === "outline" || look === "bright" ? "text" : "bar";
+  return look === "outline" || look === "bright" || look === "line" ? "text" : "bar";
 }
 
 /** Waar de naam op staat en welke kleur hij krijgt. `fill` is de vulling zoals getekend (gekozen: al lichter). */
 export function nameColors(look: ClipLook, title: TitleLook, color: RGB, fill: RGB, selected: boolean, g: ClipGround): { ground: RGB; ink: RGB; label?: RGB; bar?: RGB } {
   if (title === "label") {
-    // Een donker label (85% over de vulling) met witte letters.
-    const label = blend(fill, blend(BLACK, color, 0.45), 0.85);
+    // Pro Tools: 43% zwart over de vulling, witte vette letters.
+    const label = blend(fill, BLACK, 0.43);
     return { ground: label, label, ink: legible(WHITE, label, NAME_MIN) };
+  }
+  if (title === "plate") {
+    // REAPER: een neutrale balk boven het item, los van de kleur.
+    const bar = selected ? blend(g.well, WHITE, 0.4) : blend(g.well, WHITE, 0.2);
+    return { ground: bar, bar, ink: legible([183, 184, 179], bar, NAME_MIN) };
   }
   if (title === "bar") {
     const bar = selected ? g.deep : color;
-    const want = selected ? blend(color, WHITE, 0.75) : ratio(WHITE, color) >= ratio([17, 17, 17], color) ? WHITE : ([17, 17, 17] as RGB);
+    const want = selected ? blend(color, WHITE, 0.75) : ratio(WHITE, color) >= ratio([17, 17, 17], color) ? WHITE : blend(BLACK, color, 0.24);
     return { ground: bar, bar, ink: legible(want, bar, NAME_MIN) };
   }
   // Zonder balk staat de naam op de vulling zelf: de lichte spoorkleur (gekozen, outline) of zwart/wit.
-  const want: RGB = selected || look === "outline" ? blend(color, WHITE, 0.75) : ratio(WHITE, fill) >= ratio([17, 17, 17], fill) ? WHITE : [17, 17, 17];
+  const want: RGB = selected || look === "outline" ? blend(color, WHITE, 0.75) : ratio(WHITE, fill) >= ratio([17, 17, 17], fill) ? WHITE : look === "ink" ? blend(BLACK, color, 0.24) : [17, 17, 17];
   return { ground: fill, ink: legible(want, fill, NAME_MIN) };
 }
 

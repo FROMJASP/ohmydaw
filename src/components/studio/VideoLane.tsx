@@ -156,6 +156,7 @@ export function VideoLane({
         <span className="cb" style={{ background: COLOR }} />
         <TrackHeadBody
           size={size}
+          height={height}
           name={
             <div className="name">
               {eye}

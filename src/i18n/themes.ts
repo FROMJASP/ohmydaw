@@ -45,15 +45,16 @@ export const TH = {
   },
   /** Namen per keuze waar dezelfde waarde elders iets anders heet (square, bar, fill, line). */
   lookValuesBy: {
+    clips: { line: "Top line" },
     corners: { soft: "Soft", square: "Square", round: "Round" },
-    title: { auto: "Auto", bar: "Bar", label: "Label", text: "Text" },
+    title: { auto: "Auto", bar: "Bar", label: "Label", text: "Text", plate: "Plate" },
     wave: { fill: "Filled", outline: "Outline" },
     inset: { gap: "Gap", flush: "Flush" },
     strip: { thin: "Thin", wide: "Wide", number: "Number" },
     grid: { lines: "Lines", tiles: "Bar tiles" },
   } as Record<string, Record<string, string>>,
   lookValues: {
-    fill: "Filled", solid: "Solid", bright: "Bright", pastel: "Pastel", bar: "Title bar", outline: "Outline",
+    fill: "Filled", solid: "Solid", ink: "Black wave", bright: "Bright", pastel: "Pastel", bar: "Title bar", outline: "Outline",
     shade: "Shade",
     compact: "Compact", normal: "Normal", roomy: "Roomy",
     square: "Square", round: "Round", pill: "Pill",
@@ -100,6 +101,7 @@ export const TH = {
     rec: "Record", solo: "Solo", mute: "Mute", input: "Input monitor",
     meterLo: "Meter low", meterMid: "Meter mid", meterHi: "Meter clip",
     playhead: "Playhead", cursor: "Edit cursor", selRange: "Time selection", gridBar: "Bar lines", gridBeat: "Beat lines", header: "Track header", button: "Track buttons", lanes: "Track lanes", cap: "Fader cap",
+    tile: "Every other bar", row: "Track header, second area", rowSel: "Second area, selected", field: "Header fields", level: "Header volume",
   } as Record<TokenName, string>,
   velBar: "Bar",
   readFixed: (what: string) => `Made readable: ${what}`,

@@ -55,24 +55,29 @@ html[data-buttons="pill"] .studio .trk .b.rec, html[data-buttons="pill"] .studio
 html[data-buttons="pill"] .studio .trk .b.solo, html[data-buttons="pill"] .studio .trk .b.mute { border-radius: 999px; }
 
 /* Clips (Layout.look.clips): de DOM-clips (MIDI, tijdens slepen, staand bewerken) volgen het canvas (LaneCanvas). */
-html[data-clips="bar"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 16%, var(--bg11)) !important; }
-html:is([data-clips="solid"], [data-clips="bright"]) .studio :is(.clip, .vclip)[style*="--tc"] { background: var(--tc) !important; }
-html[data-clips="pastel"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 42%, var(--bg100)) !important; }
+html[data-clips="bar"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 48%, var(--bg11)) !important; }
+html:is([data-clips="solid"], [data-clips="bright"], [data-clips="ink"]) .studio :is(.clip, .vclip)[style*="--tc"] { background: var(--tc) !important; }
+html[data-clips="pastel"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 38%, var(--bg100)) !important; }
 html[data-clips="outline"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 10%, var(--bg11)) !important; border: 1.5px solid var(--tc); }
 html[data-clips="outline"] .studio .clip[style*="--tc"] .cn { background: transparent !important; color: color-mix(in srgb, var(--tc) 75%, var(--tx100)) !important; }
 html:is([data-clips="bar"], [data-clips="outline"]) .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 82%, var(--tx100)); }
 /* Noten en slagen op een lichte of volle vulling (ronde 5): pastel altijd donker, vol zwart of wit (`--tci`), zoals het canvas. */
-html[data-clips="pastel"] .studio .clip.dc .dots rect { fill: color-mix(in srgb, var(--tc) 62%, var(--tx0)) !important; }
-html:is([data-clips="solid"], [data-clips="bright"]) .studio .clip.dc .dots rect { fill: var(--tci, var(--tx7)) !important; }
+html[data-clips="pastel"] .studio .clip.dc .dots rect { fill: var(--tc) !important; }
+html:is([data-clips="solid"], [data-clips="bright"], [data-clips="ink"]) .studio .clip.dc .dots rect { fill: var(--tci, var(--tx7)) !important; }
+
+/* Onze eigen regions (ronde 6): 24% kleur over de baan, een lijn in de spoorkleur bovenin, noten in de volle kleur. */
+html[data-clips="line"] .studio :is(.clip, .vclip)[style*="--tc"] { background: linear-gradient(var(--tc), var(--tc)) 0 0 / 100% 2px no-repeat, color-mix(in srgb, var(--tc) 24%, var(--lanes)) !important; }
+html[data-clips="line"]:is([data-title="auto"], [data-title="text"]) .studio :is(.clip, .vclip) .cn[style*="--tc"] { background: transparent !important; color: var(--tx95) !important; }
+html[data-clips="line"] .studio .clip.dc .dots rect { fill: var(--tc) !important; }
+/* REAPER: de naam in een neutrale balk boven het item. */
+html[data-title="plate"] .studio :is(.clip, .vclip) .cn[style*="--tc"] { background: color-mix(in srgb, var(--bg100) 20%, var(--bg11)) !important; color: var(--tx78) !important; }
 
 /* Aanslag in de piano roll (Layout.look.velocity): `bar` een balkje in de noot zoals in Cubase, de noot zelf vol. */
 html[data-vel="bar"] .studio .proll .prn { opacity: 1 !important; }
 html[data-vel="bar"] .studio .proll .prn { background-image: linear-gradient(color-mix(in srgb, var(--shd) 65%, transparent), color-mix(in srgb, var(--shd) 65%, transparent)); background-repeat: no-repeat; background-position: 1px calc(100% - 1px); background-size: calc((100% - 2px) * var(--v, 1)) 2px; }
 
 /* Dichtheid (Layout.look.density): knoppen in de spoorkoppen en rijen in lijsten. */
-html[data-density="compact"] .studio .hd.th .th-btns .b { width: 21px; height: 18px; font-size: 10.5px; }
 html[data-density="compact"] .studio .list div { height: 18px; }
-html[data-density="roomy"] .studio .hd.th .th-btns .b { width: 27px; height: 25px; font-size: 12px; }
 html[data-density="roomy"] .studio .list div { height: 25px; }
 
 /* Playhead (Layout.look.playhead): dun, dik, of met een driehoek bovenaan (de positie zet EditWindow, dit is alleen de vorm). */
@@ -110,17 +115,16 @@ html[data-inset="flush"] .studio .lane .clip { top: .5px; bottom: .5px; }
    `text`: geen balk, de naam op de vulling (Logic, Studio One); op een donkere vulling licht in de spoorkleur. */
 html[data-title="label"] .studio .clip .cn[style*="--tc"] { right: auto; max-width: calc(100% - 4px); padding-right: 5px; border-radius: 0 0 3px 0; }
 html[data-title="text"] .studio .clip .cn[style*="--tc"] { background: transparent !important; }
-html[data-title="text"]:is([data-clips="bar"], [data-clips="outline"], [data-clips="fill"]) .studio .clip .cn[style*="--tc"] { color: color-mix(in srgb, var(--tc) 70%, var(--tx100)) !important; }
+html[data-title="text"]:is([data-clips="bar"], [data-clips="outline"], [data-clips="fill"], [data-clips="line"]) .studio .clip .cn[style*="--tc"] { color: color-mix(in srgb, var(--tc) 70%, var(--tx100)) !important; }
 /* Zonder balk op een volle vulling (Logic, Studio One): zwart of wit, wat op de spoorkleur leest (`--tci`), ook gekozen;
    de lichte spoorkleur van de andere regels stond hier roze op roze (ronde 5). Zoals clipColors.ts op het canvas. */
-html:is([data-title="text"], [data-title="auto"][data-clips="bright"]):is([data-clips="solid"], [data-clips="bright"]) .studio :is(.clip, .vclip) .cn[style*="--tc"] { background: transparent !important; color: var(--tci, var(--tx7)) !important; }
-html:is([data-title="bar"], [data-title="auto"]):is([data-clips="solid"], [data-clips="bright"]) .studio .clip .cn[style*="--tc"] { box-shadow: 0 1px 0 color-mix(in srgb, var(--tc) 45%, var(--shd)); }
+html:is([data-title="text"], [data-title="auto"][data-clips="bright"]):is([data-clips="solid"], [data-clips="bright"], [data-clips="ink"]) .studio :is(.clip, .vclip) .cn[style*="--tc"] { background: transparent !important; color: var(--tci, var(--tx7)) !important; }
+html:is([data-title="bar"], [data-title="auto"]):is([data-clips="solid"], [data-clips="bright"], [data-clips="ink"]) .studio .clip .cn[style*="--tc"] { box-shadow: 0 1px 0 color-mix(in srgb, var(--tc) 45%, var(--shd)); }
 
 /* De kleur van een spoor in zijn kop (Layout.look.strip): een brede strook (Pro Tools, Cubase), of een kolom met het
    spoornummer in de spoorkleur (Logic, Studio One, REAPER). Het nummer telt de sporen zoals ze er staan. */
-html[data-strip="wide"] .studio .lane.trk > .hd.th > .cb { width: 12px; }
 html[data-strip="number"] .studio .edit { counter-reset: omd-trk; }
-html[data-strip="number"] .studio .lane.trk > .hd.th > .cb { width: 24px; display: grid; place-items: center; }
+html[data-strip="number"] .studio .lane.trk > .hd.th > .cb { display: grid; place-items: center; }
 html[data-strip="number"] .studio .lane.trk[data-track]:not(.special) { counter-increment: omd-trk; }
 html[data-strip="number"] .studio .lane.trk[data-track][style*="--tc"]:not(.special) > .hd.th > .cb::after {
   content: counter(omd-trk); color: var(--tci); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
