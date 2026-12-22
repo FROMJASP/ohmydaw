@@ -23,9 +23,9 @@ import { AudioSettings } from "@/components/AudioSettings";
 import { announceMenu, onOtherMenu } from "@/lib/menus";
 import { useHotkeys } from "./Hotkeys";
 import { useDragWindow } from "./useDragWindow";
-import { CustomizeWindow } from "./CustomizeWindow";
+import { CustomizeBar, CustomizeCard } from "./CustomizeWindow";
 import { ExplainBar } from "./Explain";
-import { lastSection, openCustomize, setCustomizeMode, type CustomizeSection } from "@/lib/customize";
+import { customizeHost, CZ_CLOSED, isPlace, nextCustomize, openCustomize, setCustomizeMode, type CustomizeAt, type CustomizeSection, type CustomizeState } from "@/lib/customize";
 import { comboOf, type CommandId } from "@/lib/hotkeys";
 
 type WindowId = "tuner" | "triads" | "engine" | "prefs" | "hotkeys" | "remote";
@@ -86,23 +86,23 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
   const s = STUDIO[lang];
   const [menu, setMenu] = useState<"tools" | "setup" | null>(null);
   const [win, setWin] = useState<WindowId | null>(null);
-  /** Het Customize-venster (CustomizeWindow.tsx): welk onderdeel open is, of null. */
-  const [cz, setCz] = useState<CustomizeSection | null>(null);
+  /** Customize (CustomizeWindow.tsx): de stand met zijn balk, en het open kaartje. */
+  const [cz, setCz] = useState<CustomizeState>(CZ_CLOSED);
   useEffect(() => {
     const on = (e: Event) => {
-      const { section, toggle } = (e as CustomEvent<{ section?: CustomizeSection; toggle?: boolean }>).detail ?? {};
+      const { section, toggle, at } = (e as CustomEvent<{ section?: CustomizeSection; toggle?: boolean; at?: CustomizeAt }>).detail ?? {};
       setMenu(null);
-      setCz((cur) => (toggle && cur && (!section || cur === section) ? null : section ?? cur ?? lastSection()));
+      setCz((cur) => nextCustomize(cur, section, toggle, at));
+      // Niet aangeklikt maar gezocht of uit een menu: het ding in beeld brengen (Mix voor de stroken).
+      if (section && !at && isPlace(section)) customizeHost()?.reveal(section);
     };
     window.addEventListener("studio:customize", on);
     return () => window.removeEventListener("studio:customize", on);
   }, []);
-  // Customize open = de Customize-stand: de studio schuift opzij en is live aan te passen (src/lib/customize.ts).
-  const czOpen = cz !== null;
   useEffect(() => {
-    setCustomizeMode(czOpen);
+    setCustomizeMode(cz.mode);
     return () => setCustomizeMode(false);
-  }, [czOpen]);
+  }, [cz.mode]);
   const bar = useRef<HTMLSpanElement>(null);
   const hot = useHotkeys();
 
@@ -152,7 +152,7 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
     // Preferences > Audio…: Customize dicht, Tools > Audio open.
     const onAudio = () => {
       setMenu(null);
-      setCz(null);
+      setCz(CZ_CLOSED);
       setWin("engine");
     };
     window.addEventListener("studio:toggle", onToggle);
@@ -293,7 +293,10 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
         </SetupWindow>
       )}
       <ExplainBar />
-      {cz && <CustomizeWindow s={s} section={cz} onSection={setCz} onClose={() => setCz(null)} account={!!account} />}
+      {cz.mode && <CustomizeBar s={s} card={cz.card} onClose={() => setCz(CZ_CLOSED)} />}
+      {cz.card && (
+        <CustomizeCard key={`${cz.card}-${cz.at?.x}-${cz.at?.y}`} s={s} section={cz.card} at={cz.at} account={!!account} onClose={() => setCz((c) => ({ mode: c.mode, card: null }))} />
+      )}
     </>
   );
 }

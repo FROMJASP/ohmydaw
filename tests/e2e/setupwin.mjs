@@ -37,7 +37,8 @@ await p.mouse.move(lab.x + 10, lab.y + 10);
 await p.mouse.down();
 await p.mouse.move(lab.x + lab.width - 10, lab.y + Math.min(200, lab.height - 10), { steps: 6 });
 await p.mouse.up();
-ok((await p.evaluate(() => String(window.getSelection()).trim())) === "", "labels zijn geen selecteerbare tekst");
+const picked = await p.evaluate(() => String(window.getSelection()).trim());
+ok(picked === "", "labels zijn geen selecteerbare tekst", picked.slice(0, 80));
 
 // Low Latency aan: blauw, geen oranje.
 const sw = win.locator(".llswitch > button");

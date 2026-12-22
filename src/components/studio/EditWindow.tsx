@@ -31,9 +31,7 @@ import { keySignature } from "@/lib/keyfacts";
 import { voicingsFor, Voicing } from "@/lib/chords";
 import { audioContext, playBars, Transport } from "@/lib/audio";
 import { CompTransport, decodedTake, forgetTake, playRegions, playTake, takeIsHere, takeRange } from "@/lib/comp";
-import { rangePeaks } from "@/lib/wavePeaks";
 import { projectFiles } from "@/lib/projectFiles";
-import { waveHeight } from "@/lib/waveform";
 import { compWithoutTake, CompPick, formatBbt, formatMinSec, trackOfTake } from "@/lib/timeline";
 import { useAudioSettings } from "@/lib/audioSettings";
 import { useRecorder, Recording } from "@/lib/useRecorder";
@@ -47,6 +45,8 @@ import { lineFrom, reverseLine } from "@/lib/clipGain";
 import { drumRowNames, gridStep, type RollView } from "@/lib/rollView";
 import { quantizeNotes } from "@/lib/midiTiming";
 import { headSize, TakesChip, TrackHeadBody } from "./TrackHead";
+import { Clip } from "./TakeClip";
+import { DemoTakes } from "./DemoTakes";
 import { AutomationLane } from "./AutomationLane";
 import { autoModeItem, AUTO_MODE_LABEL } from "./autoModeMenu";
 import { autoBar, autoId, autoPlaying, onTouched, setAutoBar, setModLanes, setVcaOffsets, setAutoLanes as setLiveLanes, setAutoPlaying, setTouchSink, touchEnd, touchMove, touchStart, splitId } from "@/lib/autoLive";
@@ -67,7 +67,7 @@ import { BEEPS, beepPcm, cleanVideoLook, exactFps, isVideoFile, MASKS, probeVide
 import { readMp4Info } from "@/lib/mp4info";
 import { VIDEO } from "@/i18n/video";
 import { encodeWav } from "@/lib/wav";
-import { DropZone, LayoutBar, PanelResizer, PanelOverlay, PanelRail, useLayout, usePanelDrag, useSlidePanels, ViewMenu } from "./LayoutUI";
+import { PanelResizer, PanelOverlay, PanelRail, useLayout, usePanelDrag, useSlidePanels, ViewMenu } from "./LayoutUI";
 import { VOICE } from "@/i18n/voice";
 import { activeWorkspace, allWorkspaces, applyWorkspace, pullWorkspaces, saveWorkspace, useWorkspaces, type WorkspaceStudio } from "@/lib/workspace";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
@@ -252,7 +252,7 @@ import { COMMANDS, comboOf, formatCombo, tapBpm, TAP_RESET_MS, type CommandId } 
 import { ChallengePanel, KeyPanel, SongPanel } from "./Panels";
 import { Browser, browserGoTo } from "./Browser";
 import { EditMenu } from "./EditMenu";
-import { openCustomize, setCustomizeHost } from "@/lib/customize";
+import { openCustomize, setCustomizeHost, type CustomizeSection } from "@/lib/customize";
 import { CZ } from "@/i18n/customize";
 import { NotesPanel } from "./NotesPanel";
 import { notesOf } from "@/lib/notes";
@@ -688,7 +688,6 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   /** Een onderdeel van de spoorkop in de Customize-stand: aanklikbaar, gedimd als het uit staat. */
   const czPart = (k: TrackPart, node: React.ReactNode) =>
     czMode && node ? <span className="czp" data-thp={k} data-off={partsSaved[k] ? undefined : true}>{node}</span> : node;
-  const [customizing, setCustomizing] = useState(false);
   /** Meer sporen tegelijk: Shift-klik voor een reeks, Ctrl/Cmd-klik om er een bij te doen of weg te halen. */
   const [selTracks, setSelTracks] = useState<ReadonlySet<string>>(new Set());
 
@@ -999,10 +998,15 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Customize (CustomizeWindow.tsx): een workspace op dit project zetten en de panelen verslepen.
-  const czHost = useRef<{ applyStudio(w: WorkspaceStudio): void; studioNow(): WorkspaceStudio; arrangePanels(): void } | null>(null);
-  czHost.current = { applyStudio: (w) => applyWsStudio(w), studioNow: () => wsStudioNow(), arrangePanels: () => { setView("edit"); setCustomizing(true); } };
+  const czHost = useRef<{ applyStudio(w: WorkspaceStudio): void; studioNow(): WorkspaceStudio; reveal(x: CustomizeSection): void } | null>(null);
+  czHost.current = { applyStudio: (w) => applyWsStudio(w), studioNow: () => wsStudioNow(), reveal: (x) => {
+    if (x === "mixer") setView("mix");
+    else if (["header", "regions", "timeline", "takes"].includes(x)) setView("edit");
+    // Takes: het voorbeeld (of je eigen comp) in beeld brengen.
+    if (x === "takes") setTimeout(() => document.querySelector(".workmain .compbar")?.scrollIntoView({ block: "nearest" }), 80);
+  } };
   useEffect(() => {
-    setCustomizeHost({ applyStudio: (w) => czHost.current?.applyStudio(w), studioNow: () => czHost.current!.studioNow(), arrangePanels: () => czHost.current?.arrangePanels() });
+    setCustomizeHost({ applyStudio: (w) => czHost.current?.applyStudio(w), studioNow: () => czHost.current!.studioNow(), reveal: (x) => czHost.current?.reveal(x) });
     return () => setCustomizeHost(null);
   }, []);
   /** Een melding met een eigen Undo (een map uit de browser gehaald). */
@@ -6838,7 +6842,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const browserPanel = shownPanel("browser") && (
     <div data-panel="browser" className={`bpanel lpanel ${panelAt("browser")} ${panelDrag.dragging === "browser" ? "lifted" : ""}`} style={{ order: panelOrder("browser"), width: layout.widths?.browser }}>
       <PanelResizer p="browser" side={panelAt("browser") === "at-left" ? "left" : "right"} s={s} />
-      {customizing && <PanelOverlay p="browser" s={s} />}
+      {czMode && <PanelOverlay p="browser" s={s} start={panelDrag.start} />}
       <Browser
         s={s}
         head={{
@@ -6878,7 +6882,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   const notesPanel = shownPanel("notes") && (
     <div data-panel="notes" className={`npanel lpanel ${panelAt("notes")} ${panelDrag.dragging === "notes" ? "lifted" : ""}`} style={{ order: panelOrder("notes"), width: layout.widths?.notes }}>
       <PanelResizer p="notes" side={panelAt("notes") === "at-left" ? "left" : "right"} s={s} />
-      {customizing && <PanelOverlay p="notes" s={s} />}
+      {czMode && <PanelOverlay p="notes" s={s} start={panelDrag.start} />}
       <div className="ph" onPointerDown={panelDrag.start("notes")} title={s.dragPanelHint}>
         <span className="pt">{NOTES.title.toUpperCase()}</span>
         <button className="b dark hidep" title={NOTES.hide} {...hot.hk("toggleNotes")} onClick={() => setLayout(togglePanel(layout, "notes"))}>×</button>
@@ -7569,14 +7573,24 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   useEffect(() => {
     if (!czMode) return;
     const MIXSEC = ["ins", "snd", "io", "pn", "bt"] as const;
-    const hit = (e: Event): { part: TrackPart } | { sec: (typeof MIXSEC)[number] } | null => {
+    const hit = (e: Event): { part: TrackPart } | { sec: (typeof MIXSEC)[number] } | { place: CustomizeSection } | null => {
       const t = e.target as Element | null;
-      if (!t?.closest || t.closest(".czwin")) return null;
+      // Wat gewoon blijft werken: de balk en de kaartjes van Customize, menu's, de gereedschapsbalk (czDown), panelen
+      // slepen en hoogtes trekken.
+      if (!t?.closest || t.closest(".czwin, .czbar, .appbar, .ctxmenu, .selmenu, .askover, .layov, .prail, .pres, .tools, .hdtools, .resize")) return null;
       const part = t.closest<HTMLElement>("[data-thp]")?.dataset.thp as TrackPart | undefined;
       if (part) return { part };
       const sec = t.closest<HTMLElement>(".mixer .strip > .sec, .mixer .labels > .sec");
       const k = sec ? MIXSEC.find((c) => sec.classList.contains(c)) : undefined;
-      return k ? { sec: k } : null;
+      if (k) return { sec: k };
+      // Een ding zelf: zijn keuzes staan in een kaartje ernaast (CustomizeWindow.tsx).
+      if (t.closest(".mixer")) return { place: "mixer" };
+      if (t.closest(".proll")) return { place: "roll" };
+      if (!t.closest(".edit")) return null;
+      if (t.closest(".lane.take")) return { place: "takes" };
+      if (t.closest(".lane.trk > .hd")) return { place: "header" };
+      if (t.closest(".lane.trk .clip")) return { place: "regions" };
+      return t.closest(".tl, .rulers, .lane") ? { place: "timeline" } : null;
     };
     const swallow = (e: Event) => {
       if (!hit(e)) return;
@@ -7585,11 +7599,16 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     };
     const down = (e: PointerEvent) => {
       const h = hit(e);
-      if (!h) return;
+      // De middelste muisknop blijft het beeld schuiven.
+      if (!h || e.button === 1) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.button !== 0) return;
       const l = layoutNow();
+      if ("place" in h) {
+        const own = (h.place === "header" || h.place === "mixer") ? (e.target as Element).closest(".lane > .hd, .mixer .strip")?.getBoundingClientRect() : undefined;
+        return openCustomize(h.place, false, { x: e.clientX, y: e.clientY, left: own?.left, right: own?.right });
+      }
       if ("part" in h) setLayout({ ...l, parts: { ...l.parts, [h.part]: !l.parts[h.part] } });
       else {
         const hide = cleanLook(l.look).mixHide;
@@ -7611,10 +7630,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     e.preventDefault();
     e.stopPropagation();
   };
-  const emptyToolbarSpot = (el: EventTarget) => el instanceof Element && (el.classList.contains("tools") || el.classList.contains("tgroup") || el.classList.contains("col"));
+  const emptyToolbarSpot = (el: EventTarget) => el instanceof Element && (el.classList.contains("tools") || el.classList.contains("czgrip") || el.classList.contains("tgroup") || el.classList.contains("col"));
   const toolsMenu = (e: React.MouseEvent) => {
     if (!emptyToolbarSpot(e.target)) return;
-    ctx.open(e, [{ label: `${CZ.title}…`, onClick: () => openCustomize("toolbar") }]);
+    ctx.open(e, [{ label: `${CZ.title}…`, onClick: () => openCustomize() }]);
   };
   const [tbDrag, setTbDrag] = useState<{ x: number; y: number; edge: ToolbarPlace; rect: DOMRect } | null>(null);
   function startToolbarDrag(e: React.PointerEvent) {
@@ -7823,7 +7842,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        ctx.open(e, [{ label: `${CZ.title}…`, onClick: () => openCustomize("toolbar") }]);
+        ctx.open(e, [{ label: `${CZ.title}…`, onClick: () => openCustomize() }]);
       }}
     >
       {tb("addTrack") && (
@@ -10136,10 +10155,10 @@ tb("views") && (
   chosenRef.current = chosen;
   const [chosenLive] = useState(() => liveSet(() => chosenRef.current));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const laneGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, barW, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, viewW, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De spoorkop hangt niet af van de zoom (`barW`, `viewW`): zoomen tekent alleen de tijdlijn opnieuw (`LanePart`).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, customizing, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
+  const headGen = useMemo(() => ({}), [data, allTakes, title, pending, saveFailed, retry, cursor, sel, pluginPick, revealHidden, hiddenLanes, pinned, missingDismissed, away, czMode, colorPick, click, countIn, clickAccent, clickRecOnly, countInBars, countInRecOnly, playFrom, clickWhilePlaying, follow, autoArm, armFollows, showTransients, preRollSec, punch, autoPunch, quickPunch, autoInput, postRollSec, beeps, videoWin, recMode, autoXfade, xfadeKind, gainEdit, nudge, spotView, editMode, midiRecMode, typingOn, typing, rollView, exportSet, wsSeen, exportBusy, exportResult, exportErr, loop, loopRange, loopDrag, rulers, grid, selRegion, mute, solo, playing, view, notesTab, tab, renaming, addMenu, drumEditor, drumFloat, midiEdit, midiFloat, midiKeySnap, patternOf, selClip, meta, transposeToo, dragH, resizing, pseudoHeights, offlineBusy, chordBusy, qz, cleanOpen, cleanHidden, cleanRaw, cleaning, multi, groupDrag, undoNote, engineInputs, inNames, outNames, recording, notice, pluginStatus, monitoring, midiPorts, renameMany, trackQuery, rowDrag, laneDrag, editing, openTakes, autoLanesOwn, autoFocusSt, autoPass, showHidden, renamingComp, picking, takeSel, auditioning, dropLane, dropBar, vidLoaded, missing, audioRev, showMissing, missingMsg, razor, launches, sessRec, headDrop, sttP, tapMode, tapped, loopEdit, tbDrag, ftx, takes, link, tmap, rtime, bars, layoutSaved, wsActive, results, captureCfg, engineEpoch, clipRows, regionRows, hot, openWin, sections, modDisplay, nativeHere, nativeAvailable, nativeState, lowLatency, llInfo, song, initialTakes, lang, challenge, account, local, backend, follower, followInit]);
   // De stroken van de Mix en de inspector hangen ook af van de selectie. Vensters die alleen zichzelf tekenen (EQ,
   // sampler, analyzer, modulatoren, pitch, MIDI-effecten, expression map, undo, session, region-FX, export) staan in
   // geen van beide: openen of sluiten bouwt banen en stroken niet opnieuw.
@@ -10288,7 +10307,7 @@ tb("views") && (
                               })(),
                             ] as MenuItem[])),
                         { kind: "sep" },
-                        { label: `${CZ.title}…`, onClick: () => openCustomize("headers") },
+                        { label: `${CZ.title}…`, onClick: () => openCustomize("header") },
                       ]);
                     }}
                   >
@@ -11107,6 +11126,7 @@ tb("views") && (
         onContextMenuCapture={czMode ? czSwallow : undefined}
         onKeyDownCapture={czMode ? czSwallow : undefined}
       >
+        {czMode && <span className="czgrip" title={CZ.dragToolbar}>⠿</span>}
         {(["left", "mid", "right"] as const).map((z) => (
           <div key={z} className={`tgroup ${z}`}>
             {tbZones[z].map((k) =>
@@ -11137,7 +11157,7 @@ tb("views") && (
       <div className="workmain">
       {view === "session" ? (
         <div className="main mixmain sessmain">
-          {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+          <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />
           {browserPanel}
           {notesPanel}
           <SessionView
@@ -11175,36 +11195,27 @@ tb("views") && (
             onDeviceOver={(t, e) => deviceOver(e, t)}
             onSelectTrack={(id, e) => laneFwd.selectTrack(id, e)}
           />
-          {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+          <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />
         </div>
       ) : view === "mix" ? (
         <div className="main mixmain">
-          {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+          <PanelRail side="left" s={s} start={panelDrag.start} only={["browser", "notes"]} />
           {browserPanel}
           {notesPanel}
           <MixWindow strips={stripsNow()} s={s} onAdd={recording ? undefined : openAddMenu} onReorder={reorderTrack} canDrop={droppable} onDropOn={dropOnStrip} onDropOver={(id, e) => deviceOver(e, id)} />
-          {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />}
+          <PanelRail side="right" s={s} start={panelDrag.start} only={["browser", "notes"]} />
         </div>
       ) : (
       <>
-      {customizing && <LayoutBar s={s} account={!!account} onDone={() => setCustomizing(false)} />}
-      <div className={`main ${customizing ? "customizing" : ""}`}>
+      <div className="main">
         {panelDrag.ghost}
-        {customizing && (
-          <>
-            <DropZone side="left" s={s} />
-            <DropZone side="left" inner s={s} />
-            <DropZone side="right" inner s={s} />
-            <DropZone side="right" s={s} />
-          </>
-        )}
-        {!customizing && <PanelRail side="left" s={s} start={panelDrag.start} />}
-        {!customizing && <PanelRail side="right" s={s} start={panelDrag.start} />}
+        <PanelRail side="left" s={s} start={panelDrag.start} />
+        <PanelRail side="right" s={s} start={panelDrag.start} />
         {browserPanel}
         {notesPanel}
         {inspector && (
           <div data-panel="inspector" className={`lpanel inspw ${panelAt("inspector")} ${panelDrag.dragging === "inspector" ? "lifted" : ""}`} style={{ order: panelOrder("inspector") }}>
-            {customizing && <PanelOverlay p="inspector" s={s} />}
+            {czMode && <PanelOverlay p="inspector" s={s} start={panelDrag.start} />}
             <div className="ph insph" onPointerDown={panelDrag.start("inspector")} title={s.dragPanelHint}>
               {s.layInspectorShort.toUpperCase()}
               <button className="b dark hidep" title={s.hidePanel(s.layInspector)} onClick={() => setLayout(togglePanel(layout, "inspector"))}>×</button>
@@ -11220,7 +11231,7 @@ tb("views") && (
         {shownPanel("tracks") && (
         <div data-panel="tracks" className={`side lpanel ${panelAt("tracks")} ${panelDrag.dragging === "tracks" ? "lifted" : ""}`} style={{ order: panelOrder("tracks"), width: layout.widths?.tracks }}>
           <PanelResizer p="tracks" side={panelAt("tracks") === "at-right" ? "right" : "left"} s={s} />
-          {customizing && <PanelOverlay p="tracks" s={s} />}
+          {czMode && <PanelOverlay p="tracks" s={s} start={panelDrag.start} />}
           <div className="ph" onPointerDown={panelDrag.start("tracks")} title={s.dragPanelHint}>
             <span className="pt">{s.tracks}</span>
             <span className="addw">
@@ -11571,6 +11582,9 @@ tb("views") && (
               <TrackLane key={row.tr.id} draw={laneFwd.renderLane} row={row} rowIx={rowIx} next={editRows[rowIx + 1]?.depth} gen={laneGen} sel={selected === row.tr.id} ch={chosen.has(row.tr.id)} />
             ))}
 
+            {czMode && !tracks.some((t) => openTakes[t.id] && takes.filter((tk) => trackOfTake(tk, firstTrackId) === t.id).length > 1) && (
+              <DemoTakes s={s} barW={barW} width={width} grid={gridBg} palette={TRACK_COLORS} />
+            )}
             <div className="lane addrow" onDoubleClick={openAddMenu} onContextMenu={openAddMenu}>
               <div className="hd">
                 <button className="addtrk" disabled={recording} onClick={openAddMenu} title={s.addTrackHint}>
@@ -11616,7 +11630,7 @@ tb("views") && (
         {shownPanel("panel") && (
         <div data-panel="panel" className={`dock lpanel ${panelAt("panel")} ${panelDrag.dragging === "panel" ? "lifted" : ""}`} style={{ order: panelOrder("panel"), width: layout.widths?.panel }}>
           <PanelResizer p="panel" side={panelAt("panel") === "at-left" ? "left" : "right"} s={s} />
-          {customizing && <PanelOverlay p="panel" s={s} />}
+          {czMode && <PanelOverlay p="panel" s={s} start={panelDrag.start} />}
           <div className="dtab" onPointerDown={panelDrag.start("panel")} title={s.dragPanelHint}>
             {challenge && <button className={tab === "challenge" ? "on" : ""} onClick={() => setTab("challenge")}>{s.challengeTab}</button>}
             <button className={tab === "theory" ? "on" : ""} onClick={() => setTab("theory")}>{s.theory}</button>
@@ -12225,100 +12239,6 @@ function PseudoTrack({
       </div>
     </div>
   );
-}
-
-/**
- * Een stuk van een opname op de tijdlijn, maat `from` tot en met `to`, met de
- * golfvorm van precies dat stuk. Maten waarvoor `dim` waar is worden gedimd.
- */
-function Clip({ take, from, to, color, barW, bpm, away, lit, grey, chosen, title, handlers, h = 0 }: {
-  take: Take; from: number; to: number; color: string; barW: number; bpm: number; away: string;
-  /** Wat niet oplicht zonder kleur (Cubase, REAPER) in plaats van gedimd. */
-  grey?: boolean;
-  /** Het gekozen stuk in een promote-stijl (Pro Tools, Ableton), in maten. */
-  chosen?: [number, number] | null;
-  /** De hoogte van de baan; verandert die, dan wordt de golfvorm opnieuw getekend. */
-  h?: number;
-  /** Wat oplicht (maten, van en tot); de rest is gedimd. Zonder: niets gedimd. */
-  lit?: [number, number][]; title?: string;
-  handlers?: Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp">;
-}) {
-  const bars = to - from + 1;
-  const w = bars * barW;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [here, setHere] = useState(true);
-  const scale = useLayout().waveform ?? "db";
-
-  useEffect(() => {
-    let alive = true;
-    void takeIsHere(take).then((ok) => {
-      if (!alive) return;
-      setHere(ok);
-      if (!ok) return;
-      // Welk deel van het bestand hier ligt: de verschuiving eraf, dan de
-      // maten op het tempo waarop de opname gemaakt is.
-      const barSec = (4 * 60) / (take.bpm || bpm);
-      const start = take.offsetMs / 1000 + (from - take.startBar) * barSec;
-      const cols = Math.max(1, Math.round((canvas.current?.clientWidth ?? w) * (window.devicePixelRatio || 1)));
-      void rangePeaks(take, start, start + bars * barSec, Math.min(20000, cols)).then((lanes) => {
-        const c = canvas.current;
-        if (!alive || !c || !lanes.length) return;
-        const a = 0;
-        const b = 1;
-        const ctx = c.getContext("2d");
-        if (!ctx) return;
-        const dpr = window.devicePixelRatio || 1;
-        c.width = Math.max(1, Math.round(c.clientWidth * dpr));
-        c.height = Math.max(1, Math.round(c.clientHeight * dpr));
-        ctx.fillStyle = "rgba(0,0,0,.62)";
-        // Een baan per kanaal: stereo staat links boven en rechts onder, zodat
-        // je aan het blokje ziet wat je opgenomen hebt.
-        const rows = Math.min(2, lanes.length);
-        const rowH = c.height / rows;
-        for (let r = 0; r < rows; r++) {
-          const lane = lanes[r];
-          const n = lane.length;
-          const mid = rowH * r + rowH / 2;
-          for (let x = 0; x < c.width; x++) {
-            const i = Math.floor((a + (x / c.width) * (b - a)) * n);
-            const v = lane[Math.min(n - 1, Math.max(0, i))] ?? 0;
-            const hh = Math.max(1, waveHeight(v, scale) * (rowH - 2));
-            ctx.fillRect(x, mid - hh / 2, 1, hh);
-          }
-          if (r > 0) ctx.fillRect(0, Math.round(rowH * r), c.width, 1);
-        }
-      }).catch(() => {});
-    });
-    return () => {
-      alive = false;
-    };
-  }, [take, from, bars, w, bpm, h, scale]);
-
-  return (
-    <div
-      className={`clip ${here ? "" : "away"} ${handlers ? "pickable" : ""}`}
-      style={{ left: from * barW, width: w - 1, background: `color-mix(in srgb, ${color} 62%, #262628)` }}
-      title={here ? (title ? `${take.name}. ${title}` : take.name) : `${take.name}: ${away}`}
-      {...handlers}
-    >
-      <span className="cn" style={{ background: color }}>{take.name}</span>
-      <canvas ref={canvas} />
-      {lit && dimSpans(lit, from, to + 1).map(([a, b]) => <span key={a} className={`dim ${grey ? "grey" : ""}`} style={{ left: (a - from) * barW, width: (b - a) * barW }} />)}
-      {chosen && <span className="chosen" style={{ left: (chosen[0] - from) * barW, width: (chosen[1] - chosen[0]) * barW }} />}
-    </div>
-  );
-}
-
-/** Het gedimde deel van [from, to): alles behalve de oplichtende stukken. */
-function dimSpans(lit: [number, number][], from: number, to: number): [number, number][] {
-  const out: [number, number][] = [];
-  let at = from;
-  for (const [a, b] of [...lit].sort((p, q) => p[0] - q[0])) {
-    if (a > at + 1e-6) out.push([at, Math.min(a, to)]);
-    at = Math.max(at, b);
-  }
-  if (at < to - 1e-6) out.push([at, to]);
-  return out.filter(([a, b]) => b > a);
 }
 
 /** Het Theory-paneel: het akkoord onder de cursor, uit de theoriecode. */

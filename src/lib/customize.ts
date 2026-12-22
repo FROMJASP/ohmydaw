@@ -1,45 +1,45 @@
 "use client";
 
-// Eén Customize-venster (Jasper, 5-12-2026: "We hebben nu verschillende soorten customise schermen maar ik
-// stel voor dat we dit in 1 scherm maken"). Hier staan de onderdelen en hoe je het venster opent; het venster
-// zelf is studio/CustomizeWindow.tsx (getekend door StudioMenus, dus in Edit, Mix, Projects en losse vensters).
+// Customize is een stand van de studio, geen venster (Jasper, 9 en 22-12-2026: "eigenlijk zie ik het zo ontworpen dat het
+// customize scherm rechts niet eens nodig is"). In de stand sleep je panelen en de balk, klik je knoppen aan en uit, en
+// een klik op een ding (spoorkop, region, tijdlijn, takes, mixerstrook) zet zijn keuzes in een kaartje ernaast. Wat geen
+// plek op het scherm heeft (thema, muis, toetsen, voorkeuren) gaat open vanuit de smalle balk onderin en kan ook los,
+// zonder de stand. Getekend door studio/CustomizeWindow.tsx (in StudioMenus, dus overal).
 
-export const CUSTOMIZE_SECTIONS = ["layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"] as const;
+/** Keuzes bij een ding op het scherm: openen zet de stand aan. */
+export const CZ_PLACES = ["header", "regions", "timeline", "takes", "roll", "mixer", "layout"] as const;
+/** Keuzes zonder plek op het scherm: ook los te openen. */
+export const CZ_TOOLS = ["theme", "mouse", "keys", "prefs"] as const;
+export const CUSTOMIZE_SECTIONS = [...CZ_PLACES, ...CZ_TOOLS] as const;
 export type CustomizeSection = (typeof CUSTOMIZE_SECTIONS)[number];
+export const isPlace = (x: CustomizeSection) => (CZ_PLACES as readonly string[]).includes(x);
 
-const LAST = "ohmydaw-customize";
-export function lastSection(): CustomizeSection {
-  try {
-    const v = localStorage.getItem(LAST) as CustomizeSection | null;
-    return v && (CUSTOMIZE_SECTIONS as readonly string[]).includes(v) ? v : "layout";
-  } catch {
-    return "layout";
-  }
-}
-export function rememberSection(s: CustomizeSection) {
-  try {
-    localStorage.setItem(LAST, s);
-  } catch {
-    // geldt dan alleen nu
-  }
+/** Waar je klikte; `left`/`right` zijn de randen van het ding zelf, zodat zijn kaartje er niet overheen valt. */
+export interface CustomizeAt { x: number; y: number; left?: number; right?: number }
+/** De stand aan of uit, en welk kaartje open is (bij `at`, of op zijn vaste plek). */
+export interface CustomizeState { mode: boolean; card: CustomizeSection | null; at?: CustomizeAt }
+export const CZ_CLOSED: CustomizeState = { mode: false, card: null };
+
+/** Wat er gebeurt bij openen; `toggle` (een sneltoets): nog eens hetzelfde sluit het. */
+export function nextCustomize(cur: CustomizeState, section?: CustomizeSection, toggle = false, at?: CustomizeAt): CustomizeState {
+  if (!section) return cur.mode ? (toggle ? CZ_CLOSED : cur) : { mode: true, card: cur.card };
+  if (toggle && cur.card === section) return { mode: cur.mode, card: null };
+  return { mode: cur.mode || isPlace(section), card: section, at };
 }
 
-/**
- * Het venster openen op een onderdeel (zonder onderdeel: waar je het laatst was). `toggle`: een tweede keer
- * dezelfde sneltoets sluit het.
- */
-export function openCustomize(section?: CustomizeSection, toggle = false) {
-  window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section, toggle } }));
+/** Customize openen: zonder onderdeel de stand, met een onderdeel zijn kaartje. */
+export function openCustomize(section?: CustomizeSection, toggle = false, at?: CustomizeAt) {
+  window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section, toggle, at } }));
 }
 
 /**
- * Wat alleen het Edit-venster kan: een workspace op het project zetten (raster, Click, linialen) en de panelen
- * met de muis verslepen. EditWindow meldt zich; op Projects is er niemand en geldt alleen de indeling.
+ * Wat alleen het Edit-venster kan: een workspace op het project zetten (raster, Click, linialen) en het ding waar een
+ * kaartje over gaat in beeld brengen (Mix voor de stroken). Op Projects is er niemand.
  */
 export interface CustomizeHost {
   applyStudio(w: import("./workspace").WorkspaceStudio): void;
   studioNow(): import("./workspace").WorkspaceStudio;
-  arrangePanels(): void;
+  reveal(x: CustomizeSection): void;
 }
 let host: CustomizeHost | null = null;
 export function setCustomizeHost(h: CustomizeHost | null) {
@@ -52,12 +52,7 @@ export function openAudioSetup() {
   window.dispatchEvent(new Event("studio:audio"));
 }
 
-/**
- * De Customize-stand (Jasper, 9-12-2026: "het moet niet in een scherm zijn maar het moet gewoon een soort mode zijn
- * ... dan kan je ook gelijk echt ervaren wat de impact van iets is"). Zolang Customize open is staat de studio in
- * deze stand: het paneel zit vast aan de rechterkant, de studio schuift opzij en blijft werken, en de echte balk is
- * aan te passen (klik zet een knop aan of uit, slepen verplaatst een blok). `html.cz-mode` voor de CSS.
- */
+// De stand zelf: `html.cz-mode` voor de CSS, `useCustomizeMode` voor het Edit-venster.
 let mode = false;
 const modeListeners = new Set<() => void>();
 export function setCustomizeMode(on: boolean) {

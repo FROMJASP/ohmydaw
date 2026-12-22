@@ -51,7 +51,7 @@ export const EXPLAIN_CMDS: Record<CommandId, string> = {
   analyzer: "Shows the spectrum, stereo image and phase of the master or a track, to see what you hear.",
   commandPalette: "Search every action by name and run it, without hunting through menus.",
   markerList: "Lists all markers, to rename, recolor and jump to them.",
-  customizeLayout: "One place to set up OhMyDAW your way: workspace, layout, toolbar, track headers, mouse, keys and preferences.",
+  customizeLayout: "Change OhMyDAW right where you look: drag panels and buttons, click anything to see its options.",
   showHidden: "Briefly shows hidden tracks, dimmed, so you can find and unhide one.",
   showAutomation: "Opens or closes the automation lanes of all visible tracks.",
   autoFocus: "Shows the automation of the control you last touched, on every track.",

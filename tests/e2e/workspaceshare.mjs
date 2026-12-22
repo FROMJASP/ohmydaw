@@ -43,7 +43,7 @@ async function viewItem(p, name) {
   await p.locator(".mw > button.m", { hasText: /^View$/ }).first().click();
   await p.locator(".viewdrop button", { hasText: /^Customize/ }).first().click();
   // Sinds 10-12-2026 bovenin Customize, als icoonknop.
-  await p.locator(name.startsWith("Share") ? ".czwin [data-ws-share]" : ".czwin [data-ws-browse]").click();
+  await p.locator(name.startsWith("Share") ? ".czbar [data-ws-share]" : ".czbar [data-ws-browse]").click();
 }
 
 const a = await account("Alice");

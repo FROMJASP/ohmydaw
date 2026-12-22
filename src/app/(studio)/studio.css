@@ -179,8 +179,9 @@ body:has(.studio)::after { display: none; }
 
 /* takes kiezen: een baan per take onder het spoor */
 .studio .trk .btns .b.lanes .ico { width: 8px; height: 8px; }
-.studio .take > .hd { height: 34px; align-items: center; gap: 4px; background: var(--bg19); padding-left: 4px; }
-.studio .take .cb { margin: -4px 2px -4px 0; align-self: stretch; }
+/* .lane.take.trk: anders wint `.trk > .hd` (56 px) en staat er een gat tussen de takebanen (22-12-2026). */
+.studio .lane.take.trk > .hd { display: flex; height: 34px; align-items: center; gap: 4px; background: var(--bg19); padding: 0 8px 0 4px; }
+.studio .lane.take .cb { margin: 0 2px 0 0; align-self: stretch; }
 .studio .take .tname { flex: 1; padding-left: 18px; color: var(--ink2); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .studio .take .hd .b { width: 22px; height: 17px; padding: 0; }
 .studio .take > .tl { height: 34px; background: var(--bg13); }
@@ -988,14 +989,7 @@ html[data-chrome="mac"] .studio .appbar { padding-left: 80px; }
 /* De View-menu vinkjes. */
 .studio .appbar .drop .chk { display: inline-block; width: 14px; color: var(--acc-text); }
 
-/* Aanpas-stand: een balk bovenin, over elk paneel zijn naam en knoppen, en plekken om los te laten. */
-.studio .laybar {
-  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px;
-  background: var(--bg19); border-bottom: 1px solid var(--ln7); font-size: 11.5px;
-}
-.studio .laybar > b { font-size: 12px; }
-.studio .laybar .done { margin-left: auto; }
-.studio .laybar .sync { color: var(--ink3); }
+/* Customize-stand: over elk paneel zijn naam en knoppen; het paneel eronder blijft te zien (PanelOverlay). */
 .studio .lc { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); }
 .studio .lc select, .studio .lc .osel { height: 22px; background: var(--bg12); color: var(--ink); border: 1px solid var(--edge, var(--ln7)); border-radius: 3px; font: inherit; padding: 0 4px; }
 .studio .lc .seg { display: inline-flex; }
@@ -1006,22 +1000,13 @@ html[data-chrome="mac"] .studio .appbar { padding-left: 80px; }
 .studio .lc .acc button { all: unset; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shd) 45%, transparent); cursor: var(--cur-pointer); }
 .studio .lc .acc button.on { box-shadow: 0 0 0 2px var(--ln19), 0 0 0 3px var(--ln100); }
 .studio .lc .err { color: var(--red75); }
-.studio .main.customizing .lpanel { outline: 1px dashed color-mix(in srgb, var(--ovl) 28%, transparent); outline-offset: -1px; }
-.studio .layov {
-  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background: color-mix(in srgb, var(--bg8) 78%, transparent); backdrop-filter: blur(2px); cursor: var(--cur-grab); text-align: center; padding: 8px;
-}
+.studio .layov { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 8px; background: color-mix(in srgb, var(--bg8) 30%, transparent); outline: 1px dashed color-mix(in srgb, var(--hl) 45%, transparent); outline-offset: -2px; cursor: var(--cur-grab); touch-action: none; }
+.studio .layov:hover { outline-style: solid; outline-color: var(--hl); }
 .studio .layov:active { cursor: var(--cur-grabbing); }
-.studio .layov .grip { font-size: 18px; color: var(--ink3); }
-.studio .layov b { font-size: 12.5px; }
-.studio .layov .row { display: flex; gap: 4px; }
-.studio .layov .row .b { width: 28px; }
-.studio .layzone {
-  flex: none; width: 0; position: relative; z-index: 21; transition: width .12s;
-}
-.studio .main.customizing .layzone { width: 26px; display: grid; place-items: center; background: color-mix(in srgb, var(--ovl) 4%, transparent); border: 1px dashed color-mix(in srgb, var(--ovl) 18%, transparent); }
-.studio .layzone span { writing-mode: vertical-rl; font-size: 10px; color: var(--ink3); white-space: nowrap; }
-.studio .layzone.over { width: 70px !important; background: color-mix(in srgb, var(--sel) 22%, transparent) !important; border-color: var(--sel) !important; }
+.studio .layov .pill { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 5px 6px 5px 10px; border-radius: 6px; background: var(--bg19); color: var(--tx89); border: 1px solid var(--edge, var(--ln15)); box-shadow: 0 6px 20px color-mix(in srgb, var(--shd) 45%, transparent); }
+.studio .layov .grip { color: var(--tx67); }
+.studio .layov b { font-size: 12.5px; margin-right: 6px; }
+.studio .layov .pill .b { width: 24px; height: 22px; padding: 0; }
 
 /* Preferences > Indeling. */
 .studio .win .prefs .layprefs .lcs { display: grid; gap: 8px; margin-bottom: 10px; }
@@ -1089,7 +1074,6 @@ html[data-chrome="mac"] .studio .appbar { padding-left: 80px; }
 .studio .mslider .lbl { position: relative; display: flex; justify-content: space-between; padding: 0 6px; line-height: 19px; font-size: 10.5px; color: var(--ink3); pointer-events: none; }
 .studio .mslider .lbl b { color: var(--ink); font-weight: 600; }
 .studio .mslider:hover { border-color: var(--ln24); }
-.studio .laybar .parts .b { min-width: 26px; }
 .studio .mixer .row .b.phase { width: 25px; }
 
 /* Spoorkop op één raster: twee rijen van 22 px met 6 px ertussen, overal dezelfde
@@ -1169,7 +1153,6 @@ html[data-chrome="mac"] .studio .appbar { padding-left: 80px; }
 .studio .ph.insph { justify-content: space-between; border-right: 1px solid var(--ln7); }
 .studio .ph.insph .hidep { width: 20px; height: 18px; padding: 0; }
 .studio .side > .ph[draggable="true"], .studio .ph.insph, .studio .dtab[draggable="true"] { cursor: var(--cur-grab); }
-.studio .main.customizing .layzone.inner { width: 26px; }
 
 /* Meter: een vaste kleurverloop van groen naar rood, een donkere kap die van boven
    zakt (transform, geen herberekening), een pieklijn en een cliplampje. */
@@ -1526,7 +1509,7 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .studio .hd.th.s-s .th-takes.none { display: none; }
 .studio .hd.th.s-s .th-hfader { flex-basis: 96px; }
 
-/* "Customize track headers" (HeaderCustomizer.tsx) */
+/* Zwevende vensters (.thc): Customize, zoeken, enz. */
 .thc {
   width: min(1080px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; gap: 16px;
   padding: 18px 20px 16px; border-radius: 8px; color: var(--tx89);
@@ -1535,36 +1518,7 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 }
 .thc-h b { font-size: 15px; }
 .thc-h p { margin: 4px 0 0; color: var(--tx67); font-size: 12.5px; }
-.thc-body { display: grid; grid-template-columns: max-content minmax(300px, 1fr); gap: 22px; min-height: 0; overflow: auto; }
-.thc-demos { display: flex; flex-direction: column; gap: 14px; }
-.thc-size { display: flex; flex-direction: column; gap: 5px; }
-.thc-lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tx67); }
-.thc-lbl small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tx48); margin-left: 4px; }
-.studio .thc-demo { border: 1px solid var(--ln7); border-radius: 4px; overflow: hidden; }
-.studio .thc-demo > .hd { position: relative; width: 100%; }
-.thc-p { display: contents; }
-.thc-p > * { cursor: var(--cur-pointer) !important; transition: opacity .12s, filter .12s; }
-.thc-p.off > * { opacity: .22; filter: grayscale(1); }
-.thc-p.hov > * { outline: 2px solid var(--sel); outline-offset: 1px; border-radius: 3px; }
-.thc-p.off.hov > * { opacity: .5; }
-.thc-list { display: flex; flex-direction: column; gap: 2px; align-self: start; }
-.thc-row {
-  all: unset; box-sizing: border-box; display: grid; grid-template-columns: 30px 120px 1fr; grid-template-rows: auto auto; column-gap: 8px;
-  padding: 6px 8px; border-radius: 5px; cursor: var(--cur-pointer); color: var(--tx55);
-}
-.thc-row:hover, .thc-row.hov { background: color-mix(in srgb, var(--ovl) 5%, transparent); }
-.thc-row.on { color: var(--tx89); }
-.thc-row .sw { grid-row: 1 / 3; align-self: center; width: 26px; height: 14px; border-radius: 7px; background: var(--bg11); border: 1px solid var(--ln5); position: relative; }
-.thc-row .sw::after { content: ""; position: absolute; top: 1px; left: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--bg36); transition: transform .12s, background .12s; }
-.thc-row.on .sw { background: color-mix(in srgb, var(--sel) 45%, var(--bg11)); }
-.thc-row.on .sw::after { transform: translateX(12px); background: var(--bg100); }
-.thc-row .nm { font-weight: 600; font-size: 12.5px; }
-.thc-row .help { font-size: 12px; color: inherit; opacity: .85; }
-.thc-row .fits { grid-column: 2 / 4; font-size: 10.5px; color: var(--tx45); }
 .thc .askb { display: flex; justify-content: space-between; gap: 8px; }
-.studio .hd.th .th-mix > .thc-p > .mfader.v { width: 30px; height: auto; min-height: 0; align-self: stretch; }
-.studio .hd.th .th-hfader > .thc-p > .mfader { width: 100%; height: 18px; }
-.studio .hd.th.s-xs .th-hfader > .thc-p > .mfader { height: 14px; }
 
 /* De master: vast onderaan het Edit-venster, zoals in Ableton. */
 .studio .lane.trk.masterlane { margin-top: auto; position: sticky; bottom: 0; z-index: 8; border-top: 1px solid var(--ln5); box-shadow: 0 -3px 8px color-mix(in srgb, var(--shd) 35%, transparent); }
@@ -1656,7 +1610,7 @@ body.panel-resizing, body.panel-resizing * { cursor: ew-resize !important; user-
 /* Maten per plek */
 .studio .mixer .sec.fd { --cap: 30px; }
 .studio .mixer .sec.fd .mfader.v { --cap: 30px; --mw: 11px; width: 46px; }
-.studio .hd.th .th-mix > .mfader.v, .studio .hd.th .th-mix > .thc-p > .mfader.v { --cap: 16px; --mw: 7px; width: 34px; }
+.studio .hd.th .th-mix > .mfader.v { --cap: 16px; --mw: 7px; width: 34px; }
 .studio .hd.th.s-l .th-mix > .mfader.v { --cap: 20px; }
 .studio .masterlane .hd.th .th-mix > .mfader.v { --cap: 16px; }
 
@@ -1780,8 +1734,8 @@ body.panning, body.panning * { cursor: var(--cur-grabbing, grabbing) !important;
 }
 .studio .mfader:not(.v):hover .val, .studio .mfader:not(.v):active .val { opacity: 1; }
 .studio .mfader:not(.v) .clip { top: auto; bottom: 2px; right: 1px; width: 3px; height: var(--mw); }
-.studio .hd.th .th-hfader > .mfader, .studio .hd.th .th-hfader > .thc-p > .mfader { height: 20px; }
-.studio .hd.th.s-xs .th-hfader > .mfader, .studio .hd.th.s-xs .th-hfader > .thc-p > .mfader { height: 16px; --cap: 12px; }
+.studio .hd.th .th-hfader > .mfader { height: 20px; }
+.studio .hd.th.s-xs .th-hfader > .mfader { height: 16px; --cap: 12px; }
 
 /* Mix-venster: hogere faders. Pan met zijn waarde naast elkaar, minder lucht rond de fader. */
 .studio .mixer .sec.pn { height: 42px; flex-direction: row; gap: 8px; }
@@ -1951,7 +1905,7 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .mfader.v .zero { left: 3px; right: 3px; }
 .studio .mfader.v .clip { left: 50%; right: auto; transform: translateX(-50%); }
 .studio .mixer .sec.fd .mfader.v { --mw: 10px; }
-.studio .hd.th .th-mix > .mfader.v, .studio .hd.th .th-mix > .thc-p > .mfader.v { --mw: 6px; width: 30px; }
+.studio .hd.th .th-mix > .mfader.v { --mw: 6px; width: 30px; }
 .studio .mfader.nometer.v .lanes { display: block; }
 .studio .mfader.nometer.v .lane { background: var(--bg5); }
 /* Liggend net zo: de meter als baan in het midden, de kap erover. */
@@ -2127,55 +2081,12 @@ body.lane-dragging, body.lane-dragging * { cursor: var(--cur-grabbing) !importan
 .studio .tools.vert .tgroup.mid { align-self: center; }
 .studio .tools.vert .tgroup.right { align-self: end; }
 
-/* Customize toolbar: de echte balk als voorbeeld (klik zet aan/uit), eronder vier schermpjes voor de plek. */
-.thc.tbc { width: min(1180px, calc(100vw - 40px)); }
-.studio .tools.tbc-demo { border: 1px solid var(--ln7); border-radius: 6px; padding: 0 12px; cursor: default; }
-.studio .tools.tbc-demo .b.play.fixed { cursor: var(--cur-default); opacity: .9; }
-.tbc-places { display: flex; gap: 10px; justify-content: center; }
-.tbc-place { all: unset; cursor: var(--cur-pointer); display: grid; justify-items: center; gap: 6px; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; color: var(--tx67); }
-.tbc-place:hover { background: color-mix(in srgb, var(--ovl) 5%, transparent); color: var(--tx89); }
-.tbc-place.on { background: var(--selbg); color: var(--tx100); }
-.tbc-place .scr { position: relative; width: 64px; height: 42px; border-radius: 4px; background: var(--bg11); border: 1px solid var(--ln5); overflow: hidden; }
-.tbc-place .scr i { position: absolute; background: var(--bg43); }
-.tbc-place.on .scr i { background: var(--bg100); }
-.tbc-place .scr.at-top i { left: 0; right: 0; top: 0; height: 7px; }
-.tbc-place .scr.at-bottom i { left: 0; right: 0; bottom: 0; height: 7px; }
-.tbc-place .scr.at-left i { top: 0; bottom: 0; left: 0; width: 9px; }
-.tbc-place .scr.at-right i { top: 0; bottom: 0; right: 0; width: 9px; }
-.studio .tools.tbc-demo .thc-p.off > * { opacity: .22 !important; filter: grayscale(1); }
-.studio .tools.tbc-demo .thc-p > * { cursor: var(--cur-pointer); }
-.studio .tools.tbc-demo .transport .thc-p > .b { border-left: 1px solid var(--tb-line); }
-.studio .tools.tbc-demo .thc-p:hover > * { outline: 2px solid var(--sel); outline-offset: -2px; }
-/* Het voorbeeld op echte maat, geschaald: midden in het vak. */
-.tbc-box { display: flex; justify-content: center; }
-.studio .tools.tbc-demo { flex: 1; min-width: 0; padding: 0 10px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-.tbc-box.vert { justify-content: center; }
-.studio .tools.tbc-demo.vert { flex: none; width: 76px; height: 440px; padding: 10px 8px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto 1fr; }
-.studio .tools.tbc-demo.vert .transport .thc-p > .b { border-left: 0; border-top: 1px solid var(--tb-line); }
-/* Customize toolbar als los venster: zweeft boven de studio, slepen aan de kop. */
+/* Los venster: zweeft boven de studio, slepen aan de kop. */
 .thc.tbwin { position: fixed; z-index: 1400; }
 .thc.tbwin .tbwin-h { display: flex; align-items: center; justify-content: space-between; cursor: var(--cur-grab, grab); margin: -18px -20px 0; padding: 14px 20px 6px; touch-action: none; }
 .thc.tbwin .tbwin-h:active { cursor: var(--cur-grabbing, grabbing); }
 .thc.tbwin .tbwin-h .x { all: unset; cursor: var(--cur-pointer); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; color: var(--tx67); font-size: 16px; }
 .thc.tbwin .tbwin-h .x:hover { background: color-mix(in srgb, var(--ovl) 8%, transparent); color: var(--tx100); }
-/* Blokken slepen in Customize toolbar */
-.studio .tools.tbc-demo .tgroup { min-width: 60px; min-height: 30px; border-radius: 6px; transition: outline-color .12s; }
-.studio .tools.tbc-demo.dragging .tgroup { outline: 1px dashed color-mix(in srgb, var(--ovl) 22%, transparent); outline-offset: 4px; }
-.studio .tools.tbc-demo .tbc-blk { display: flex; cursor: var(--cur-grab, grab); transition: opacity .12s; }
-.studio .tools.tbc-demo .tbc-blk.lifted { opacity: .25; }
-.studio .tools.tbc-demo.vert .tbc-blk { flex-direction: column; align-items: stretch; }
-.studio .tools.tbc-demo .tbc-ins { flex: none; width: 3px; align-self: stretch; border-radius: 2px; background: var(--bg100); box-shadow: 0 0 8px color-mix(in srgb, var(--ovl) 60%, transparent); }
-.studio .tools.tbc-demo.vert .tbc-ins { width: auto; height: 3px; }
-.studio .tools.tbc-ghost { position: fixed; z-index: 2000; pointer-events: none; display: inline-flex; width: auto; height: auto; padding: 0; background: none; border: 0; grid-template-columns: none; transform: translate(-50%, -50%) rotate(-1.5deg); filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--shd) 60%, transparent)); opacity: .95; }
-.studio .tools.tbc-ghost.vert { flex-direction: column; width: 60px; }
-.studio .tools.tbc-ghost .thc-p.off > * { opacity: .22; filter: grayscale(1); }
-/* Customize track headers: los venster, het spoor op vier hoogtes onder elkaar, klein label ernaast. */
-.thc.thw { gap: 14px; }
-.thw-demos { display: flex; flex-direction: column; gap: 12px; overflow: auto; max-height: calc(100vh - 220px); }
-.thw-size { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.thw-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tx48); }
-.studio .thw .thc-p > * { cursor: var(--cur-pointer) !important; }
-.studio .thw .thc-p:hover > * { outline: 2px solid var(--sel); outline-offset: 1px; border-radius: 3px; }
 
 /* ===== Projects (Dashboard.tsx, 2-12-2026): één rustige kolom ===== */
 .studio .projects { flex: 1; min-height: 0; overflow: auto; background: radial-gradient(1200px 500px at 50% -10%, var(--bg21), var(--bg15) 60%); user-select: text; }
@@ -2542,10 +2453,6 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .tools .row .b.linkbtn .lkpeers { font-size: 9.5px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .75; }
 .studio .tools.vert .row .b.cibtn { justify-content: center; }
 
-/* Customize toolbar: het balkje boven de spoorkoppen als eigen rij. */
-.tbc-hd { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 4px; }
-.tbc-hd .tbc-hdl { color: var(--tx55); font-size: 11.5px; }
-.studio .hdtools.tbc-hdbar { position: static; height: 34px; padding: 0 10px; align-items: center; border: 1px solid var(--ln7); border-radius: 5px; }
 
 /* Het instrument bovenaan de kanaalstrook (het eerste in de signaalweg), boven de inserts. */
 .studio .mixer .sec.inst, .studio .mixer .labels .sec.inst { flex: none; height: 32px; box-sizing: border-box; justify-content: center; }
@@ -2635,8 +2542,6 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .comptip { position: fixed; z-index: 400; display: grid; grid-template-columns: auto auto; gap: 1px 8px; padding: 6px 10px; border-radius: 6px; pointer-events: none; background: var(--bg5); border: 1px solid var(--ln10); box-shadow: 0 4px 14px var(--shd); font-size: 12px; }
 .studio .comptip span { color: var(--tx55); text-align: right; }
 .studio .comptip b { color: var(--hl-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.czwin .cz-comping { flex-wrap: wrap; padding-top: 4px; padding-bottom: 4px; }
-.czwin .cz-comping .seg { flex-wrap: wrap; }
 /* De koppen van takebanen in een andere stijl: een rij (de kolommen van de spoorkop passen niet op pijltje en label). */
 .studio .lane.take:not(.cs-ohmydaw) > .hd { display: flex; align-items: center; gap: 4px; }
 .studio .lane.take:not(.cs-ohmydaw) > .hd .tname:not(.tag) { flex: 1; padding-left: 10px; }

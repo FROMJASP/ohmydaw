@@ -68,8 +68,7 @@ await p.waitForTimeout(300);
 
 // Customize-stand (ronde 5): een klik op Session in de echte balk zet hem uit (gedimd zolang Customize open is) en weer aan.
 await cmd("customizeLayout");
-const cz = p.locator(".czwin");
-await cz.locator('[data-cz="toolbar"]').click();
+const cz = p.locator(".czbar");
 await p.waitForTimeout(200);
 const real = p.locator(".tools [data-tbi=session]");
 ok((await real.count()) === 1, "Customize: Session staat in de echte balk");
@@ -86,7 +85,7 @@ await p.waitForTimeout(200);
 ok((await btn.count()) === 1 && (await p.locator(".tools [data-tbi=session]").getAttribute("data-off")) === null, "en weer aan");
 
 // Voice-over verbergt hem, Default zet hem terug.
-// De workspace staat bovenin Customize (10-12-2026).
+// De workspace staat vooraan in de balk van Customize.
 const wsPick = async (name) => {
   await cz.locator(".cz-wsbar .osel.cz-wssel").click();
   await p.locator(".selmenu [role=option]", { hasText: name }).first().click();

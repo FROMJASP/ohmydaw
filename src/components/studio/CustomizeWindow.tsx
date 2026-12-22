@@ -1,20 +1,20 @@
 "use client";
 
-// Eén Customize-venster (Jasper, 5-12-2026): links de onderdelen, rechts hun instellingen. Wat vroeger losse
-// vensters waren (Customize toolbar, Customize track headers, Customize layout, het sneltoetsenvenster met de
-// muis, Preferences, workspace bewaren) staat hier. "Workspace" is het geheel van al je aanpassingen.
-// Openen: openCustomize(onderdeel) uit src/lib/customize.ts; rechtsklik > Customize… opent op het juiste
-// onderdeel. Niet modaal en te verslepen, zodat je de studio ernaast ziet veranderen.
+// Customize zonder venster (22-12-2026, Jasper: "eigenlijk zie ik het zo ontworpen dat het customize scherm rechts niet
+// eens nodig is"). Twee dingen: een smalle balk onderin zolang de stand aan is (workspace, zoeken, Theme, Mouse, Keys,
+// Preferences, Done), en één kaartje met de keuzes van wat je aanklikte. De stand zelf (panelen en de balk slepen, knoppen
+// aan en uit, aanklikken) zit in EditWindow (`hit`, `czDown`); openen via openCustomize in src/lib/customize.ts.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
-import { CUSTOMIZE_SECTIONS, customizeHost, openAudioSetup, rememberSection, type CustomizeSection } from "@/lib/customize";
+import { CZ_TOOLS, customizeHost, openAudioSetup, openCustomize, type CustomizeAt, type CustomizeSection } from "@/lib/customize";
 import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspace, useWorkspaces } from "@/lib/workspace";
 import { captureNow } from "@/lib/captureSettings";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
 import { WS } from "@/i18n/workspaceShare";
-import { DEFAULT_ZONES, LAYOUT_TEMPLATES, layoutNow, movePanel, PANELS, setLayout, sideOf, TOOL_HIDDEN } from "@/lib/layout";
+import { layoutNow, setLayout } from "@/lib/layout";
+import { CARD_KEYS, cardIsDefault, resetCard, type CardWithLook } from "@/lib/trackPresets";
 import { SCROLLS } from "@/lib/look";
 import { TH } from "@/i18n/themes";
 import { SOURCE_URL, DISCORD_URL } from "@/lib/links";
@@ -22,53 +22,49 @@ import { CURSOR_PICKER } from "@/lib/cursor";
 import { UpdateSettings } from "@/components/UpdateCheck";
 import { CursorPicker } from "./CursorPicker";
 import { askConfirm, askText } from "./Dialog";
-import { headersAreDefault, resetHeaders } from "./HeaderCustomizer";
 import { HotkeysPanel, useHotkeys } from "./Hotkeys";
-import { LayoutControls, panelName, useLayout } from "./LayoutUI";
+import { LayoutControls, useLayout } from "./LayoutUI";
 import { CompingRow } from "./CompingRow";
 import { MouseMappings } from "./MouseMappings";
 import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
-import { TracksSection, showTracksTab } from "./TracksCustomizer";
-import { Field, LookRow, Seg } from "./LookControls";
+import { Group, HeaderCard, MixerCard, RegionsCard, RollCard, TimelineCard } from "./TracksCustomizer";
+import { Field, LookRow } from "./LookControls";
 import { Select } from "./Select";
-import { Group } from "./TracksCustomizer";
-import { ToolbarCustomizerBody } from "./ToolbarCustomizer";
 import { RadialPrefsRow } from "./RadialSettings";
 import { useEscClose } from "./useEscClose";
+import { useDragWindow } from "./useDragWindow";
 import { ExplainToggle } from "./Explain";
 import "./customize.css";
 
-const ICONS: Record<CustomizeSection, React.ReactNode> = {
+const ICONS: Record<"layout" | (typeof CZ_TOOLS)[number], React.ReactNode> = {
   layout: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M4.5 2.5v9M9.5 2.5v9" /></svg>,
-  toolbar: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M1.5 5.2h11" /><path d="M3.5 3.9h1M6 3.9h1" /></svg>,
-  headers: <svg viewBox="0 0 14 14"><rect x="1.5" y="3" width="11" height="3" rx=".8" /><rect x="1.5" y="8" width="11" height="3" rx=".8" /></svg>,
   mouse: <svg viewBox="0 0 14 14"><rect x="4" y="1.5" width="6" height="11" rx="3" /><path d="M7 1.5v3.5" /></svg>,
   keys: <svg viewBox="0 0 14 14"><rect x="1.5" y="3.5" width="11" height="7" rx="1.2" /><path d="M3.5 6h1M6.5 6h1M9.5 6h1M4.5 8.5h5" /></svg>,
   theme: <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.2" /><path d="M7 1.8v10.4A5.2 5.2 0 0 0 7 1.8z" className="f" /></svg>,
   prefs: <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2" /><path d="M7 1.5v2M7 10.5v2M1.5 7h2M10.5 7h2M3.1 3.1l1.4 1.4M9.5 9.5l1.4 1.4M3.1 10.9l1.4-1.4M9.5 4.5l1.4-1.4" /></svg>,
 };
 
-/** Eén instelling: waar ze staat en hoe je haar vindt. Elke `id` staat als data-setting in precies één onderdeel. */
-export interface SettingEntry { id: string; section: CustomizeSection | "workspace"; label: string; words?: string; tab?: "edit" | "mixer" }
+/** Eén instelling: waar ze staat en hoe je haar vindt. Elke `id` staat als data-setting in precies één kaartje. */
+export interface SettingEntry { id: string; section: CustomizeSection | "workspace"; label: string; words?: string }
 
 export function settingsIndex(s: StudioDict): SettingEntry[] {
   const look = (k: keyof typeof TH.lookNames, section: CustomizeSection): SettingEntry => ({ id: `look.${k}`, section, label: TH.lookNames[k], words: TH.lookTips[k] });
   return [
-    // De workspace staat bovenin, boven de onderdelen (Jasper, 10-12-2026): alles hieronder hoort erbij.
     { id: "workspace", section: "workspace", label: CZ.workspace, words: "save share browse voice-over" },
     { id: "layout.template", section: "layout", label: s.layTemplate, words: "template pro tools logic ableton" },
-    ...PANELS.map((p): SettingEntry => ({ id: `panel.${p}`, section: "layout", label: panelName(p, s), words: "panel left right hidden" })),
     { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
-    { id: "layout.comping", section: "layout", label: s.compingStyle, words: "comping takes playlists lanes layers take folder" },
-    { id: "toolbar", section: "toolbar", label: CZ.sections.toolbar, words: "buttons top bottom left right tuner transport" },
-    { id: "tracks.editPreset", section: "headers", tab: "edit", label: CZ.editTracks, words: "preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
-    { id: "headers.side", section: "headers", tab: "edit", label: CZ.side, words: "left right track headers" },
-    { id: "tracks.btnOrder", section: "headers", tab: "edit", label: CZ.btnOrder, words: "record input solo mute phase order" },
-    { id: "headers.parts", section: "headers", tab: "edit", label: CZ.parts, words: Object.values(s.partNames).join(" ") },
-    ...(["density", "buttons", "names", "strip", "clips", "title", "wave", "corners", "inset", "grid", "selection", "playhead", "velocity"] as const).map((k) => ({ ...look(k, "headers"), tab: "edit" as const })),
-    { id: "tracks.mixPreset", section: "headers", tab: "mixer", label: CZ.mixerTracks, words: "mixer strip preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
-    { ...look("mixWidth", "headers"), tab: "mixer" },
-    { id: "tracks.mixOrder", section: "headers", tab: "mixer", label: CZ.mixSections, words: "mixer inserts sends io pan fader order hide" },
+    { id: "layout.comping", section: "takes", label: s.compingStyle, words: "comping takes playlists lanes layers take folder" },
+    { id: "tracks.editPreset", section: "header", label: CZ.presets, words: "tracks preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
+    { id: "headers.side", section: "header", label: CZ.side, words: "left right track headers" },
+    { id: "tracks.btnOrder", section: "header", label: CZ.btnOrder, words: "record input solo mute phase order" },
+    { id: "headers.parts", section: "header", label: CZ.parts, words: Object.values(s.partNames).join(" ") },
+    ...(["density", "buttons", "names", "strip"] as const).map((k) => look(k, "header")),
+    ...(["clips", "title", "wave", "corners", "inset"] as const).map((k) => look(k, "regions")),
+    ...(["grid", "selection", "playhead"] as const).map((k) => look(k, "timeline")),
+    look("velocity", "roll"),
+    { id: "tracks.mixPreset", section: "mixer", label: CZ.presets, words: "mixer strip preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
+    look("mixWidth", "mixer"),
+    { id: "tracks.mixOrder", section: "mixer", label: CZ.mixSections, words: "mixer inserts sends io pan fader order hide" },
     { id: "mouse", section: "mouse", label: CZ.sections.mouse, words: "drag modifier slip razor scrub" },
     { id: "keys", section: "keys", label: CZ.sections.keys, words: "shortcuts hotkeys midi scripts" },
     { id: "theme", section: "theme", label: CZ.sections.theme, words: "colors dark light pro tools logic ableton cubase reaper studio one fl bitwig" },
@@ -82,78 +78,127 @@ export function settingsIndex(s: StudioDict): SettingEntry[] {
   ];
 }
 
-/** Terugzetten per onderdeel: alleen wat in dat onderdeel staat. */
-const RESETS: Partial<Record<CustomizeSection, { reset(): void; isDefault(): boolean }>> = {
-  layout: {
-    reset: () => setLayout({ ...layoutNow(), left: [...LAYOUT_TEMPLATES.default.parts.left], right: [...LAYOUT_TEMPLATES.default.parts.right] }),
-    isDefault: () => {
-      const l = layoutNow();
-      return JSON.stringify([l.left, l.right]) === JSON.stringify([LAYOUT_TEMPLATES.default.parts.left, LAYOUT_TEMPLATES.default.parts.right]);
-    },
-  },
-  toolbar: {
-    reset: () => setLayout({ ...layoutNow(), toolbar: { place: "top", hide: [...TOOL_HIDDEN], zones: DEFAULT_ZONES } }),
-    isDefault: () => {
-      const t = layoutNow().toolbar;
-      return !t || (t.place === "top" && JSON.stringify(t.hide) === JSON.stringify(TOOL_HIDDEN) && (!t.zones || JSON.stringify(t.zones) === JSON.stringify(DEFAULT_ZONES)));
-    },
-  },
-  headers: { reset: resetHeaders, isDefault: headersAreDefault },
-  theme: { reset: resetThemeSection, isDefault: themeSectionIsDefault },
-};
+/** Terugzetten: alleen wat in dat kaartje staat. */
+function resetOf(x: CustomizeSection): { reset(): void; isDefault(): boolean } | null {
+  if (x in CARD_KEYS) return { reset: () => resetCard(x as CardWithLook), isDefault: () => cardIsDefault(x as CardWithLook) };
+  if (x === "takes") return { reset: () => setLayout({ ...layoutNow(), comping: "ohmydaw" }), isDefault: () => (layoutNow().comping ?? "ohmydaw") === "ohmydaw" };
+  if (x === "theme") return { reset: resetThemeSection, isDefault: themeSectionIsDefault };
+  return null;
+}
 
 const RESET_ICON = <svg viewBox="0 0 14 14" aria-hidden><path d="M3 7a4 4 0 1 0 1.2-2.9" /><path d="M3 2.2v2.6h2.6" /></svg>;
 const SEARCH_ICON = <svg viewBox="0 0 14 14" aria-hidden><circle cx="6" cy="6" r="3.8" /><path d="m9 9 3.2 3.2" /></svg>;
 
-export function CustomizeWindow({ s, section, onSection, onClose, account }: {
-  s: StudioDict;
-  section: CustomizeSection;
-  onSection(s: CustomizeSection): void;
-  onClose(): void;
-  account: boolean;
-}) {
-  // Geen zwevend venster meer maar een paneel vast aan de rechterkant (de Customize-stand, 9-12-2026): de studio schuift
-  // opzij en blijft werken, dus je ziet elke keuze meteen in het echte scherm.
+/** Breedte per kaartje; de rest is 440. */
+const CARD_W: Partial<Record<CustomizeSection, number>> = { keys: 760, theme: 580, prefs: 540, mouse: 480, roll: 380, timeline: 380 };
+
+/** Eén kaartje met de keuzes van een ding, naast waar je klikte (`at`) of op zijn eigen plek; te verslepen aan de kop. */
+export function CustomizeCard({ s, section, at, onClose, account }: { s: StudioDict; section: CustomizeSection; at?: CustomizeAt; onClose(): void; account: boolean }) {
   useEscClose(onClose);
-  useEffect(() => rememberSection(section), [section]);
   useLayout(); // Reset kijkt naar de indeling
+  const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
+  const w = Math.min(CARD_W[section] ?? 440, vw - 24);
+  const drag = useDragWindow(at ? null : `cz-${section}`, w, () => {
+    if (!at) return { x: vw - w - 24, y: 104 };
+    const right = (at.right ?? at.x + 16) + 12;
+    return { x: Math.max(12, right + w > vw - 12 ? (at.left ?? at.x - 16) - w - 12 : right), y: at.y + (section === "takes" ? 120 : section === "regions" ? 44 : -24) }; // onder wat je ziet veranderen
+  });
+  // Nooit onder de balk of de onderrand: pas te meten als het kaartje er staat.
+  const el = useRef<HTMLDivElement>(null);
+  const [lift, setLift] = useState(0);
+  useLayoutEffect(() => {
+    const r = el.current?.getBoundingClientRect();
+    if (r) setLift(Math.max(0, Math.min(r.top - 12, r.bottom - (window.innerHeight - 68))));
+  }, []);
+  const reset = resetOf(section);
+  return (
+    <div ref={el} className="thc tbwin czwin" role="dialog" aria-label={CZ.sections[section]} data-section={section} style={{ ...drag.style, width: w, marginTop: -lift }}>
+      <div className="thc-h tbwin-h" {...drag.handle}>
+        <b>{CZ.sections[section]}</b>
+        {reset && (
+          <button className="cz-reset" data-reset={section} disabled={reset.isDefault()} title={CZ.resetTip(CZ.sections[section])} onClick={reset.reset}>
+            {RESET_ICON}
+            <span>{CZ.reset}</span>
+          </button>
+        )}
+        <button className="x" data-cz-close aria-label={CZ.close} onClick={onClose}>×</button>
+      </div>
+      <div className="cz-main">
+        {section === "header" && <HeaderCard s={s} />}
+        {section === "regions" && <RegionsCard />}
+        {section === "timeline" && <TimelineCard />}
+        {section === "takes" && <CompingRow label={s.compingStyle} />}
+        {section === "roll" && <RollCard />}
+        {section === "mixer" && <MixerCard />}
+        {section === "layout" && <LayoutCard s={s} account={account} />}
+        {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
+        {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
+        {section === "theme" && <ThemeSection s={s} />}
+        {section === "prefs" && <PrefsSection s={s} />}
+      </div>
+    </div>
+  );
+}
+
+/** De balk van de stand. Te verslepen, zodat hij nooit over iets staat dat je wilt aanpassen. */
+export function CustomizeBar({ s, card, onClose }: { s: StudioDict; card: CustomizeSection | null; onClose(): void }) {
+  useEscClose(onClose);
   const index = useMemo(() => settingsIndex(s), [s]);
   const [q, setQ] = useState("");
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const grab = useRef<{ x: number; y: number } | null>(null);
   const hits = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     return index.filter((e) => {
       const hay = `${e.label} ${sectionName(e.section)} ${e.words ?? ""}`.toLowerCase();
       return words.every((w) => hay.includes(w));
-    }).slice(0, 12);
+    }).slice(0, 8);
   }, [q, index]);
   useEffect(() => {
     (window as unknown as { __czIndex?: SettingEntry[] }).__czIndex = index;
   }, [index]);
   const go = (e: SettingEntry) => {
-    if (e.section !== "workspace") onSection(e.section);
-    if (e.tab) showTracksTab(e.tab);
+    if (e.section !== "workspace") openCustomize(e.section);
     setQ("");
+    (document.activeElement as HTMLElement | null)?.blur(); // Esc sluit daarna gewoon het kaartje
     setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`.czwin [data-setting="${e.id}"]`);
+      const el = document.querySelector<HTMLElement>(`:is(.czwin, .czbar) [data-setting="${e.id}"], .czbar[data-setting="${e.id}"]`);
       if (!el) return;
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.scrollIntoView({ block: "center" });
       el.classList.add("cz-flash");
       setTimeout(() => el.classList.remove("cz-flash"), 1400);
     }, 60);
   };
-  const reset = RESETS[section];
-  const isDefault = reset ? reset.isDefault() : true;
-
   return (
-    <div className="thc tbwin czwin docked" role="dialog" aria-label={CZ.title} data-section={section}>
-      <div className="thc-h tbwin-h">
-        <b>{CZ.title}</b>
-        <button className="b cz-done" data-cz-done onClick={onClose}>{CZ.done}</button>
-      </div>
-      <WorkspaceBar s={s} />
-      <div className="cz-body">
-        <nav className="cz-nav">
+    <div className="czbar" role="toolbar" aria-label={CZ.title} style={{ transform: `translate(calc(-50% + ${pos.x}px), ${pos.y}px)` }}>
+      {customizeHost() && <p className="cz-hint">{CZ.hint}</p>}
+      <div className="cz-barrow">
+        <span
+          className="cz-grab"
+          aria-hidden
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            grab.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
+          }}
+          onPointerMove={(e) => {
+            const g = grab.current;
+            if (!g) return;
+            const x = Math.max(-window.innerWidth / 2 + 60, Math.min(window.innerWidth / 2 - 60, e.clientX - g.x));
+            setPos({ x, y: Math.max(90 - window.innerHeight, Math.min(0, e.clientY - g.y)) });
+          }}
+          onPointerUp={() => (grab.current = null)}
+        >⠿</span>
+        <WorkspaceBar s={s} />
+        <i className="cz-div" />
+        {(["layout", ...CZ_TOOLS] as const).map((id) => (
+          <button key={id} className={`cz-tool ${card === id ? "on" : ""}`} data-cz={id} aria-pressed={card === id} onClick={() => openCustomize(id, true)}>
+            {ICONS[id]}
+            <span>{CZ.sections[id]}</span>
+          </button>
+        ))}
+        <i className="cz-div" />
+        <span className="cz-find">
           <label className="cz-search">
             {SEARCH_ICON}
             <input
@@ -165,48 +210,26 @@ export function CustomizeWindow({ s, section, onSection, onClose, account }: {
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && hits[0]) go(hits[0]);
-                if (e.key === "Escape" && q) {
+                if (e.key === "Escape") {
                   e.stopPropagation();
-                  setQ("");
+                  if (q) setQ("");
+                  else e.currentTarget.blur();
                 }
               }}
             />
           </label>
           {hits.length > 0 && (
-            <div className="cz-hits">
+            <span className="cz-hits">
               {hits.map((h) => (
                 <button key={h.id} data-hit={h.id} onClick={() => go(h)}>
                   <span>{h.label}</span>
                   <small>{sectionName(h.section)}</small>
                 </button>
               ))}
-            </div>
+            </span>
           )}
-          {CUSTOMIZE_SECTIONS.map((id) => (
-            <button key={id} className={section === id ? "on" : ""} data-cz={id} onClick={() => onSection(id)}>
-              {ICONS[id]}
-              <span>{CZ.sections[id]}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="cz-main">
-          <div className="cz-head">
-            <h2>{CZ.sections[section]}</h2>
-            {reset && (
-              <button className="cz-reset" data-reset={section} disabled={isDefault} title={CZ.resetTip(CZ.sections[section])} onClick={reset.reset}>
-                {RESET_ICON}
-                <span>{CZ.reset}</span>
-              </button>
-            )}
-          </div>
-          {section === "layout" && <LayoutSection s={s} account={account} onClose={onClose} />}
-          {section === "toolbar" && <div data-setting="toolbar"><p className="cz-note cz-livehint">{CZ.liveToolbar}</p><ToolbarCustomizerBody s={s} /></div>}
-          {section === "headers" && <TracksSection s={s} />}
-          {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
-          {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
-          {section === "theme" && <ThemeSection s={s} />}
-          {section === "prefs" && <PrefsSection s={s} />}
-        </div>
+        </span>
+        <button className="b cz-done" data-cz-done onClick={onClose}>{CZ.done}</button>
       </div>
     </div>
   );
@@ -219,9 +242,8 @@ const ICON_SHARE = <svg viewBox="0 0 14 14" aria-hidden><path d="M7 9V2M4.5 4.5 
 const ICON_BROWSE = <svg viewBox="0 0 14 14" aria-hidden><rect x="2" y="2" width="4" height="4" rx=".6" /><rect x="8" y="2" width="4" height="4" rx=".6" /><rect x="2" y="8" width="4" height="4" rx=".6" /><rect x="8" y="8" width="4" height="4" rx=".6" /></svg>;
 
 /**
- * De workspace bovenin Customize, boven de onderdelen (Jasper, 10-12-2026: "behoort die indeling niet gewoon tot
- * Workspace"): alles wat je hieronder instelt hoort bij de workspace die hier staat. Kiezen, bewaren onder een naam,
- * delen, gedeelde bekijken en een eigen workspace weggooien.
+ * De workspace vooraan in de balk (Jasper, 10-12-2026: "behoort die indeling niet gewoon tot Workspace"): alles wat je
+ * in Customize verandert hoort bij de workspace die hier staat. Kiezen, bewaren, delen, bekijken en weggooien.
  */
 function WorkspaceBar({ s }: { s: StudioDict }) {
   const ws = useWorkspaces();
@@ -234,7 +256,6 @@ function WorkspaceBar({ s }: { s: StudioDict }) {
   };
   return (
     <div className="cz-wsbar" data-setting="workspace" title={CZ.wsIntro}>
-      <span className="cz-wsl">{CZ.workspace}</span>
       <Select value={ws.active} className="cz-wssel" onChange={(e) => {
         const w = all.find((x) => x.id === e.target.value);
         if (w) applyWorkspace(w, host?.applyStudio);
@@ -254,42 +275,13 @@ function WorkspaceBar({ s }: { s: StudioDict }) {
   );
 }
 
-function LayoutSection({ s, account, onClose }: { s: StudioDict; account: boolean; onClose(): void }) {
+/** Beginnen vanuit een DAW, bewaren als bestand en alles terugzetten; panelen en de balk sleep je gewoon. */
+function LayoutCard({ s, account }: { s: StudioDict; account: boolean }) {
   const l = useLayout();
-  const host = customizeHost();
   return (
-    <div className="cz-lay cz-col">
-      <Group id="start" title={CZ.general}>
-        <div className="laybar cz-laybar">
-          <LayoutControls s={s} l={l} />
-        </div>
-        <small className="cz-note">{account ? s.laySynced : s.layLocal}</small>
-      </Group>
-      <Group id="panels" title={CZ.panels}>
-        {PANELS.map((p) => {
-          const at = l.left.includes(p) ? "left" : l.right.includes(p) ? "right" : "hidden";
-          const put = (side: "left" | "right" | "hidden") => setLayout(movePanel(layoutNow(), p, side === "hidden" ? null : side));
-          return (
-            <div key={p} className="cz-pr" data-panel-row={p}>
-              <Field name={panelName(p, s)} setting={`panel.${p}`} title={sideOf(l, p) === "left" ? s.layLeft : s.layRight}>
-                <Seg values={["left", "right", "hidden"] as const} value={at} label={(v) => (v === "left" ? s.layLeft : v === "right" ? s.layRight : CZ.hidden)} onPick={put} />
-              </Field>
-            </div>
-          );
-        })}
-        {host && (
-          <button
-            className="b cz-arrange"
-            onClick={() => {
-              onClose();
-              host.arrangePanels();
-            }}
-          >{CZ.arrange}</button>
-        )}
-      </Group>
-      <Group id="takes" title={CZ.takes}>
-        <CompingRow label={s.compingStyle} />
-      </Group>
+    <div className="cz-lay">
+      <LayoutControls s={s} l={l} />
+      <small className="cz-note">{account ? s.laySynced : s.layLocal}</small>
     </div>
   );
 }
@@ -320,11 +312,4 @@ function PrefsSection({ s }: { s: StudioDict }) {
       </p>
     </div>
   );
-}
-
-/** Welk onderdeel open is en of het venster open is: state voor StudioMenus. */
-export function useCustomizeState(initial: () => CustomizeSection) {
-  const [open, setOpen] = useState(false);
-  const [section, setSection] = useState<CustomizeSection>(initial);
-  return { open, setOpen, section, setSection };
 }

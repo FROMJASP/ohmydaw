@@ -14,8 +14,7 @@ await p.waitForTimeout(1500);
 // Customize > Mouse: Shift vasthouden licht "Drag off the grid" op.
 await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section: "mouse" } })));
 await p.waitForTimeout(400);
-await p.locator(".czwin").getByText("Mouse", { exact: true }).first().click();
-await p.waitForTimeout(200);
+ok((await p.locator(".czbar").count()) === 0, "Mouse los openen zet de stand niet aan");
 ok(await p.locator(".mousemods .row.held").count() === 0, "niets vast: niets licht op");
 await p.keyboard.down("Shift");
 await p.waitForTimeout(100);
@@ -24,7 +23,7 @@ ok(lit.includes("Drag off the grid"), "Shift vast: Drag off the grid licht op", 
 await p.keyboard.up("Shift");
 await p.waitForTimeout(100);
 ok(await p.locator(".mousemods .row.held").count() === 0, "losgelaten: niets meer");
-await p.locator(".czwin [data-cz-done]").click();
+await p.locator(".czwin [data-cz-close]").click();
 await p.waitForTimeout(300);
 
 // Piano roll: een blok, dan Shift-klik (los) en Alt-klik (op het raster).

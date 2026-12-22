@@ -1,8 +1,7 @@
 "use client";
 
 // Eén keuze van het uiterlijk als een rij compacte knoppen (8-12-2026, ronde "rustig en eerlijk"; tot dan grote tegels met
-// een natekening). Aanwijzen of focus zet de waarde al op <html>: de studio erachter en het echte voorbeeld in Customize
-// (RealPreview.tsx) tonen hem meteen; weggaan zet terug. Elke keuze staat op één plek (docs/customize.md).
+// een natekening). Aanwijzen of focus zet de waarde al op <html>: de studio ernaast toont hem meteen; weggaan zet terug. Elke keuze staat op één plek (docs/customize.md).
 
 import { useEffect } from "react";
 import { TH } from "@/i18n/themes";

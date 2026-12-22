@@ -355,7 +355,7 @@ function peaksOf(take: Take, offset: number, length: number, cols: number, rev: 
  */
 export const DEMO_TAKE = "__cz-demo:";
 const demoCache = new Map<string, Peaks>();
-function demoPeaks(id: string, cols: number): Peaks {
+export function demoPeaks(id: string, cols: number): Peaks {
   const key = `${id}|${cols}`;
   const have = demoCache.get(key);
   if (have) return have;

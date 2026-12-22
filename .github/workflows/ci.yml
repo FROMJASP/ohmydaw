@@ -68,6 +68,11 @@ jobs:
           dir=$(ls -d asiosdk/*/ | head -1)
           echo "CPAL_ASIO_DIR=$(cygpath -w "$PWD/$dir")" >> "$GITHUB_ENV"
           echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
+          # Sinds SDK 2.3.5 (10-12-2026) schrijven de headers "host/pc/asiolist.h", dus vanaf de hoofdmap van de SDK; asio-sys
+          # geeft alleen de submappen mee. CL geldt voor de compiler, de andere voor bindgen.
+          root=$(cygpath -m "$PWD/$dir")
+          echo "CL=/I${root%/}" >> "$GITHUB_ENV"
+          echo "BINDGEN_EXTRA_CLANG_ARGS=-I${root%/}" >> "$GITHUB_ENV"
       - run: cargo test -p ohmydaw-engine --features asio chnames
       - run: cargo run -p ohmydaw-engine --features asio --example channames
 

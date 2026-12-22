@@ -40,10 +40,10 @@ await p.locator(".thm-c", { hasText: "Timeline" }).locator(".thm-hex").fill("#12
 await p.waitForTimeout(200);
 ok((await bgOf(".studio .edit")) === "rgb(18, 52, 86)", "een kleur in de editor is meteen te zien");
 // Uiterlijk: per keuze een attribuut op html, bewaard in de indeling (dus per workspace).
-// Elke keuze op één plek: sporen en regions onder Tracks (sinds 0.235.0), meeschuiven onder Preferences.
-for (const [sec, row, btn, attr, val] of [["headers", "Clips", "Title bar", "clips", "bar"], ["headers", "Playhead", "With head", "playhead", "head"], ["prefs", "Scrolling", "Centered", "scroll", "center"], ["headers", "Density", "Compact", "density", "compact"]]) {
-  await p.locator(`.czwin [data-cz="${sec}"]`).click();
-  if (sec === "headers") await p.locator('.czwin [data-tracks-tab="edit"]').click();
+// Elke keuze op één plek: sporen en regions in hun eigen kaartje (22-12-2026), meeschuiven onder Preferences.
+for (const [sec, row, btn, attr, val] of [["regions", "Clips", "Title bar", "clips", "bar"], ["timeline", "Playhead", "With head", "playhead", "head"], ["prefs", "Scrolling", "Centered", "scroll", "center"], ["header", "Density", "Compact", "density", "compact"]]) {
+  await p.evaluate((x) => window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section: x } })), sec);
+  await p.locator(`.czwin[data-section=${sec}]`).waitFor();
   await p.locator(".lk-row", { hasText: row }).getByRole("button", { name: btn, exact: true }).click();
   ok((await p.evaluate((a) => document.documentElement.dataset[a], attr)) === val, `uiterlijk ${row}: ${btn}`);
 }
@@ -51,8 +51,11 @@ const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-la
 ok(saved?.clips === "bar" && saved?.playhead === "head", "het uiterlijk staat in de indeling", JSON.stringify(saved));
 await p.locator(".czwin .tbwin-h b").click();
 await p.keyboard.press("Escape");
-await p.waitForTimeout(600);
-ok(!(await p.locator(".czwin[data-section=theme]").count()), "Esc sluit het venster");
+await p.waitForTimeout(300);
+ok(!(await p.locator(".czwin").count()), "Esc sluit het kaartje");
+await p.keyboard.press("Escape");
+await p.waitForTimeout(400);
+ok(!(await p.locator(".czbar").count()), "en nog eens de stand");
 
 // Herladen: het eigen thema staat er meteen (de CSS uit localStorage, vóór React).
 await p.reload({ waitUntil: "domcontentloaded" });

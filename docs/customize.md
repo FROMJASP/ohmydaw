@@ -1,4 +1,45 @@
-# Eén Customize-venster
+# Customize
+
+**Stand sinds 22-12-2026: zie "Ronde 7: geen venster meer" direct hieronder. De rondes daarna zijn geschiedenis.**
+
+## Ronde 7: geen venster meer (22-12-2026)
+
+Jasper: "je hebt in de sessie die je opend hebt geen takes, dan kun je niet goed zien wat je precies verandert ... Layout
+moet te veranderen zijn door te slepen ... Eigenlijk zie ik het zo ontworpen dat het customize scherm rechts niet eens nodig
+is om te customizen".
+
+- **De stand** (`customizeLayout`, `openCustomize()`): de studio blijft waar hij is. Onderin een balk (`CustomizeBar`,
+  `.czbar`, te verslepen): workspace, Layout, Theme, Mouse, Keys, Preferences, zoeken, Done.
+- **Aanklikken wat je wilt veranderen**: `hit()` in EditWindow zegt wat het is, zijn keuzes staan in één kaartje ernaast
+  (`CustomizeCard`, `.czwin[data-section]`).
+
+| Klik op | Kaartje | Inhoud |
+|---|---|---|
+| een onderdeel van spoorkop, balk of strook | geen | aan of uit |
+| spoorkop | `header` | Like (DAW), kant, knopvolgorde, onderdelen, dichtheid, knopvorm, naam, kleurstrook |
+| region | `regions` | clipstijl, titel, golfvorm, hoeken, marge |
+| tijdlijn, liniaal | `timeline` | raster, selectie, playhead |
+| takebaan, comp-balk | `takes` | comping-stijl |
+| piano roll | `roll` | aanslag |
+| mixerstrook | `mixer` | Like (DAW), breedte, vakken |
+| knop in de balk | `layout`, `theme`, `mouse`, `keys`, `prefs` | start from, export, import, reset; kleuren; de rest |
+
+- **Slepen**: panelen (`PanelOverlay`, dezelfde `usePanelDrag` als aan hun kop; verborgen panelen aan de rand), blokken in de
+  balk, en de hele balk aan zijn greep (`.czgrip`). De onderdelen Layout en Toolbar, de oude sleepstand (`LayoutBar`,
+  `DropZone`) en de nagebootste voorbeelden (`RealPreview`, `ToolbarCustomizer`, `HeaderCustomizer`) zijn weg.
+- **Voorbeeldtakes** (`DemoTakes.tsx`): heeft geen spoor zijn takes open, dan staat er in de stand een voorbeeldspoor onder
+  je sporen. Alleen beeld, met dezelfde `Clip` (`TakeClip.tsx`) en `compStyle` als echte takes; nooit in `data`, dus niet
+  bewaard, niet te horen, niet in de export.
+- **Theme, Mouse, Keys en Preferences** openen ook los (menu, sneltoets) en zetten de stand dan niet aan (`CZ_TOOLS`,
+  `nextCustomize` in customize.ts).
+- Esc sluit eerst het kaartje, dan de stand. Een kaartje uit een menu of zoekresultaat (`reveal`) haalt het ding in beeld.
+- Reset per kaartje: `CARD_KEYS` en `resetCard` in trackPresets.ts.
+- **Een nieuwe instelling**: `data-setting` in precies één kaartje, een regel in `settingsIndex`, en bij `Look` ook in
+  `CARD_KEYS`. **Een nieuw ding op het scherm** met eigen keuzes: een plek in `CZ_PLACES`, `hit()` en `CustomizeCard`.
+- Takebanen hadden een kop van 56 px en een tijdlijn van 34 (gat ertussen); gelijk gemaakt, test in compstyles.mjs.
+- Testen: `tests/e2e/customize.mjs`, `czmode.mjs`, `compstyles.mjs`.
+
+## Ronde 1: één venster
 
 5-12-2026, app 0.224.0. Jasper: "We hebben nu verschillende soorten customise schermen maar ik stel voor dat we dit in 1
 scherm maken." "Workspace" is het geheel van al je aanpassingen; zo heet het overkoepelend.

@@ -1,253 +1,257 @@
-// Eén Customize-venster (5-12-2026): links de onderdelen, rechts de instellingen. Rechtsklik > Customize… opent op het
-// juiste onderdeel; Preferences en Keyboard shortcuts openen hun onderdeel (nog eens: dicht); Esc sluit; de oude losse
-// vensters bestaan niet meer; de balk verandert meteen mee.
+// Customize zonder venster (22-12-2026, Jasper: "eigenlijk zie ik het zo ontworpen dat het customize scherm rechts niet eens
+// nodig is"). De stand geeft een balk onderin; klik op een ding en zijn keuzes staan in een kaartje ernaast. Theme, Mouse,
+// Keys en Preferences openen ook los, zonder de stand. De stand zelf (slepen, aan en uit): czmode.mjs.
 import { done, newProject, ok, open } from "./lib.mjs";
 
 const { ctx, p, errors } = await open({ width: 1600, height: 950 });
 await ctx.addInitScript(() => localStorage.setItem("ohmydaw-test", "1"));
 await newProject(p);
+const wait = (ms = 250) => p.waitForTimeout(ms);
 const cmd = (id) => p.evaluate((x) => window.__ohmydawTest.cmd(x), id);
-// Preferences en Keyboard shortcuts horen bij StudioMenus (ook op Projects): via hun menu-item.
 const menu = (id) => p.evaluate((x) => window.__ohmydawTest.menu(`cmd:${x}`), id);
+const show = async (x) => {
+  await p.evaluate((x) => window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section: x } })), x);
+  await wait();
+};
 const win = p.locator(".czwin");
-const section = () => win.getAttribute("data-section");
+const bar = p.locator(".czbar");
+const section = async () => ((await win.count()) ? win.getAttribute("data-section") : null);
+const mode = () => p.evaluate(() => document.documentElement.classList.contains("cz-mode"));
 
-await cmd("customizeLayout");
-await p.waitForTimeout(300);
-ok((await win.count()) === 1, "Customize gaat open");
-ok((await win.locator(".cz-nav button").count()) === 7, "zeven onderdelen", await win.locator(".cz-nav button").count());
-ok((await section()) === "layout", "eerste keer op Layout", await section());
-// De workspace staat bovenin, boven de onderdelen (10-12-2026): geen eigen onderdeel meer.
-ok((await win.locator(".cz-wsbar .osel.cz-wssel").count()) === 1 && (await win.locator('[data-cz="workspace"]').count()) === 0, "workspace bovenin, geen onderdeel Workspace");
-
-// Toolbar: in de Customize-stand (ronde 5) zet een klik in de echte balk het stemapparaat uit en weer aan.
-await win.locator('[data-cz="toolbar"]').click();
-const tunerBlk = p.locator(".tools.cz-live [data-czb=tuner]");
-const tunerOff = async () => (await tunerBlk.getAttribute("data-off")) !== null;
-ok((await tunerBlk.count()) === 1 && !(await tunerOff()), "stemapparaat staat in de balk");
-await tunerBlk.click();
-await p.waitForTimeout(200);
-ok(await tunerOff(), "een klik in de balk zet hem uit (gedimd zolang Customize open is)");
-await tunerBlk.click();
-await p.waitForTimeout(200);
-ok(!(await tunerOff()), "en weer aan");
-
-// Esc sluit; het onderdeel blijft onthouden.
-await p.keyboard.press("Escape");
-await p.waitForTimeout(200);
-ok((await win.count()) === 0, "Esc sluit Customize");
-await cmd("customizeLayout");
-await p.waitForTimeout(200);
-ok((await section()) === "toolbar", "opent waar je was", await section());
-await cmd("customizeLayout");
-await p.waitForTimeout(200);
-ok((await win.count()) === 0, "de sneltoets nog eens sluit");
-
-// Rechtsklik op een spoorkop > Customize… opent op Track headers.
-await p.locator(".lane.trk[data-track]:not(.special) .hd .nm").first().click({ button: "right" });
-await p.locator(".ctxmenu").getByText("Customize…", { exact: true }).click();
-await p.waitForTimeout(300);
-ok((await section()) === "headers", "rechtsklik spoorkop opent Track headers", await section());
-// Het voorbeeld is de echte studio (8-12-2026): echte spoorkoppen met een canvas, geen natekening.
-ok((await win.locator('[data-preview="edit"] .lane.trk > .hd.th .th-btns .b.solo').count()) === 3 && (await win.locator('[data-preview="edit"] canvas.czlane').count()) === 3, "voorbeeld met drie echte sporen");
-ok((await win.locator(".cz-main svg.mini, .cz-main .lk-pv").count()) === 0, "geen getekende tegels meer");
-
-// Preferences en Keyboard shortcuts.
+// Losse kaartjes: geen stand, dezelfde sneltoets sluit.
 await menu("preferences");
-await p.waitForTimeout(200);
-ok((await section()) === "prefs", "Preferences opent zijn onderdeel", await section());
+await wait();
+ok((await section()) === "prefs" && !(await mode()) && (await bar.count()) === 0, "Preferences opent los, de studio blijft gewoon werken", await section());
 ok((await win.locator(".src a").count()) >= 1, "link naar de broncode staat er (AGPL)");
 await menu("hotkeys");
-await p.waitForTimeout(200);
+await wait();
 ok((await section()) === "keys", "Keyboard shortcuts opent Keys", await section());
 ok((await win.locator(".hkpanel").count()) === 1 && (await win.locator(".hkpanel .mousemods").count()) === 0, "Keys zonder de muis");
-await win.locator('[data-cz="mouse"]').click();
-ok((await win.locator(".mousemods").count()) === 1, "Mouse als eigen onderdeel");
 await menu("hotkeys");
-await p.waitForTimeout(200);
-ok((await section()) === "keys", "andere sneltoets wisselt van onderdeel", await section());
-await menu("hotkeys");
-await p.waitForTimeout(200);
+await wait();
 ok((await win.count()) === 0, "dezelfde sneltoets nog eens sluit");
 
-// Layout: de browser links zetten en weer verbergen.
+// De stand: de balk, de studio blijft even breed, geen paneel.
+const width = () => p.evaluate(() => document.querySelector(".studio").getBoundingClientRect().width);
+const w0 = await width();
 await cmd("customizeLayout");
-await win.locator('[data-cz="layout"]').click();
-await win.locator('[data-panel-row="browser"] button', { hasText: "Left" }).click();
-await p.waitForTimeout(300);
-ok((await p.locator('[data-panel="browser"]').count()) === 1, "Layout zet de browser neer");
-await win.locator('[data-panel-row="browser"] button', { hasText: "Hidden" }).click();
-await p.waitForTimeout(300);
-ok((await p.locator('[data-panel="browser"]').count()) === 0, "en verbergt hem");
+await wait(400);
+ok((await mode()) && (await bar.count()) === 1 && (await win.count()) === 0, "Customize: alleen de balk");
+ok((await width()) === w0, "de studio schuift niet opzij");
+const bb = await bar.boundingBox();
+ok(bb.x >= 0 && bb.x + bb.width <= 1600 && bb.height < 80, "de balk past op één regel", JSON.stringify(bb));
+await bar.locator(".cz-grab").hover();
+await p.mouse.down();
+await p.mouse.move(bb.x + 200, bb.y - 300, { steps: 6 });
+await p.mouse.up();
+ok((await bar.boundingBox()).y < bb.y - 200, "de balk is te verslepen");
 
-// Workspace bovenin: Voice-over kiezen en terug.
-const wsPick = async (name) => {
-  await win.locator(".cz-wsbar .osel.cz-wssel").click();
-  await p.locator(".selmenu [role=option]", { hasText: name }).first().click();
-  await p.waitForTimeout(300);
+// Aanklikken: spoorkop, tijdlijn, takes (voorbeeldspoor), en het kaartje blijft in beeld.
+const inView = async (what) => {
+  const b = await win.boundingBox();
+  ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1600 && b.y + b.height <= 950, `${what}: kaartje helemaal in beeld`, JSON.stringify(b));
 };
-await wsPick("Voice-over");
-ok(((await win.locator(".cz-wsbar .osel.cz-wssel").textContent()) ?? "").includes("Voice-over"), "Voice-over is actief");
-await wsPick("Default");
-ok(((await win.locator(".cz-wsbar .osel.cz-wssel").textContent()) ?? "").includes("Default"), "Default weer actief");
+const lane = p.locator(".workmain .lane.trk[data-track]:not(.special)").first();
+await lane.locator(".hd .nm").click();
+await wait();
+ok((await section()) === "header", "klik op een spoorkop: Track header", await section());
+await inView("spoorkop");
+{
+  const c = await win.boundingBox(), h = await lane.locator("> .hd").boundingBox();
+  ok(c.x + c.width <= h.x + 1 || c.x >= h.x + h.width - 1, "het kaartje valt niet over de spoorkop", JSON.stringify([c, h]));
+}
+await lane.locator(".tl").click({ position: { x: 200, y: 20 } });
+await wait();
+ok((await section()) === "timeline", "klik op de tijdlijn: Timeline", await section());
+const demo = p.locator("[data-cz-demo]");
+ok((await demo.count()) === 1, "zonder eigen takes staat er een voorbeeld");
+await demo.locator(".take:not(.compbar) .tl").first().click({ position: { x: 200, y: 10 } });
+await wait();
+ok((await section()) === "takes", "klik op een voorbeeldtake: Takes", await section());
+await inView("takes");
+const names = () => demo.locator(".take:not(.compbar) .tname").allTextContents();
+const newest = await names();
+await win.locator('[data-comping="logic"]').click();
+await wait();
+ok((await demo.locator(".tname.tag").count()) === 3 && (await demo.locator(".cletter").count()) === 1, "Logic: het voorbeeld toont gekleurde labels en een letter");
+await win.locator('[data-comping="cubase"]').click();
+await wait();
+ok(JSON.stringify(await names()) !== JSON.stringify(newest) && (await demo.locator(".dim.grey").count()) > 0, "Cubase: oudste boven, ongebruikt zonder kleur", JSON.stringify(await names()));
+await win.locator('[data-reset="takes"]').click();
+await wait();
+ok(JSON.stringify(await names()) === JSON.stringify(newest), "Reset zet Takes terug");
+const saved = await p.evaluate(() => Object.keys(localStorage).filter((k) => localStorage.getItem(k)?.includes("__cz-demo")));
+ok(saved.length === 0, "het voorbeeld wordt nergens bewaard");
+await demo.locator(".lane.trk .czlane").first().waitFor();
 
-// Delen staat op één plek: bovenin bij de workspace, niet meer in het View-menu.
-ok((await win.locator("[data-ws-share]").count()) === 1 && (await win.locator("[data-ws-browse]").count()) === 1 && (await win.locator("[data-ws-save]").count()) === 1, "bovenin: bewaren, delen, gedeelde bekijken");
-await p.keyboard.press("Escape");
-await p.locator(".appbar button.m", { hasText: /^View$/ }).click();
-ok((await p.locator(".viewdrop", { hasText: "Share this workspace" }).count()) === 0, "het View-menu heeft geen deelregels meer");
-await p.locator(".appbar button.m", { hasText: /^View$/ }).click();
-await cmd("customizeLayout");
-await p.waitForTimeout(200);
-
-// Edit-menu in de kopbalk, ook in de Mix.
-await p.keyboard.press("Escape");
-await cmd("showMix");
-await p.waitForTimeout(300);
-await p.locator(".appbar button.m", { hasText: /^Edit$/ }).click();
-await p.locator(".appbar .drop button", { hasText: "Undo History" }).click();
-await p.waitForTimeout(300);
-ok((await p.locator(".edwin.uh").count()) === 1, "Mix: Undo History via het Edit-menu");
-await p.keyboard.press("Escape");
+// Region: klik op een voorbeeldregion hoort bij takes of regions, het kaartje Regions opent via zoeken.
+await bar.locator(".cz-search input").fill("corners");
+await wait(150);
+ok((await bar.locator('.cz-hits [data-hit="look.corners"]').count()) === 1, "zoeken vindt Corners");
+await bar.locator(".cz-search input").press("Enter");
+await wait(300);
+ok((await section()) === "regions", "Enter opent Regions", await section());
+// Zoeken naar een vak van de strook brengt de Mix in beeld.
+await bar.locator(".cz-search input").fill("sections");
+await bar.locator(".cz-search input").press("Enter");
+await wait(500);
+ok((await section()) === "mixer" && (await p.locator(".workmain .mixer, .mixmain .mixer").count()) >= 1, "Sections: het kaartje Mixer strip, met de Mix erbij", await section());
+await p.locator(".mixer .strip .plate, .mixer .strip .nm").first().click();
+await wait();
+ok((await section()) === "mixer", "klik op een strook: Mixer strip");
 await cmd("showEdit");
-await cmd("customizeLayout");
-await p.waitForTimeout(200);
+await wait(400);
 
-// Eén plek per instelling (6-12-2026): elke data-setting staat in precies één onderdeel, en alles uit de zoeklijst
-// staat ook echt in zijn onderdeel.
+// Esc: eerst het kaartje, dan de stand. De sneltoets sluit alles.
+await p.keyboard.press("Escape");
+await wait();
+ok((await win.count()) === 0 && (await mode()), "Esc sluit eerst het kaartje");
+await p.keyboard.press("Escape");
+await wait();
+ok(!(await mode()) && (await demo.count()) === 0, "dan de stand, het voorbeeld is weg");
+await cmd("customizeLayout");
+await wait();
+await cmd("customizeLayout");
+await wait();
+ok(!(await mode()), "de sneltoets nog eens sluit");
+
+// Rechtsklik op een spoorkop > Customize… opent zijn kaartje.
+await lane.locator(".hd .nm").click({ button: "right" });
+await p.locator(".ctxmenu").getByText("Customize…", { exact: true }).click();
+await wait(300);
+ok((await section()) === "header" && (await mode()), "rechtsklik spoorkop > Customize…", await section());
+
+// Workspace in de balk: Voice-over kiezen en terug.
+const wsPick = async (name) => {
+  await bar.locator(".osel.cz-wssel").click();
+  await p.locator(".selmenu [role=option]", { hasText: name }).first().click();
+  await wait(300);
+};
+const ws = async () => (await bar.locator(".osel.cz-wssel").textContent()) ?? "";
+await wsPick("Voice-over");
+ok((await ws()).includes("Voice-over"), "Voice-over is actief");
+await wsPick("Default");
+ok((await ws()).includes("Default"), "Default weer actief");
+ok((await bar.locator("[data-ws-share]").count()) === 1 && (await bar.locator("[data-ws-browse]").count()) === 1 && (await bar.locator("[data-ws-save]").count()) === 1, "bewaren, delen, gedeelde bekijken");
+
+// Eén plek per instelling: elke data-setting staat in precies één kaartje, en alles uit de zoeklijst staat daar ook echt.
 const seen = {};
-for (const sec of ["layout", "toolbar", "headers", "mouse", "keys", "theme", "prefs"]) {
-  await win.locator(`[data-cz="${sec}"]`).click();
-  await p.waitForTimeout(150);
-  for (const tab of sec === "headers" ? ["edit", "mixer"] : [null]) {
-    if (tab) await win.locator(`[data-tracks-tab="${tab}"]`).click();
-    for (const id of await win.locator(".cz-main [data-setting]").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.setting))])) {
-      ok(!seen[id] || seen[id] === sec, `${id} staat op één plek`, `${seen[id]} en ${sec}`);
-      seen[id] = sec;
-    }
+for (const sec of ["header", "regions", "timeline", "takes", "roll", "mixer", "layout", "theme", "mouse", "keys", "prefs"]) {
+  await show(sec);
+  ok((await section()) === sec, `kaartje ${sec}`, await section());
+  await inView(sec);
+  for (const id of await win.locator("[data-setting]").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.setting))])) {
+    ok(!seen[id], `${id} staat op één plek`, `${seen[id]} en ${sec}`);
+    seen[id] = sec;
   }
 }
-const index = await p.evaluate(() => window.__czIndex.map((e) => [e.id, e.section]));
-// De workspace staat bovenin, buiten de onderdelen: daar precies één keer.
-for (const [id, sec] of index) {
-  if (sec === "workspace") ok((await win.locator(`.cz-wsbar[data-setting="${id}"]`).count()) === 1 && !seen[id], `${id} staat bovenin`);
-  else ok(seen[id] === sec, `${id} staat onder ${sec}`, seen[id]);
+for (const [id, sec] of await p.evaluate(() => window.__czIndex.map((e) => [e.id, e.section]))) {
+  if (sec === "workspace") ok((await bar.locator(`[data-setting="${id}"]`).count()) === 1 && !seen[id], `${id} staat in de balk`);
+  else ok(seen[id] === sec, `${id} staat in ${sec}`, seen[id]);
 }
-ok(!Object.keys(seen).some((k) => k.startsWith("look.") && seen[k] === "theme"), "Theme heeft alleen kleuren (6-12-2026)");
-ok(seen["look.clips"] === "headers" && seen["look.strip"] === "headers" && seen["look.mixWidth"] === "headers" && seen["look.scroll"] === "prefs", "sporen en regions onder Tracks, meeschuiven onder Preferences");
-ok((await p.locator(".czwin .lc.parts, .czwin .acc").count()) === 0, "geen onderdelen van de kop of accent onder Layout");
+ok(!Object.keys(seen).some((k) => k.startsWith("look.") && seen[k] === "theme"), "Theme heeft alleen kleuren");
 
-// Zoeken over alle onderdelen: Enter springt erheen.
-await win.locator(".cz-search input").fill("track color");
-await p.waitForTimeout(150);
-ok((await win.locator('.cz-hits [data-hit="look.strip"]').count()) === 1, "zoeken vindt Track color");
-await win.locator(".cz-search input").press("Enter");
-await p.waitForTimeout(300);
-ok((await section()) === "headers", "Enter opent Tracks", await section());
-// Zoeken naar iets in de andere tab wisselt de tab.
-await win.locator(".cz-search input").fill("sections");
-await p.waitForTimeout(150);
-await win.locator(".cz-search input").press("Enter");
-await p.waitForTimeout(300);
-ok((await win.locator('[data-tracks-tab="mixer"]').getAttribute("aria-selected")) === "true", "zoeken naar Sections opent Mixer tracks");
-await win.locator('[data-tracks-tab="edit"]').click();
-
-// Terugzetten per onderdeel.
-const reset = win.locator('[data-reset="headers"]');
+// Terugzetten per kaartje: alleen dat kaartje.
+await cmd("showEdit");
+await show("regions");
+await win.locator('[data-setting="look.corners"] [data-v="round"]').click();
+await show("header");
+const reset = win.locator('[data-reset="header"]');
+ok(await reset.isDisabled(), "spoorkop is nog standaard");
 await win.locator('[data-setting="look.density"] .lk-tile[data-v="roomy"]').click();
-await p.waitForTimeout(150);
-ok((await p.evaluate(() => document.documentElement.dataset.density)) === "roomy" && !(await reset.isDisabled()), "Roomy, Reset kan");
+await wait(150);
+const data = (k) => p.evaluate((k) => document.documentElement.dataset[k], k);
+ok((await data("density")) === "roomy" && !(await reset.isDisabled()), "Roomy, Reset kan");
 await reset.click();
-await p.waitForTimeout(150);
-ok((await p.evaluate(() => document.documentElement.dataset.density)) === "normal" && (await reset.isDisabled()), "Reset zet de spoorkop terug");
+await wait(150);
+ok((await data("density")) === "normal" && (await reset.isDisabled()), "Reset zet de spoorkop terug");
+ok((await data("corners")) === "round", "en laat Regions staan");
+await show("regions");
+await win.locator('[data-reset="regions"]').click();
 
-// Presets "zoals in" een DAW, per tab (6-12-2026, Jasper: "In ableton ziet een track er in je edit window bijv heel anders
-// uit dan in pro tools").
-await win.locator('[data-preset="logic"]').click();
-await p.waitForTimeout(150);
+// Presets "zoals in" een DAW, voor de sporen en voor de strook.
 const css = (v) => p.evaluate((x) => getComputedStyle(document.documentElement).getPropertyValue(x).trim(), v);
+const ds = () => p.evaluate(() => ({ w: document.documentElement.dataset.mixw, h: document.documentElement.dataset.mixhide }));
+await show("header");
+await win.locator('[data-preset="logic"]').click();
+await wait(150);
 ok((await css("--o-mute")) === "0" && (await css("--o-rec")) === "2", "Logic: M S R I", `${await css("--o-mute")} ${await css("--o-rec")}`);
 ok((await win.locator('[data-preset="logic"]').getAttribute("aria-pressed")) === "true", "de gekozen preset licht op");
-await win.locator('[data-tracks-tab="mixer"]').click();
+await show("mixer");
 await win.locator('[data-preset="ableton"]').click();
-await p.waitForTimeout(150);
-const ds = () => p.evaluate(() => ({ w: document.documentElement.dataset.mixw, h: document.documentElement.dataset.mixhide }));
+await wait(150);
 ok(JSON.stringify(await ds()) === JSON.stringify({ w: "narrow", h: "ins" }), "Ableton-mixer: smal, zonder inserts", JSON.stringify(await ds()));
 ok((await css("--o-mute")) === "0", "de mixer-preset laat Edit staan");
-// Vakken verzetten en verbergen.
 await win.locator('[data-ord="snd"] .ord-t').click();
-await p.waitForTimeout(100);
+await wait(100);
 ok((await ds()).h === "ins snd", "Sends verbergen", (await ds()).h);
 await win.locator('[data-ord="fd"] .ord-mv').first().click();
-await p.waitForTimeout(100);
+await wait(100);
 const order = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look.mixOrder.join(" "));
 ok(order === "io snd pn fd bt ins", "Fader een plek omhoog", order);
 // Een DAW-thema zet de sporen van zijn DAW.
-await win.locator('[data-cz="theme"]').click();
+await bar.locator('[data-cz="theme"]').click();
+await wait();
 await win.locator(".thm-row", { hasText: "Classic Pro Dark" }).click();
-await p.waitForTimeout(200);
+await wait(200);
 ok(JSON.stringify(await ds()) === JSON.stringify({ w: "normal", h: "" }) && (await css("--o-rec")) === "0", "Classic Pro Dark zet de Pro Tools-sporen");
 ok((await win.locator('[data-look-from="classic-pro-dark"]').count()) === 1, "Theme zegt dat de Pro Tools-sporen in gebruik zijn");
-await win.locator('[data-cz="headers"]').click();
-await win.locator('[data-reset="headers"]').click();
-await p.waitForTimeout(150);
-await win.locator('[data-cz="theme"]').click();
+await show("header");
+await win.locator('[data-reset="header"]').click();
+await show("theme");
 ok((await win.locator("[data-use-look]").count()) === 1, "na Reset biedt Theme de Pro Tools-sporen weer aan");
 await win.locator(".thm-row", { hasText: "OhMyDAW Dark" }).click();
 
-// De studio ernaast is het voorbeeld (Customize-stand, ronde 5): aanwijzen en kiezen zie je in de echte sporen.
-await win.locator('[data-cz="headers"]').click();
-await win.locator('[data-tracks-tab="edit"]').click();
-await p.waitForTimeout(200);
-ok((await win.locator("[data-preview]").first().isHidden().catch(() => true)), "geen nagebootst voorbeeld in het paneel");
+// De studio is het voorbeeld: aanwijzen zie je in de echte sporen, weggaan zet terug.
+await cmd("showEdit");
+await show("header");
 const realCb = () => p.locator(".workmain .lane.trk .hd.th > .cb").first().evaluate((e) => e.getBoundingClientRect().width);
 const plain = await realCb();
 await win.locator('[data-setting="look.strip"] .lk-tile[data-v="wide"]').hover();
-await p.waitForTimeout(100);
-ok((await realCb()) === 12 && plain < 12, "aanwijzen Wide: de kleurstrook in de echte spoorkop wordt breed", `${plain} -> ${await realCb()}`);
-await win.locator('[data-setting="look.grid"] .lk-tile[data-v="tiles"]').hover();
-ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "tiles", "aanwijzen toont Bar tiles in de studio");
-await win.locator(".cz-head h2").hover();
-await p.waitForTimeout(250);
-ok((await p.evaluate(() => document.documentElement.dataset.grid)) === "lines", "weggaan zet terug");
-ok((await realCb()) === plain, "en de kleurstrook ook");
-await win.locator('[data-part="inserts"]').click();
-await p.waitForTimeout(150);
-ok((await p.locator(".workmain .tins").count()) >= 1, "Inserts aan: de echte spoorkoppen tonen ze");
-await win.locator('[data-part="inserts"]').click();
-// Theme: aanwijzen laat het thema al zien, weggaan zet terug.
-await win.locator('[data-cz="theme"]').click();
-await p.waitForTimeout(200);
-const bg = () => p.evaluate(() => getComputedStyle(document.querySelector(".studio")).getPropertyValue("--lanes").trim() || getComputedStyle(document.querySelector(".studio")).getPropertyValue("--bg15").trim());
+await wait(100);
+ok((await realCb()) === 12 && plain < 12, "aanwijzen Wide: de echte kleurstrook wordt breed", `${plain} -> ${await realCb()}`);
+await win.locator(".tbwin-h b").hover();
+await wait();
+ok((await realCb()) === plain, "weggaan zet terug");
+await show("theme");
+const bg = () => p.evaluate(() => getComputedStyle(document.querySelector(".studio")).getPropertyValue("--bg15").trim());
 const bg0 = await bg();
 await win.locator(".thm-row", { hasText: "OhMyDAW Light" }).hover();
-await p.waitForTimeout(200);
+await wait(200);
 ok((await bg()) !== bg0, "aanwijzen OhMyDAW Light kleurt de studio al", `${bg0} -> ${await bg()}`);
-await win.locator(".cz-head h2").hover();
-await p.waitForTimeout(200);
+await win.locator(".tbwin-h b").hover();
+await wait(200);
 ok((await bg()) === bg0, "weggaan zet het thema terug");
 
-// Menu's liggen boven Customize (7-12-2026: het View-menu en het titelmenu openden erachter, want .studio is een
-// eigen stapel en de menu's hadden z 50 en 300 tegen 1400 van zwevende vensters).
+// Menu's liggen boven Customize; Esc sluit eerst het menu.
 const onTop = (sel) => p.locator(sel).evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 0).map((e) => {
   const r = e.getBoundingClientRect();
   const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
   return e.contains(hit) ? "" : `${e.textContent?.trim().slice(0, 24)} onder ${hit?.className}`;
 }).filter(Boolean));
 await p.locator("button.m", { hasText: /^View$/ }).click();
-await p.waitForTimeout(150);
+await wait(150);
 const viewHidden = await onTop(".viewdrop button");
 ok((await p.locator(".viewdrop button").count()) > 5 && viewHidden.length === 0, "View-menu boven Customize", viewHidden.join("; "));
+ok((await p.locator(".viewdrop", { hasText: "Share this workspace" }).count()) === 0, "het View-menu heeft geen deelregels");
 await p.locator("button.m", { hasText: /^View$/ }).click();
 await p.locator(".appbar .ttl").first().click();
-await p.waitForTimeout(150);
+await wait(150);
 const ctxHidden = await onTop(".ctxmenu button");
 ok((await p.locator(".ctxmenu button").count()) > 0 && ctxHidden.length === 0, "titelmenu boven Customize", ctxHidden.join("; "));
 await p.keyboard.press("Escape");
-await p.waitForTimeout(100);
-ok((await win.count()) === 1, "Esc sluit eerst het menu, Customize blijft open");
+await wait(100);
+ok((await win.count()) === 1, "Esc sluit eerst het menu, het kaartje blijft open");
+await bar.locator("[data-cz-done]").click();
+await wait();
+ok((await win.count()) === 0 && !(await mode()), "Done sluit alles");
 
-// Geen oude losse vensters.
-ok((await p.locator(".thc.tbc:not(.czwin), .thc.thw:not(.czwin)").count()) === 0, "geen losse Customize-vensters meer");
+// Edit-menu in de kopbalk, ook in de Mix.
+await cmd("showMix");
+await wait(300);
+await p.locator(".appbar button.m", { hasText: /^Edit$/ }).click();
+await p.locator(".appbar .drop button", { hasText: "Undo History" }).click();
+await wait(300);
+ok((await p.locator(".edwin.uh").count()) === 1, "Mix: Undo History via het Edit-menu");
 await p.keyboard.press("Escape");
 await done(ctx, errors);

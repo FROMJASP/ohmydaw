@@ -1,6 +1,5 @@
-// De Customize-stand (9-12-2026, Jasper: "het moet niet in een scherm zijn maar het moet gewoon een soort mode zijn ...
-// dan kan je ook gelijk echt ervaren wat de impact van iets is"). Customize zit vast aan de rechterkant, de studio
-// schuift opzij, en de echte balk is aan te passen: klik zet aan of uit, slepen verplaatst een blok.
+// De Customize-stand (9 en 22-12-2026): de studio blijft waar hij is en is ter plekke aan te passen. De echte balk (klik aan
+// of uit, slepen verplaatst een blok, de greep verzet de hele balk), panelen slepen, spoorkoppen en mixerstroken.
 import { open, newProject, ok, done } from "./lib.mjs";
 
 const { ctx, p, errors } = await open();
@@ -11,14 +10,12 @@ const zones = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-la
 const tempo = () => p.evaluate(() => document.querySelector(".tempobox")?.textContent?.match(/\d+(\.\d+)?/)?.[0]);
 
 const w0 = await p.evaluate(() => document.querySelector(".studio").getBoundingClientRect().width);
-await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section: "toolbar" } })));
+await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: {} })));
 await p.waitForTimeout(400);
 ok(await p.evaluate(() => document.documentElement.classList.contains("cz-mode")), "Customize zet de stand aan");
 const w1 = await p.evaluate(() => document.querySelector(".studio").getBoundingClientRect().width);
-const panel = await p.locator(".czwin.docked").boundingBox();
-ok(w1 < w0 && panel && Math.abs(panel.x - w1) < 2, "de studio schuift opzij voor het paneel", `${w0} > ${w1}, paneel op ${panel?.x}`);
+ok(w1 === w0 && (await p.locator(".czwin").count()) === 0, "de studio blijft even breed, geen paneel", `${w0} > ${w1}`);
 ok(await p.locator(".tools.cz-live").count() === 1, "de echte balk is aan te passen");
-ok(await p.locator(".czwin .tbc-box").isHidden(), "geen nagebootste balk meer in het paneel");
 
 // Klik op het stemapparaat: uit (gedimd, blijft zichtbaar), nog eens: aan.
 const tuner = p.locator(".tools [data-czb=tuner]");
@@ -64,6 +61,41 @@ const z = await zones();
 ok(z?.left?.[0] === "tuner" && !z.right.includes("tuner"), "het stemapparaat staat nu vooraan links", JSON.stringify(z));
 ok(!(await hidden()).includes("tuner"), "slepen zet niets aan of uit");
 
+// De hele balk aan zijn greep naar onderen, en terug.
+const place = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").toolbar?.place ?? "top");
+const vp = p.viewportSize();
+const dragGrip = async (x, y) => {
+  const g = await p.locator(".tools .czgrip").boundingBox();
+  await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(x, y, { steps: 10 });
+  ok((await p.locator(".tbdrop").count()) === 1, "tijdens slepen licht de rand op");
+  await p.mouse.up();
+  await p.waitForTimeout(400);
+};
+await dragGrip(vp.width / 2, vp.height - 12);
+ok((await place()) === "bottom", "de balk aan de greep naar onderen", await place());
+await dragGrip(vp.width / 2, 40);
+ok((await place()) === "top", "en terug naar boven", await place());
+
+// Panelen: een verborgen paneel van de rand halen, naar de andere kant slepen, verbergen.
+const sides = () => p.evaluate(() => { const l = JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}"); return { left: l.left ?? [], right: l.right ?? [] }; });
+await p.locator(".prail button", { hasText: /inspector/i }).click();
+await p.waitForTimeout(400);
+const ov = p.locator('[data-layov="inspector"]');
+ok((await ov.count()) === 1 && (await sides()).left.includes("inspector"), "klik op de rand haalt de inspector terug", JSON.stringify(await sides()));
+const o = await ov.boundingBox();
+await p.mouse.move(o.x + o.width / 2, o.y + 60);
+await p.mouse.down();
+await p.mouse.move(vp.width / 2 + 100, o.y + 80, { steps: 6 });
+await p.mouse.move(vp.width - 20, o.y + 80, { steps: 8 });
+await p.mouse.up();
+await p.waitForTimeout(500);
+ok((await sides()).right.includes("inspector"), "de inspector naar rechts gesleept", JSON.stringify(await sides()));
+await ov.locator("button").last().click();
+await p.waitForTimeout(300);
+ok(!(await sides()).right.includes("inspector") && (await ov.count()) === 0, "× verbergt hem");
+
 // De echte spoorkop: Solo uit en weer aan, Phase (standaard uit) staat gedimd en gaat aan met een klik.
 const layoutParts = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").parts ?? {});
 const head = p.locator(".workmain .lane.trk .hd.th:has([data-thp])").first();
@@ -97,7 +129,7 @@ await p.evaluate(() => window.__ohmydawTest.cmd("toggleEditMix"));
 await p.waitForTimeout(400);
 
 // Klaar: de stand gaat uit, TAP blijft weg, de studio is weer breed.
-await p.locator(".czwin [data-cz-done]").click();
+await p.locator(".czbar [data-cz-done]").click();
 await p.waitForTimeout(400);
 ok(!(await p.evaluate(() => document.documentElement.classList.contains("cz-mode"))), "Done zet de stand uit");
 ok(await p.locator(".tools [data-tbi=tap]").count() === 0, "TAP blijft uit de balk");
@@ -105,7 +137,7 @@ ok(await p.locator(".workmain .lane.trk [data-thp]").count() === 0, "buiten de s
 const w2 = await p.evaluate(() => document.querySelector(".studio").getBoundingClientRect().width);
 ok(Math.abs(w2 - w0) < 2, "de studio is weer even breed");
 // Esc sluit de stand ook.
-await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: { section: "theme" } })));
+await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: {} })));
 await p.waitForTimeout(300);
 await p.keyboard.press("Escape");
 await p.waitForTimeout(300);

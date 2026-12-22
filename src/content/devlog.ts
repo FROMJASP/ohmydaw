@@ -14,6 +14,18 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Customize right where you look",
+    items: [
+      "Customize no longer opens a panel. Your studio stays as it is and you change it in place: click a button to show or hide it, click a track header, region, timeline, take or mixer strip and its options appear next to it.",
+      "Drag panels to the left or right, drag buttons around in the toolbar, and drag the toolbar itself to any side.",
+      "No takes in your project yet? Customize shows an example track with a comp and three takes, so you can see what each comping style does.",
+      "Theme, Mouse, Keys and Preferences open in a small window of their own.",
+      "Take lanes sit tightly together now, without gaps on the timeline.",
+    ],
+    media: [{ src: "/devlog/customize-inplace.jpg", alt: "The studio in Customize with an example comp in Logic colors, the Takes options next to it and the Customize bar at the bottom" }],
+  },
+  {
+    date: "2026-12-22",
     title: "Find your plug-ins",
     items: [
       "Install a plug-in, come back to OhMyDAW and it is in the Browser. Only the new ones are scanned, so it takes a moment instead of minutes.",

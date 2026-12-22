@@ -152,7 +152,7 @@ export function ViewMenu({ s, onCustomize, windows, capture, workspace, hk }: { 
   );
 }
 
-/** Templates, spoorkoppen, accentkleur, bestand: in de aanpas-balk (View > Customize layout). */
+/** Templates, spoorkoppen, accentkleur, bestand: het kaartje Layout van Customize. */
 export function LayoutControls({ s, l }: { s: StudioDict; l: Layout }) {
   const file = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -205,49 +205,20 @@ export function LayoutControls({ s, l }: { s: StudioDict; l: Layout }) {
   );
 }
 
-/** De balk bovenin in de aanpas-stand. */
-export function LayoutBar({ s, onDone, account }: { s: StudioDict; onDone(): void; account: boolean }) {
-  const l = useLayout();
-  const off = hidden(l);
-  return (
-    <div className="laybar">
-      <b>{s.layCustomize}</b>
-      <LayoutControls s={s} l={l} />
-      {off.length > 0 && (
-        <span className="lc">
-          <span>{s.layHidden}</span>
-          {off.map((p) => (
-            <button key={p} className="b dark" onClick={() => setLayout(togglePanel(l, p))}>+ {panelName(p, s)}</button>
-          ))}
-        </span>
-      )}
-      <small className="sync">{account ? s.laySynced : s.layLocal}</small>
-      <button className="b on done" onClick={onDone}>{s.layDone}</button>
-    </div>
-  );
-}
-
 /**
- * Over een paneel in de aanpas-stand: zijn naam, verzetten en verbergen, en
- * slepen (laat los aan de linker- of rechterkant van de studio).
+ * Over een paneel in de Customize-stand: slepen verzet het (hetzelfde als aan zijn kop: usePanelDrag), × verbergt het.
+ * Met het toetsenbord: de pijltjes. Een verborgen paneel staat aan de rand (PanelRail), klik of sleep haalt het terug.
  */
-export function PanelOverlay({ p, s }: { p: PanelId; s: StudioDict }) {
+export function PanelOverlay({ p, s, start }: { p: PanelId; s: StudioDict; start(p: PanelId): (e: React.PointerEvent<HTMLElement>) => void }) {
   const l = useLayout();
   const side = l.left.includes(p) ? "left" : "right";
   const list = side === "left" ? l.left : l.right;
   const i = list.indexOf(p);
   return (
-    <div
-      className="layov"
-      draggable
-      onDragStart={(e) => {
-        e.dataTransfer.setData("text/ohmydaw-panel", p);
-        e.dataTransfer.effectAllowed = "move";
-      }}
-    >
-      <span className="grip">⠿</span>
-      <b>{panelName(p, s)}</b>
-      <span className="row">
+    <div className="layov" data-layov={p} onPointerDown={start(p)}>
+      <span className="pill">
+        <span className="grip" aria-hidden>⠿</span>
+        <b>{panelName(p, s)}</b>
         <button className="b dark" title={s.layMoveLeft} onClick={() => setLayout(side === "left" ? movePanel(l, p, "left", Math.max(0, i - 1)) : i === 0 ? movePanel(l, p, "left") : movePanel(l, p, "right", i - 1))}>←</button>
         <button className="b dark" title={s.layMoveRight} onClick={() => setLayout(side === "right" ? movePanel(l, p, "right", i + 1) : i === list.length - 1 ? movePanel(l, p, "right", 0) : movePanel(l, p, "left", i + 1))}>→</button>
         <button className="b dark" title={s.layHide} onClick={() => setLayout(movePanel(l, p, null))}>×</button>
@@ -256,36 +227,6 @@ export function PanelOverlay({ p, s }: { p: PanelId; s: StudioDict }) {
   );
 }
 
-/** Een plek om een gesleept paneel los te laten: buiten aan een kant, of binnen naast de tijdlijn. */
-export function DropZone({ side, inner = false, s }: { side: "left" | "right"; inner?: boolean; s: StudioDict }) {
-  const [over, setOver] = useState(false);
-  return (
-    <div
-      className={`layzone ${side} ${inner ? "inner" : ""} ${over ? "over" : ""}`}
-      style={{ order: side === "left" ? (inner ? 49 : -1) : inner ? 51 : 999 }}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes("text/ohmydaw-panel")) return;
-        e.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        setOver(false);
-        const p = e.dataTransfer.getData("text/ohmydaw-panel") as PanelId;
-        if (!p) return;
-        e.preventDefault();
-        const l = layoutNow();
-        // Buiten links is plek 0, binnen links het eind; binnen rechts plek 0, buiten rechts het eind.
-        const outer = !inner;
-        setLayout(movePanel(l, p, side, side === "left" ? (outer ? 0 : undefined) : outer ? undefined : 0));
-      }}
-    >
-      <span>{side === "left" ? s.layDropLeft : s.layDropRight}</span>
-    </div>
-  );
-}
-
-/** Preferences > Layout. */
 /**
  * Een smalle rand waar een verborgen paneel zit: klik en het is terug. Zo raak je
  * een paneel nooit kwijt, ook als je het View-menu niet kent.

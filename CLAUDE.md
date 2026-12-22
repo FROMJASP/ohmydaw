@@ -646,12 +646,12 @@ nooit een tweede.
   (`tapBpm`, in `verify:theory`).
 - **Gereedschapsbalk naar je hand** (2-12-2026): `Layout.toolbar` (`place` top/bottom/left/right,
   `hide` uit `TOOL_ITEMS`). Rechtsklik op een lege plek (`emptyToolbarSpot`) of View: "Customize toolbar"
-  (`ToolbarCustomizer.tsx`: los venster, te slepen aan de kop via `useDragWindow("toolbar")`, de balk op ware grootte als voorbeeld, klik zet aan/uit, vier schermpjes voor de plek; buiten de Edit/Mix-tak getekend); slepen aan een lege plek (`startToolbarDrag`, `.tbdrop` licht de
+  (sinds 22-12-2026 in de echte balk, zie **Customize zonder venster**); slepen aan een lege plek (`startToolbarDrag`, `.tbdrop` licht de
   rand op, Esc breekt af). Balk en werkgebied staan in `.work.tb-<plek>` (flex), links/rechts `.tools.vert`
   (76 px, drie groepen boven/midden/onder zoals liggend links/midden/rechts: transport in het midden). Het rasterblok heeft twee onderdelen die elk apart aan en uit gaan: `grid` en `editMode` (10-12-2026, `CZ_SUBS`). Blokken (`TOOL_BLOCKS`: views, grid, tempo, transport, lowLatency, countIn, preRoll, tuner, loudness) staan in drie zones
   (`Layout.toolbar.zones`, `cleanZones`); in EditWindow `toolBlocks` per blok, in het venster te slepen
   (streep waar hij landt, kopie volgt de muis). Een nieuw onderdeel: `TOOL_ITEMS`, `toolItems`, `tb("...")`,
-  en een blok in `TOOL_BLOCKS`/`DEFAULT_ZONES` plus `toolBlocks` en `blocks` in ToolbarCustomizer.
+  en een blok in `TOOL_BLOCKS`/`DEFAULT_ZONES` plus `toolBlocks`.
   **Ronde 3** (3-12-2026). **Count In en Pre-roll** (sinds 0.206.0, Jasper: "je moet count in en pre roll ook beide
   tegelijk kunnen doen ... en ze ook individueel in je toolbar kunnen kiezen"): twee blokken `countIn` en `preRoll`
   (van 4-12 tot 0.206.0 één blok; `cleanZones` zet `preRoll` dan direct achter `countIn`, een verborgen `countIn` verbergt
@@ -1754,43 +1754,17 @@ nooit een tweede.
   een clip heet `bclip`: **nooit de klasse `clip` buiten de tijdlijn** (`.studio .clip` is een region, `position: absolute`).
   Elke paneelkop (`[data-panel] > .ph`, `.dtab`) is vlak met een kaal × dat bij aanwijzen verschijnt (blok "Paneelkop"
   onderaan studio.css). Bord `ba ?set=browser-2`.
-- **Customize is een stand** (9-12-2026, docs/customize.md ronde 5; Jasper: "het moet gewoon een soort mode zijn ... in
-  realtime customisen"): het paneel zit vast rechts, de studio schuift opzij en werkt door (`setCustomizeMode`,
-  `html.cz-mode`), de echte balk is aan te passen (klik aan/uit, slepen verplaatst; `czDown` in EditWindow, `data-tbi`,
-  `data-off`). Ook de echte spoorkoppen (`czPart`, `data-thp`) en de vakken van de mixerstroken zijn dan aan- en uit te
-  klikken. Geen nagebootste voorbeelden meer in het paneel. Test `tests/e2e/czmode.mjs`.
-- **Eén Customize-venster** (5-12-2026, app 0.224.0, alles in `docs/customize.md`; Jasper: "dit in 1 scherm"): `CustomizeWindow.tsx`
-  (getekend door StudioMenus, niet modaal, Esc sluit), onderdelen Layout, Toolbar (`ToolbarCustomizerBody`), Tracks
-  (`TracksCustomizer.tsx`), Mouse, Keys (`HotkeysPanel noMouse`), Theme (`ThemeSection.tsx`, voor de thema-sessie),
-  Preferences. De oude losse vensters en het Preferences-venster bestaan niet meer. Openen: `openCustomize(onderdeel?, toggle?)`
-  (`src/lib/customize.ts`); commando `customizeLayout` heet "Customize", `preferences` en `hotkeys` openen hun onderdeel;
-  rechtsklik > "Customize…" op de balk (Toolbar) en een spoorkop (Track headers). EditWindow meldt zich met
-  `setCustomizeHost` (workspace op het project, "Drag panels…" zet de oude sleepstand aan). Workspace bewaren, delen en
-  gedeelde bekijken staan alleen in Customize (het View-menu wisselt alleen); sinds 10-12-2026 als vaste balk bovenin
-  (`WorkspaceBar`: keuzelijst plus bewaren, delen, gedeelde bekijken, weggooien), geen eigen onderdeel meer (Jasper: "behoort
-  die indeling niet gewoon tot Workspace"): alles eronder hoort bij die workspace. Edit-menu in de
-  kopbalk (`EditMenu.tsx`, Undo, Redo, Undo History) in Edit en Mix gelijk. Test: `tests/e2e/customize.mjs`.
-  **Ronde 2** (6-12-2026, app 0.234.0, Jasper: "je kan helemaal niet zien wat je precies veranderd", track header-dingen
-  stonden onder Theme): **één plek per instelling**, tabel in docs/customize.md. Spoorkop (kant, Density, Buttons, Track names,
-  Track color) onder Track headers, accent onder Theme, Scrolling onder Preferences; Layout houdt Start from, panelen en
-  export/import. Elke instelling heeft `data-setting` in precies één onderdeel en een regel in `settingsIndex`
-  (CustomizeWindow.tsx): een nieuwe instelling krijgt beide, anders faalt customize.mjs. Keuzes waren tegels met een
-  natekening (`MiniStudio`); sinds ronde 4 (hieronder) knoppen plus het echte voorbeeld.
-  Zoekveld bovenin, Reset naast de titel (`RESETS`). Bord `ba ?set=customize-5`.
-  **Tracks** (0.235.0, Jasper: "TRACKS maken in customize met EDIT TRACKS en MIXER TRACKS"): onderdeel `headers` heet Tracks
-  (`TracksCustomizer.tsx`), tabs Edit tracks (spoorkop, knopvolgorde `Look.btnOrder`, onderdelen, regions, tijdlijn, piano roll)
-  en Mixer tracks (`Look.mixWidth`, `mixOrder`, `mixHide`); per tab presets per DAW (`src/lib/trackPresets.ts`), een DAW-thema
-  zet de preset van zijn DAW. Theme houdt alleen kleuren en accent. Een nieuw vak in de mixerstrook: in `MIX_SECTIONS` en de
-  `order`-regels in themes.css.
-  **Ronde 4, rustig en eerlijk** (8-12-2026, Jasper: "dit is nu echt 1 grote chaos en de voorbeelden lijken volgens mij nog niet
-  eens op hoe het er echt uit ziet"; alles in docs/customize.md): één kolom per onderdeel, groepen met een kopje (`Group`),
-  rijen naam links en keuze rechts (`Field`, `Seg` in LookControls.tsx: compacte knoppen, aanwijzen zet de waarde even op
-  `<html>`), presets per DAW als één rij knoppen. **Beeld alleen echt**: `RealPreview.tsx` zet nepsporen neer met de echte
-  onderdelen (`TrackHeadBody`, knoppen, `MeterFader`, regions via `DemoLane` in LaneCanvas.tsx met dezelfde `drawRegion`, take-id
-  `DEMO_TAKE`) en het echte `MixWindow`; dezelfde CSS, dus het toont precies wat de studio toont. Theme: thema's als knoppen
-  met vijf vlakjes (`paletteOf`), aanwijzen zet het thema (`previewTheme`). Nooit meer een natekening van de studio in
-  Customize; een nieuwe look-keuze die nieuwe klassen of tekenwerk krijgt, ook in het voorbeeld. Beelden
-  `.qa-out/designs/customize-6/` (`.qa-out/site/czshots.mjs`).
+- **Customize zonder venster** (22-12-2026, alles in `docs/customize.md` "Ronde 7"; Jasper: "het customize scherm rechts niet
+  eens nodig"): `openCustomize()` zet de stand aan (`html.cz-mode`, `setCustomizeMode`), de studio blijft waar hij is, onderin
+  een balk (`CustomizeBar`: workspace, Layout, Theme, Mouse, Keys, Preferences, zoeken, Done). Een klik op een onderdeel
+  (`data-thp`, `data-tbi`, mixervak) zet het aan of uit; een klik op een ding (`hit()` in EditWindow) opent zijn kaartje
+  ernaast (`CustomizeCard`; plekken `CZ_PLACES`: header, regions, timeline, takes, roll, mixer, layout). Panelen, balkblokken en
+  de hele balk (`.czgrip`) sleep je. Theme, Mouse, Keys en Preferences (`CZ_TOOLS`) openen los zonder de stand. Geen eigen
+  takes open: `DemoTakes.tsx` toont een voorbeeldspoor, alleen beeld, nooit in `data`. **Eén plek per instelling**: elke
+  instelling heeft `data-setting` in precies één kaartje en een regel in `settingsIndex` (bij `Look` ook in `CARD_KEYS`,
+  trackPresets.ts), anders faalt customize.mjs. Nooit een natekening van de studio: de studio zelf is het voorbeeld. DAW-presets
+  voor sporen en strook in `trackPresets.ts`; een DAW-thema zet die van zijn DAW. EditWindow meldt zich met
+  `setCustomizeHost`. Edit-menu in de kopbalk (`EditMenu.tsx`). Tests: `tests/e2e/customize.mjs`, `czmode.mjs`.
 - **Uitlegvak** (5-12-2026, app 0.224.0, Jasper: "uitleg die standaard aanstaat maar die gebruiker ook kan hiden"): zoals de Info
   View van Ableton, `Explain.tsx` (in StudioMenus). Wijs een knop aan: linksonder wat hij doet. Teksten op één plek:
   `src/i18n/explain.ts` (`EXPLAIN_CMDS` per commando, `EXPLAIN_BLOCKS` per balkblok, `BLOCK_SELECTOR`); een knop met

@@ -18,7 +18,6 @@ import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
 import { paletteOf } from "./LookPreview";
 import { askConfirm, askText } from "./Dialog";
-import { TracksPreview } from "./RealPreview";
 import { Field } from "./LookControls";
 import { Group } from "./TracksCustomizer";
 
@@ -136,7 +135,7 @@ export function ThemeSection({ s }: { s: StudioDict }) {
   };
 
   return (
-    <div className="thm thm3 trk-body" data-setting="theme">
+    <div className="thm thm3" data-setting="theme">
       <div className="trk-ctl">
         <Group id="themes" title={CZ.themes}>
           {groups.map((g) => (
@@ -183,13 +182,10 @@ export function ThemeSection({ s }: { s: StudioDict }) {
               {tracksMatch
                 ? <span className="thm-lookfrom" data-look-from={current!.id}>{TH.lookFrom(curPreset.name)}</span>
                 : <button className="b dark thm-uselook" data-use-look onClick={() => setLayout(withPreset(layoutNow(), curPreset, "both", curLook))}>{TH.takeLook(curPreset.name)}</button>}
-              <button className="thm-totracks" onClick={() => openCustomize("headers")}>{TH.toTracks}</button>
+              <button className="thm-totracks" onClick={() => openCustomize("header")}>{TH.toTracks}</button>
             </div>
           )}
         </Group>
-      </div>
-      <div className="trk-live">
-        <TracksPreview s={s} />
       </div>
     </div>
   );

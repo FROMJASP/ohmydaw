@@ -254,6 +254,15 @@ const SHOTS = {
       await p.waitForTimeout(200);
       return { x: 20, y: 60, width: VIEW.width - 20, height: 300 };
     }),
+  // 2026-12-22: Customize zonder venster: het voorbeeldspoor met takes in de Logic-stijl, het kaartje en de balk.
+  customizeInplace: () =>
+    still("customize-inplace", async (p) => {
+      await project(p, { tracks: 3, drums: true });
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent("studio:customize", { detail: {} })));
+      await p.locator("[data-cz-demo] .take:not(.compbar) .tl").first().click({ position: { x: 420, y: 10 } });
+      await p.locator('.czwin [data-comping="logic"]').click();
+      await p.waitForTimeout(700);
+    }),
   // 2026-12-05: leesbaarheid in elk thema: de Mix in Classic Pro (licht), met panwaarden, schaal en LCD-getallen.
   readable: () =>
     still("readable", async (p) => {

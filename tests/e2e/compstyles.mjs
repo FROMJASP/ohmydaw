@@ -2,7 +2,7 @@
 // wat je ziet en hoe je kiest. Logic: letter, gekleurde labels, kleur per take, Position/Length tijdens vegen. Pro Tools:
 // playlistnamen, slepen kiest alleen, promoten met het commando en het pijltje. Cubase en REAPER: oudste boven, wat
 // niet klinkt zonder kleur. Ableton: kiezen, promoten, dan per stuk naar de volgende take. Studio One: lagen, pijltje
-// zet de hele take. Plus de rij in Customize > Layout. node tests/e2e/compstyles.mjs (ENGINE=webkit voor WebKit)
+// zet de hele take. Plus het kaartje Takes van Customize. node tests/e2e/compstyles.mjs (ENGINE=webkit voor WebKit)
 import { done, newProject, ok, open, wav } from "./lib.mjs";
 
 const { ctx, p, errors } = await open({ width: 1600, height: 950 });
@@ -33,6 +33,8 @@ await lane().locator(".hd").getByText(/2 takes/).first().click();
 await p.waitForTimeout(800);
 const takes = p.locator(".lane.trk.take[data-take]");
 ok((await takes.count()) === 2, "twee takebanen", await takes.count());
+const heights = await p.locator(".lane.trk.take").evaluateAll((els) => els.map((e) => [e.querySelector(".hd").offsetHeight, e.querySelector(".tl").offsetHeight]));
+ok(heights.length === 3 && heights.every(([a, b]) => a === b), "kop en baan van elke take even hoog (geen gat ertussen)", JSON.stringify(heights));
 const laneOf = (take) => p.locator(`.lane.trk.take[data-take="${take}"]`);
 const A = (await takes.evaluateAll((els) => els.map((e) => e.getAttribute("data-take")))).find((x) => x !== B);
 
@@ -128,13 +130,18 @@ ok(takeIds(await regs()) === "ABA" && (await laneOf(B).locator(".dim.grey").coun
 await setStyle("OhMyDAW");
 ok((await p.locator(".compbar .cletter").count()) === 0 && (await takes.locator(".promote").count()) === 0 && (await firstTake()) === B, "OhMyDAW: zoals het was");
 
-// Customize > Layout: de rij met de stijlen, en die kiest.
+// Customize: een klik op een takebaan geeft de stijlen, en die kiest. Met eigen takes open geen voorbeeldspoor.
 await cmd("customizeLayout");
+await p.waitForTimeout(300);
 const win = p.locator(".czwin");
-await win.locator('[data-cz="layout"]').click();
+ok((await p.locator("[data-cz-demo]").count()) === 0, "eigen takes open: geen voorbeeldspoor");
+await takes.first().locator(".tl").click({ position: { x: 700, y: 10 } });
+await p.waitForTimeout(300);
+ok((await win.getAttribute("data-section")) === "takes", "klik op een takebaan: het kaartje Takes");
 ok((await win.locator('[data-setting="layout.comping"] [data-comping]').count()) === 7, "Customize: zeven stijlen");
 await win.locator('[data-comping="logic"]').click();
 await p.waitForTimeout(300);
 ok((await p.locator(".compbar .cletter").count()) === 1, "Customize: Logic gekozen");
+await p.keyboard.press("Escape");
 await p.keyboard.press("Escape");
 await done(ctx, errors);

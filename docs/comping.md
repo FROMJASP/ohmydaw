@@ -45,7 +45,7 @@ zoals vroeger (de maat van de opname, of de tempokaart).
 ## Per DAW (6-12-2026, app 0.236.0)
 
 Jasper: "Comping is ook anders in iedere daw moeten we deze verschillende opties niet ook hebben?" Daarom een keuze
-**Comping** per indeling (`Layout.comping`, dus per workspace): Customize > Layout (rij `layout.comping`, `CompingRow.tsx`)
+**Comping** per indeling (`Layout.comping`, dus per workspace): Customize, kaartje Takes (rij `layout.comping`, `CompingRow.tsx`)
 of rechtsklik op de comp-balk boven de takebanen. De indelingen Pro Tools, Logic en Ableton nemen hun stijl mee. Het
 model blijft één: regions per comp (`compSwipe`, `comps.ts`); een stijl bepaalt alleen weergave en bediening
 (`src/lib/compStyle.ts`). Geen logo's of iconen van anderen.

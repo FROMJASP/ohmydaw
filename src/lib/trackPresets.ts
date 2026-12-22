@@ -94,3 +94,28 @@ export function presetMatches(l: Layout, p: TrackPreset, tab: TrackTab): boolean
 export function sameTracks(a: Layout, b: Layout): boolean {
   return JSON.stringify(cleanLook(a.look)) === JSON.stringify(cleanLook(b.look)) && a.headers === b.headers && JSON.stringify(a.parts) === JSON.stringify(b.parts);
 }
+
+/** Wat er in elk kaartje van Customize staat (CustomizeWindow.tsx); Reset zet alleen dat terug naar OhMyDAW. */
+export const CARD_KEYS = {
+  header: ["density", "buttons", "names", "strip", "btnOrder"],
+  regions: ["clips", "title", "wave", "corners", "inset"],
+  timeline: ["grid", "selection", "playhead"],
+  roll: ["velocity"],
+  mixer: MIX_KEYS,
+} as const satisfies Record<string, readonly (keyof Look)[]>;
+export type CardWithLook = keyof typeof CARD_KEYS;
+
+function cardDefault(l: Layout, card: CardWithLook): Layout {
+  const def = presetLook(TRACK_PRESETS[0]) as unknown as Record<string, unknown>;
+  const look = { ...cleanLook(l.look) } as unknown as Record<string, unknown>;
+  for (const k of CARD_KEYS[card]) look[k] = def[k];
+  const p = TRACK_PRESETS[0];
+  return { ...l, look: cleanLook(look), ...(card === "header" ? { headers: p.headers, parts: { ...DEFAULT_PARTS, ...p.parts } as Record<TrackPart, boolean> } : {}) };
+}
+export function resetCard(card: CardWithLook) {
+  setLayout(cardDefault(layoutNow(), card));
+}
+export function cardIsDefault(card: CardWithLook): boolean {
+  const l = layoutNow();
+  return sameTracks({ ...l, look: cleanLook(l.look) }, cardDefault(l, card));
+}
