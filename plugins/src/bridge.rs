@@ -762,6 +762,31 @@ fn scan_limit() -> Duration {
 /// of duurt één bestand langer dan `scan_limit`, dan staat die bij `failed` en gaat het
 /// zoeken verder zonder hem; wat al gevonden was blijft en wordt niet opnieuw geopend.
 pub fn scan(exe: &Path, extra: &[String]) -> (Vec<PluginInfo>, Vec<String>) {
+    scan_with(exe, extra, &[]).map(|s| (s.plugins, s.failed)).unwrap_or_default()
+}
+
+/// Wat het zoeken gaf. `files`: elk bestand dat aan de beurt was (ook mislukt); wat er na
+/// Stop niet in staat, is de volgende keer nog nieuw.
+pub struct Scan {
+    pub plugins: Vec<PluginInfo>,
+    pub failed: Vec<String>,
+    pub files: Vec<String>,
+}
+
+/// De lijst met bestanden om over te slaan gaat via een bestand: honderden paden passen op
+/// Windows niet op een opdrachtregel (32 KB).
+struct SkipFile(std::path::PathBuf);
+impl Drop for SkipFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Zoals `scan`, maar slaat `known` over (bestanden die al in de lijst staan). Een fout als
+/// het zoekproces niet wil starten.
+pub fn scan_with(exe: &Path, extra: &[String], known: &[String]) -> Result<Scan, String> {
+    static RUN: AtomicU32 = AtomicU32::new(0);
+    let skip_file = SkipFile(std::env::temp_dir().join(format!("ohmydaw-scan-{}-{}.json", std::process::id(), RUN.fetch_add(1, Ordering::Relaxed))));
     let mut found: Vec<PluginInfo> = vec![];
     let mut failed: Vec<String> = vec![];
     // Bestanden die al klaar zijn (gevonden of mislukt): de volgende ronde slaat ze over.
@@ -773,11 +798,10 @@ pub fn scan(exe: &Path, extra: &[String]) -> (Vec<PluginInfo>, Vec<String>) {
     let mut cancelled = false;
     for _ in 0..256 {
         let mut cmd = Proc::new(exe);
-        cmd.arg("--plugscan").args(extra);
-        for f in failed.iter().chain(done.iter()) {
-            cmd.arg(format!("--skip={f}"));
-        }
-        let Ok(mut child) = cmd.stdout(Stdio::piped()).stderr(Stdio::null()).stdin(Stdio::null()).spawn() else { break };
+        let skip: Vec<&String> = known.iter().chain(failed.iter()).chain(done.iter()).collect();
+        std::fs::write(&skip_file.0, serde_json::to_vec(&skip).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        cmd.arg("--plugscan").arg(format!("--skipfile={}", skip_file.0.to_string_lossy())).args(extra);
+        let mut child = cmd.stdout(Stdio::piped()).stderr(Stdio::null()).stdin(Stdio::null()).spawn().map_err(|e| e.to_string())?;
         let stdout = child.stdout.take().expect("stdout");
         // Lezen in een eigen thread, zodat we op een hangend bestand kunnen wachten met een grens.
         let (tx, rx) = mpsc::channel::<String>();
@@ -833,7 +857,8 @@ pub fn scan(exe: &Path, extra: &[String]) -> (Vec<PluginInfo>, Vec<String>) {
                         break;
                     }
                     // Eén bestand duurt te lang: stoppen en dat bestand overslaan.
-                    if last.elapsed() > limit {
+                    // (Zonder bestand is hij nog mappen aan het doorlopen: dat mag duren.)
+                    if current.is_some() && last.elapsed() > limit {
                         let _ = child.kill();
                         break;
                     }
@@ -856,5 +881,6 @@ pub fn scan(exe: &Path, extra: &[String]) -> (Vec<PluginInfo>, Vec<String>) {
     }
     found.sort_by(|a, b| a.vendor.cmp(&b.vendor).then(a.name.cmp(&b.name)));
     found.dedup_by(|a, b| a.path == b.path && a.id == b.id);
-    (found, failed)
+    let files = done.into_iter().chain(failed.iter().cloned()).collect();
+    Ok(Scan { plugins: found, failed, files })
 }

@@ -18,6 +18,7 @@ mod link;
 mod projects;
 mod remote;
 mod rescue;
+mod pluginfolders;
 mod samples;
 mod peakreaders;
 mod statusbin;
@@ -117,14 +118,6 @@ fn engine_keep_samples(audio: State<Audio>, ids: Vec<String>) -> Result<(), Stri
         e.keep_samples(&ids);
         Ok(())
     })
-}
-
-/// Plug-ins van anderen op deze computer (CLAP), gezocht in een eigen proces.
-#[tauri::command]
-async fn plugins_scan(extra: Option<Vec<String>>) -> Result<serde_json::Value, String> {
-    let extra = extra.unwrap_or_default();
-    let (plugins, failed) = tauri::async_runtime::spawn_blocking(move || ohmydaw_engine::fx::scan_plugins(&extra)).await.map_err(|e| e.to_string())?;
-    Ok(serde_json::json!({ "plugins": plugins, "failed": failed }))
 }
 
 /// Hoe ver het zoeken naar plug-ins is.
@@ -964,6 +957,13 @@ pub fn run() {
                 }
                 Err(e) => eprintln!("samplemappen niet beschikbaar: {e}"),
             }
+            // Plug-in-mappen (de vaste van het systeem en eigen gekozen mappen).
+            match pluginfolders::PluginFolders::new(app.handle()) {
+                Ok(x) => {
+                    app.manage(x);
+                }
+                Err(e) => eprintln!("plug-in-mappen niet beschikbaar: {e}"),
+            }
             // Geopend met een projectbestand (Windows en Linux geven het als argument).
             let args: Vec<String> = std::env::args().collect();
             projects::open_from_args(app.handle(), &args);
@@ -987,7 +987,11 @@ pub fn run() {
             remote::remote_revoke,
             remote::remote_send,
             remote::remote_send_bin,
-            plugins_scan,
+            pluginfolders::plugins_scan,
+            pluginfolders::plugins_folders,
+            pluginfolders::plugins_folder_pick,
+            pluginfolders::plugins_folder_forget,
+            pluginfolders::plugins_folder_reveal,
             engine_plugin_state,
             engine_ara_archive,
             engine_ara_select,

@@ -13,6 +13,17 @@ export interface DevlogEntry {
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    date: "2026-12-22",
+    title: "Find your plug-ins",
+    items: [
+      "Install a plug-in, come back to OhMyDAW and it is in the Browser. Only the new ones are scanned, so it takes a moment instead of minutes.",
+      "Plug-in folders (the Folders button in the Browser) shows where OhMyDAW looks, how many plug-ins it found in each folder and which ones it skipped. Add your own folders there.",
+      "Rescan reads everything again. Stop it any time and your list stays as it was.",
+      "Interfaces with long channel names no longer push the input over the pan knob and fader in the track header.",
+    ],
+    media: [{ src: "/devlog/plugin-folders.jpg", alt: "The Browser with a list of plug-ins and the Plug-in folders window with the VST3 folder, a missing CLAP folder and a folder added by the user" }],
+  },
+  {
     date: "2026-12-12",
     title: "Change the tempo while you play",
     items: [

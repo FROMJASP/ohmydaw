@@ -1467,13 +1467,13 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 
 /* Ingang: een keuzelijst, verzonken, met een stekkerbusje ervoor. */
 .studio .hd.th .th-in {
-  all: unset; box-sizing: border-box; flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
-  height: 22px; min-width: 70px; padding: 0 6px; border-radius: 3px; cursor: var(--cur-pointer);
+  all: unset; box-sizing: border-box; flex: 0 1 auto; margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  height: 22px; min-width: 48px; padding: 0 6px; border-radius: 3px; cursor: var(--cur-pointer);
   background: var(--bg10); border: 1px solid var(--ln5); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shd) 55%, transparent);
   color: var(--ink2); font-size: 11px;
 }
 .studio .hd.th .th-in::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; border: 1.5px solid var(--ink3); }
-.studio .hd.th .th-in .sv { flex: 1; }
+.studio .hd.th .th-in .sv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio .hd.th .th-in .schev { width: 8px; height: 8px; opacity: .6; }
 .studio .hd.th .th-in:hover:not(:disabled) { color: var(--ink); border-color: var(--ln0); }
 .studio .hd.th .th-in:disabled { opacity: .6; cursor: var(--cur-default); }
@@ -1803,7 +1803,7 @@ body.panning, body.panning * { cursor: var(--cur-grabbing, grabbing) !important;
 .studio .lane.addrow > .hd { height: 34px; display: flex; align-items: center; padding: 0 10px; box-sizing: border-box; border-bottom: 0; position: sticky; left: 0; z-index: 2; }
 .studio .edit.hdr-right .lane.addrow > .hd { left: auto; right: 0; }
 .studio .lane.addrow > .tl { height: 34px; border-bottom: 0; background: var(--lanes, var(--bg15)); }
-.studio .addtrk { all: unset; cursor: var(--cur-pointer); display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 12px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--ink3); border: 1px dashed var(--ln30); }
+.studio .addtrk { all: unset; cursor: var(--cur-pointer); display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 12px; border-radius: 4px; font-size: 12px; font-weight: 600; color: var(--ink3); border: 1px dashed var(--edge); }
 .studio .addtrk:hover:not(:disabled) { color: var(--ink); border-color: var(--ln43); background: color-mix(in srgb, var(--ovl) 4%, transparent); }
 .studio .addtrk:disabled { opacity: .4; cursor: var(--cur-default); }
 .studio .lanefill { flex: 1 0 24px; display: flex; align-items: stretch; }
@@ -2491,9 +2491,30 @@ html.native-menu .studio .appbar .menus { display: none; }
 .plugpick .pp-fmt:hover { background: color-mix(in srgb, var(--ovl) 18%, transparent); color: var(--tx100); }
 .plugpick .pp-ara { margin-left: 6px; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: 700; letter-spacing: .05em; color: var(--hl, var(--green58)); border: 1px solid currentColor; vertical-align: 1px; }
 .plugpick .pp-empty { padding: 16px 12px; color: var(--tx54); }
-.plugpick .pp-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px 0; }
-.plugpick .pp-prog { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx61); font-size: 11.5px; }
-.plugpick .pp-prog small { color: var(--tx47); }
+/* Stand van het zoeken naar plug-ins (Browser, kiezer en mappenvenster) en het mappenvenster zelf. */
+.pscan { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 8px 6px; }
+.pscan .ps-t { flex: 1 1 70px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink3); font-size: 11px; }
+.pscan .ps-b { display: flex; gap: 4px; flex: none; }
+.pscan .ps-b .b { height: 20px; padding: 0 7px; font-size: 11px; }
+.pscan .ps-bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--hl); transition: width .3s; }
+.studio .brw .pscan { position: sticky; top: -3px; z-index: 1; margin-top: -3px; background: var(--well); border-bottom: 1px solid var(--ln7); }
+.plugpick .pscan { padding: 9px 12px 0; }
+.plugpick .pscan .ps-bar { bottom: auto; top: 3px; }
+.plugfold .pf-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 6px 0 10px; }
+.plugfold .pf-row.off { opacity: .55; }
+.plugfold .pf-tags { flex: none; width: 74px; display: flex; gap: 3px; }
+.plugfold .pf-tags i { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; padding: 1px 5px; border-radius: 3px; color: var(--tx73); background: color-mix(in srgb, var(--ovl) 7%, transparent); }
+.plugfold .pf-path { all: unset; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.plugfold button.pf-path:not(:disabled) { cursor: var(--cur-pointer); }
+.plugfold button.pf-path:not(:disabled):hover { color: var(--tx100); text-decoration: underline; }
+.plugfold .pf-path small { color: var(--ink3); }
+.plugfold .pf-n { flex: none; color: var(--ink3); font-size: 11px; }
+.plugfold .pf-x { all: unset; flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 4px; color: var(--ink3); }
+.plugfold button.pf-x { cursor: var(--cur-pointer); }
+.plugfold button.pf-x:hover { background: var(--bg23); color: var(--tx100); }
+.plugfold .pf-add { all: unset; padding: 7px 10px; color: var(--ink2); cursor: var(--cur-pointer); }
+.plugfold .pf-add:hover { color: var(--tx100); }
+.plugfold .pf-skip { padding: 3px 10px 3px 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink3); font-size: 11.5px; }
 
 /* Gereedschapsbalk, ronde 3 (3-12-2026): Count In als "1234", Pre-roll als PRE, Low Latency als LL en het
    stemapparaat; tekstlabels klein en vet zodat ze in een vak van 28 px passen. Aan = lichter vlak (--tb-on). */

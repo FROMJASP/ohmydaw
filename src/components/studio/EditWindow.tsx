@@ -138,7 +138,7 @@ import { clearClipsIn, clearRegionsIn, duplicateClips, duplicateClipsIn, duplica
 import { loadKitSamples, scheduleDrums } from "@/lib/drumPlay";
 import { ContextMenu, useContextMenu, type MenuItem } from "./ContextMenu";
 import { useTouch } from "./useTouch";
-import { groupPlugins, isEffectPlugin, pluginLibrary, scanPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
+import { groupPlugins, isEffectPlugin, pluginLibrary, checkPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
 import { inkOn } from "@/lib/ink";
 import { dbToFader, faderToDb } from "@/lib/mixer";
 import { fxKey, INST_FX, isActive, paramsOf, parseFx, type Automation, type AutoMode, type AutoPoint } from "@/lib/automation";
@@ -261,6 +261,7 @@ import { BROWSER } from "@/i18n/browser";
 import { NOTES } from "@/i18n/notes";
 import { fileAt, SAMPLE_DRAG } from "@/lib/sampleLibrary";
 import { PluginPicker } from "./PluginPicker";
+import { PluginFoldersHost } from "./PluginFolders";
 import { TAKE_DRAG, type ClipRow, type RegionRow } from "./ClipsList";
 import { historyRows, jump, newHistory, remember, step as historyStep, type History } from "@/lib/undoHistory";
 import { pinFirst, pinOffsets, togglePins } from "@/lib/trackPin";
@@ -2189,7 +2190,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     // Een laag kiezen (docs/layers.md): "add" voor een nieuwe, of het id van de laag die je vervangt. Geen drumkit.
     if (layer) return layerInstrumentItems(tr, layer);
     const cur = instrumentOf(tr, data) ?? DEFAULT_INSTRUMENT;
-    if (native && enginePlugins() && !plugins.lib && !plugins.scanning) void scanPlugins().catch(() => {});
+    if (native && enginePlugins() && !plugins.lib && !plugins.scanning) void checkPlugins().catch(() => {});
     const plugs = (plugins.lib?.plugins ?? pluginLibrary()?.plugins ?? []).filter((p) => !isEffectPlugin(p));
     const lays = layersOf(tr);
     return ([
@@ -2798,7 +2799,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     const tr = tracks.find((t) => t.id === trackId);
     const cur = tr ? araInsert(tr) : null;
     if (cur) return [{ label: ARA.editIn(cur.plugin.name), onClick: () => editInAra(trackId, r) }];
-    if (!plugins.lib && !plugins.scanning) void scanPlugins().catch(() => {});
+    if (!plugins.lib && !plugins.scanning) void checkPlugins().catch(() => {});
     const list = groupPlugins((plugins.lib?.plugins ?? pluginLibrary()?.plugins ?? []).filter((p) => araFeature(p.features))).slice(0, 6);
     return list.map((g) => ({ label: ARA.editIn(g.name), onClick: () => editInAra(trackId, r, g.versions[0]) }));
   }
@@ -8056,10 +8057,10 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
     if (!missingKey || missingTold.current === missingKey || follower) return;
     missingTold.current = missingKey;
     setNotice(MISSING.notice([...new Set(missingFx.values())]));
-    // Misschien net geïnstalleerd: één keer opnieuw zoeken (wat al gescand is slaat het zoeken over).
+    // Misschien net geïnstalleerd: kijken of er iets bij kwam.
     if (!missingScan.current) {
       missingScan.current = true;
-      void scanPlugins().catch(() => {});
+      void checkPlugins().catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
@@ -8139,7 +8140,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // Plug-ins van anderen: alleen in een app die ze kan laden en als de motor speelt.
   const pluginMenu = (strip: string): MenuItem[] => {
     if (!native || !enginePlugins()) return [];
-    if (!plugins.lib && !plugins.scanning) void scanPlugins().catch(() => {});
+    if (!plugins.lib && !plugins.scanning) void checkPlugins().catch(() => {});
     const n = (plugins.lib?.plugins ?? []).filter(isEffectPlugin).length;
     return [
       { kind: "sep" },
@@ -11759,6 +11760,7 @@ tb("views") && (
           onClose={cancelQuantize}
         />
       )}
+      <PluginFoldersHost />
       {pluginPick && (
         <PluginPicker
           s={s}

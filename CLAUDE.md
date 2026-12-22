@@ -2166,6 +2166,10 @@ nooit een tweede.
   pijltjes en Enter). Tijdens het zoeken voortgang en Stop: `plugins_scan_progress`/`plugins_scan_cancel` (vanaf 0.62.0;
   `scan_progress`/`scan_cancel` in bridge.rs, de scanner meldt eerst `total`). Elk `.ctxmenu` scrolt als het hoger is dan
   het scherm. Test: `.qa-out/site/plugpick.mjs`.
+- **Plug-ins zoeken** (22-12-2026, app 0.270.0, docs/plugins.md): nieuwe plug-ins komen vanzelf in de lijst (`checkPlugins`,
+  `useFreshPlugins`: bij openen van de Browser-plek of de kiezer en terug in het venster, alleen nieuwe bestanden), Rescan opent
+  alles (`scanPlugins`), venster Plug-in folders (`PluginFolders.tsx`, `openPluginFolders`, eigen mappen in `plugin-roots.json`
+  via `src-tauri/src/pluginfolders.rs`). Test: `tests/e2e/pluginscan.mjs`, `cargo test -p ohmydaw-plugins --test scan`.
 - **Testronde 3** (3-12-2026): het venster van een net toegevoegde plug-in opent pas als de motor hem geladen heeft
   (`pendingEditor` wacht op `name` of `error`), en `openInsert` probeert het een paar keer voor hij op ons eigen
   effectvenster terugvalt. Bijwerken (`install` in UpdateCheck.tsx) kijkt vlak voor het installeren opnieuw wat het

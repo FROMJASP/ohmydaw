@@ -23,6 +23,7 @@ tauri-plugin-process = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
+ohmydaw-plugins = { path = "../plugins" }
 ohmydaw-project = { version = "0.1.0", path = "../project" }
 ohmydaw-remote = { path = "../remote" }
 ohmydaw-stt = { path = "../stt" }

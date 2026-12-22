@@ -105,6 +105,8 @@ jobs:
       - run: cargo check -p ohmydaw-plugins --all-targets
       # MMCSS ("Pro Audio") voor de rekenthread, werkthreads en plug-in-hosts.
       - run: "cargo test -p ohmydaw-plugins --lib rt:: -- --nocapture"
+      # Zoeken naar plug-ins, ook met duizenden bekende paden (de opdrachtregel van Windows stopt bij 32 KB).
+      - run: cargo test -p ohmydaw-plugins --test scan
       # Signalsmith Stretch (C++) moet ook met MSVC bouwen en hetzelfde rekenen.
       - run: cargo test -p ohmydaw-stretch
 

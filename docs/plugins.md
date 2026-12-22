@@ -401,3 +401,23 @@ zonder te klinken.
 - [vst3-rs (Coupler)](https://github.com/coupler-rs/vst3-rs), [vst3 0.3.0](https://docs.rs/crate/vst3/0.3.0), [vst3-sys](https://github.com/RustAudio/vst3-sys)
 - [objc2-audio-toolbox](https://lib.rs/crates/objc2-audio-toolbox)
 - [rack](https://docs.rs/crate/rack/latest), [truce-rack-clap](https://docs.rs/crate/truce-rack-clap/1.1.2)
+
+## Zoeken naar plug-ins en de mappen (22-12-2026, app 0.270.0)
+
+Jasper: "ik zie helemaal niks bij plugins geen manier om opnieuw te scannen gebruikers hebben geen idee welke map wordt
+gescant". Een lijst die ooit leeg bewaard was, bleef leeg.
+
+- **Vanzelf bij** (`checkPlugins`, `useFreshPlugins` in `src/lib/pluginLibrary.ts`): bij het openen van de plek Plug-ins of de
+  kiezer, en als je terugkomt in het venster. `plugins_folders` geeft de bestanden in de mappen (niets geopend); alleen wat nog
+  niet in `PluginLibrary.files` staat wordt gelezen, wat weg is gaat uit de lijst. Audio Units (geen bestanden) hooguit elke
+  30 s, zonder voortgang op het scherm. Na Stop begint hij niet vanzelf weer.
+- **Rescan** (`scanPlugins`) opent alles opnieuw, ook wat eerder mislukte. Stop houdt de lijst zoals hij was, plus wat al gelezen is.
+- **Plug-in folders** (`PluginFolders.tsx`, `openPluginFolders()`; knop Folders… in de Browser en de kiezer, rechtsklik op de plek):
+  de vaste mappen van VST3 en CLAP, Audio Units, eigen mappen (`plugin-roots.json`, de app kiest zelf:
+  `src-tauri/src/pluginfolders.rs`), het aantal per map en wat overgeslagen is.
+- De lijst om over te slaan gaat via een tijdelijk bestand (`--skipfile`): op Windows past hij bij honderden plug-ins niet op de
+  opdrachtregel, en dan stopte het zoeken stil na de eerste crash. Een zoekproces dat niet start geeft nu "Scan failed".
+- Testen: `cargo test -p ohmydaw-plugins --test scan` (ook op Windows in CI), `tests/e2e/pluginscan.mjs`.
+
+**Splice Sounds** (0.17.0, VST3, instrument): laadt in de host, het venster opent (1080 x 720) en komt terug na een crash en na
+vastlopen (`proefrit`, Mini). De AU verschijnt op de Mini niet in de lijst van het systeem (geen GUI-sessie, net als Surge).

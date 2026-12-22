@@ -100,6 +100,9 @@ export function appInit() {
   };
   const invoke = async (cmd, args) => {
     window.__calls.push(cmd);
+    // Een test met eigen antwoorden (window.__invokeExtra); undefined: gewoon verder.
+    const own = await window.__invokeExtra?.(cmd, args);
+    if (own !== undefined) return own;
     switch (cmd) {
       // Samplemappen op schijf (Browser): samples_pick kiest /Samples met Kick.wav (window.__samples).
       case "samples_roots": return [...sm.roots];

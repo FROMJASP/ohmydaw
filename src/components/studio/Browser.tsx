@@ -19,7 +19,9 @@ import { audioContext } from "@/lib/audio";
 import { decodedTake } from "@/lib/comp";
 import { takeSeconds } from "@/lib/regions";
 import { DRUM_KIT, instrumentName, PRESET_NAMES, SYNTH_PRESETS } from "@/lib/midi";
-import { groupPlugins, isEffectPlugin, scanPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
+import { groupPlugins, isEffectPlugin, openPluginFolders, scanPlugins, useFreshPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
+import { PF } from "@/i18n/pluginFolders";
+import { PluginScanBar } from "./PluginFolders";
 import type { PluginInfo } from "@/lib/engine";
 import { DEVICE_DRAG, dragImage, isInstrumentDevice, type BrowserDevice } from "@/lib/browserItems";
 import { setDragDevice, setDragName } from "@/lib/deviceDrop";
@@ -284,10 +286,8 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
     void finishRemovals().then(refreshRoots);
   }, [refreshRoots]);
 
-  // Plug-ins: de eerste keer zoeken als je de plek opent.
-  useEffect(() => {
-    if (place === "plugins" && plugins && !lib.lib && !lib.scanning) void scanPlugins().catch(() => {});
-  }, [place, plugins, lib.lib, lib.scanning]);
+  // Plug-ins: zoeken als je de plek opent, en opnieuw kijken als je terugkomt van een installatie.
+  useFreshPlugins(place === "plugins" && plugins);
 
   // ---------------------------------------------------------------- voorluisteren
   const player = useRef<{ src: AudioBufferSourceNode; gain: GainNode; started: number; seconds: number } | null>(null);
@@ -425,6 +425,13 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
         { label: B.rescan, onClick: () => rescan(r.id) },
         { kind: "sep" },
         { label: B.removeFolder, onClick: () => void removeFolder(r) },
+      ]);
+    }
+    if (id === "plugins") {
+      return openMenu(e, [
+        { kind: "title", label: B.plugins },
+        { label: PF.rescan, onClick: () => void scanPlugins() },
+        { label: `${PF.title}…`, onClick: openPluginFolders },
       ]);
     }
     if (id.startsWith("col:")) {
@@ -888,7 +895,8 @@ export function Browser({ s, clipsList, plugins, onAddFile, onPlaceClip, onDevic
         ) : (
         <div className="blist" ref={listRef} tabIndex={0} onKeyDown={onListKey} data-place={searching ? "search" : place}>
           {searching && scanned !== null && <div className="bscan">{B.scanning(scanned)}</div>}
-          {place === "plugins" && !searching && lib.scanning && <div className="bscan">{B.scanning(lib.progress?.done ?? 0)}</div>}
+          {place === "plugins" && !searching && <PluginScanBar />}
+          {place === "plugins" && !searching && !lib.scanning && lib.lib && !lib.lib.plugins.length && <div className="bscan">{PF.none}</div>}
           {blocked && !searching && (
             <button className="b on mini ballow" onClick={() => void allow(blocked)}>{B.allow}</button>
           )}

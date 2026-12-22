@@ -229,6 +229,14 @@ const toRustMap = (m: { sections: TempoSection[]; tempos?: { bar: number; bpm: n
   ...(m.tempos ? { tempos: m.tempos } : {}),
 });
 
+export interface PluginFolders {
+  /** format null: een eigen map (VST3 en CLAP). */
+  folders: { path: string; format: "vst3" | "clap" | null; exists: boolean }[];
+  files: string[];
+  /** Audio Units meldt macOS zelf. */
+  au: boolean;
+}
+
 export const engine = {
   devices: () => call<DeviceInfo[]>("engine_devices"),
   start: (config: EngineConfig) => call<RunningInfo>("engine_start", { config }),
@@ -254,8 +262,14 @@ export const engine = {
   missingSamples: (ids: string[]) => call<string[]>("engine_missing_samples", { ids }),
   keepSamples: (ids: string[]) => call<void>("engine_keep_samples", { ids }),
   setArrangement: (spec: ArrangementSpec) => call<void>("engine_set_arrangement", { spec }),
-  /** Plug-ins van anderen zoeken (vanaf 0.25.0). */
-  pluginsScan: (extra?: string[]) => call<{ plugins: PluginInfo[]; failed: string[] }>("plugins_scan", { extra }),
+  /** Plug-ins van anderen zoeken. `known`: bestanden die al in de lijst staan en overgeslagen worden. */
+  pluginsScan: (known: string[] = []) => call<{ plugins: PluginInfo[]; failed: string[]; files?: string[] }>("plugins_scan", { known }),
+  /** De mappen waarin gezocht wordt en welke plug-in-bestanden er nu staan. */
+  pluginsFolders: () => call<PluginFolders>("plugins_folders"),
+  /** Een eigen map erbij, gekozen in een systeemvenster (null: geannuleerd). */
+  pluginsFolderPick: (title: string) => call<string | null>("plugins_folder_pick", { title }),
+  pluginsFolderForget: (path: string) => call<void>("plugins_folder_forget", { path }),
+  pluginsFolderReveal: (path: string) => call<void>("plugins_folder_reveal", { path }),
   /** Hoe ver het zoeken is (vanaf 0.62.0; ontbreekt bij oudere apps). */
   pluginsScanProgress: () => call<{ done: number; total: number; current: string }>("plugins_scan_progress"),
   pluginsScanCancel: () => call<void>("plugins_scan_cancel"),

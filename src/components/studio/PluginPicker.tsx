@@ -10,7 +10,8 @@ import { ARA } from "@/i18n/ara";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StudioDict } from "@/i18n/studio";
 import type { PluginInfo } from "@/lib/engine";
-import { groupPlugins, isEffectPlugin, scanPlugins, stopScan, usePluginLibrary } from "@/lib/pluginLibrary";
+import { groupPlugins, isEffectPlugin, useFreshPlugins, usePluginLibrary } from "@/lib/pluginLibrary";
+import { PluginScanBar } from "./PluginFolders";
 import { useDragWindow } from "./useDragWindow";
 
 const FORMAT_LABEL: Record<string, string> = { clap: "CLAP", vst3: "VST3", au: "AU" };
@@ -22,15 +23,13 @@ export function PluginPicker({ s, mode, title, onPick, onClose }: {
   onPick(p: PluginInfo): void;
   onClose(): void;
 }) {
-  const { lib, scanning, progress } = usePluginLibrary();
+  const { lib, scanning } = usePluginLibrary();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const win = useDragWindow("plugins", 440);
 
-  useEffect(() => {
-    if (!lib && !scanning) void scanPlugins().catch(() => {});
-  }, [lib, scanning]);
+  useFreshPlugins(true);
 
   const rows = useMemo(() => {
     const wanted = (lib?.plugins ?? []).filter((p) => (mode === "effect" ? isEffectPlugin(p) : !isEffectPlugin(p)));
@@ -45,6 +44,7 @@ export function PluginPicker({ s, mode, title, onPick, onClose }: {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (document.querySelector(".plugfold")) return; // het venster met de mappen ligt erboven
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -109,22 +109,7 @@ export function PluginPicker({ s, mode, title, onPick, onClose }: {
           ];
         })}
       </div>
-      <div className="pp-foot">
-        {scanning ? (
-          <>
-            <span className="pp-prog num">
-              {progress && progress.total > 0 ? `${s.fxScanning.replace("…", "")} ${Math.min(progress.done, progress.total)}/${progress.total}` : s.fxScanning}
-              {progress?.current && progress.current !== "au" && <small title={progress.current}> · {progress.current.split(/[\\/]/).pop()}</small>}
-            </span>
-            {progress && <button className="b dark" onClick={stopScan}>{s.ppStop}</button>}
-          </>
-        ) : (
-          <>
-            <span className="pp-prog">{lib ? s.ppCount(rows.length, lib.failed.length) : ""}</span>
-            <button className="b dark" onClick={() => void scanPlugins().catch(() => {})}>{s.fxScan}</button>
-          </>
-        )}
-      </div>
+      <PluginScanBar count={rows.length} />
     </div>
   );
 }

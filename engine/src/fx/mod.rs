@@ -50,13 +50,15 @@ pub fn host_from_args() -> Option<i32> {
     ohmydaw_plugins::run_from_args()
 }
 
-/// Plug-ins op deze computer zoeken, in een eigen proces.
+/// Plug-ins op deze computer zoeken, in een eigen proces; `known` slaat hij over.
+pub fn scan_new_plugins(extra: &[String], known: &[String]) -> Result<ohmydaw_plugins::bridge::Scan, String> {
+    let exe = std::env::var_os("OHMYDAW_PLUGHOST").map(PathBuf::from).map_or_else(|| std::env::current_exe().map_err(|e| e.to_string()), Ok)?;
+    ohmydaw_plugins::bridge::scan_with(&exe, extra, known)
+}
+
+/// Alles zoeken (proeven en voorbeelden): gevonden en mislukt.
 pub fn scan_plugins(extra: &[String]) -> (Vec<ohmydaw_plugins::proto::PluginInfo>, Vec<String>) {
-    let exe = std::env::var_os("OHMYDAW_PLUGHOST").map(PathBuf::from).or_else(|| std::env::current_exe().ok());
-    match exe {
-        Some(exe) => ohmydaw_plugins::bridge::scan(&exe, extra),
-        None => (vec![], vec![]),
-    }
+    scan_new_plugins(extra, &[]).map(|s| (s.plugins, s.failed)).unwrap_or_default()
 }
 
 /// Hoe ver het zoeken naar plug-ins is: (klaar, totaal, bestand van nu).
