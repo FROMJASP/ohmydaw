@@ -74,8 +74,15 @@ jobs:
           echo "CL=/I${root%/}" >> "$GITHUB_ENV"
           # De STL van Visual Studio 18 eist Clang 22; op de machine staat een oudere. Alleen bindgen leest de headers zo.
           echo "BINDGEN_EXTRA_CLANG_ARGS=-I${root%/} -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"
+          # Git Bash maakt van "/ID:/a/..." een pad onder C:\Program Files\Git; deze twee met rust laten (0.271.0 faalde erop).
+          echo "MSYS2_ENV_CONV_EXCL=CL;BINDGEN_EXTRA_CLANG_ARGS" >> "$GITHUB_ENV"
+      # In Git Bash, net als desktop.yml, en met whisper erbij: die bouwt met cmake en dezelfde compiler-instellingen.
       - run: cargo test -p ohmydaw-engine --features asio chnames
+        shell: bash
       - run: cargo run -p ohmydaw-engine --features asio --example channames
+        shell: bash
+      - run: cargo build -p ohmydaw-stt
+        shell: bash
 
   plugins:
     name: Plug-in host on Linux (Xvfb, Surge XT)
