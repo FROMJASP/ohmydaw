@@ -119,9 +119,9 @@ html:is([data-title="bar"], [data-title="auto"]):is([data-clips="solid"], [data-
 
 /* De kleur van een spoor in zijn kop (Layout.look.strip): een brede strook (Pro Tools, Cubase), of een kolom met het
    spoornummer in de spoorkleur (Logic, Studio One, REAPER). Het nummer telt de sporen zoals ze er staan. */
-html[data-strip="number"] .studio .edit { counter-reset: omd-trk; }
+html .studio .edit { counter-reset: omd-trk; }
 html[data-strip="number"] .studio .lane.trk > .hd.th > .cb { display: grid; place-items: center; }
-html[data-strip="number"] .studio .lane.trk[data-track]:not(.special) { counter-increment: omd-trk; }
+html .studio .lane.trk[data-track]:not(.special) { counter-increment: omd-trk; }
 html[data-strip="number"] .studio .lane.trk[data-track][style*="--tc"]:not(.special) > .hd.th > .cb::after {
   content: counter(omd-trk); color: var(--tci); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }

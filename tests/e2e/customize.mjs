@@ -64,7 +64,10 @@ await lane.locator(".tl").click({ position: { x: 200, y: 20 } });
 await wait();
 ok((await section()) === "timeline", "klik op de tijdlijn: Timeline", await section());
 const demo = p.locator("[data-cz-demo]");
-ok((await demo.count()) === 1, "zonder eigen takes staat er een voorbeeld");
+ok((await demo.count()) === 0, "geen voorbeeldtakes zolang je er niet om vraagt");
+await bar.locator('[data-cz="takes"]').click();
+await wait();
+ok((await demo.count()) === 1, "Takes in de balk: zonder eigen takes staat er een voorbeeld");
 await demo.locator(".take:not(.compbar) .tl").first().click({ position: { x: 200, y: 10 } });
 await wait();
 ok((await section()) === "takes", "klik op een voorbeeldtake: Takes", await section());
@@ -81,8 +84,11 @@ await win.locator('[data-reset="takes"]').click();
 await wait();
 ok(JSON.stringify(await names()) === JSON.stringify(newest), "Reset zet Takes terug");
 const saved = await p.evaluate(() => Object.keys(localStorage).filter((k) => localStorage.getItem(k)?.includes("__cz-demo")));
-ok(saved.length === 0, "het voorbeeld wordt nergens bewaard");
 await demo.locator(".lane.trk .czlane").first().waitFor();
+await bar.locator('[data-cz="takes"]').click();
+await wait();
+ok((await demo.count()) === 0, "Takes dicht: het voorbeeld is weg");
+ok(saved.length === 0, "het voorbeeld wordt nergens bewaard");
 
 // Region: klik op een voorbeeldregion hoort bij takes of regions, het kaartje Regions opent via zoeken.
 await bar.locator(".cz-search input").fill("corners");
@@ -132,11 +138,29 @@ await wsPick("Voice-over");
 ok((await ws()).includes("Voice-over"), "Voice-over is actief");
 await wsPick("Default");
 ok((await ws()).includes("Default"), "Default weer actief");
-ok((await bar.locator("[data-ws-share]").count()) === 1 && (await bar.locator("[data-ws-browse]").count()) === 1 && (await bar.locator("[data-ws-save]").count()) === 1, "bewaren, delen, gedeelde bekijken");
+ok((await bar.locator('[data-cz="layout"]').count()) === 0, "geen losse knop Layout: de workspace is het enige");
+await wsPick("Pro Tools");
+ok((await p.evaluate(() => { const l = JSON.parse(localStorage.getItem("ohmydaw-layout")); return `${l.look.head} ${l.theme} ${l.headers} ${l.left}`; })) === "pro classic-pro-dark left tracks", "workspace Pro Tools: koppen, thema en panelen in een keer");
+await wsPick("Default");
+await bar.locator(".osel.cz-wssel").click();
+{
+  const m = await p.locator(".selmenu").boundingBox(), b = await bar.locator(".osel.cz-wssel").boundingBox();
+  ok(m.y >= 0 && m.y + m.height <= b.y + 1, "de lijst valt niet over zijn knop", JSON.stringify([m, b]));
+  ok((await p.locator(".selmenu [role=option]").count()) === 10, "Default, Voice-over en acht DAW's");
+}
+await p.keyboard.press("Escape");
+await wait();
+ok((await p.locator(".selmenu").count()) === 0 && (await mode()), "Esc sluit alleen de keuzelijst, niet Customize");
+await bar.locator("[data-ws-more]").click();
+const moreItems = await p.locator(".ctxmenu").innerText();
+ok(["Reset to Default", "Browse shared", "Share this", "Export", "Import"].every((x) => moreItems.includes(x)) && !moreItems.includes("Delete"), "meer: terugzetten, delen, bekijken, bestand", moreItems);
+await p.keyboard.press("Escape");
+await wait();
+ok((await mode()) && (await bar.locator("[data-ws-save]").count()) === 1, "Esc sluit alleen het menu; bewaren staat er");
 
 // Eén plek per instelling: elke data-setting staat in precies één kaartje, en alles uit de zoeklijst staat daar ook echt.
 const seen = {};
-for (const sec of ["header", "regions", "timeline", "takes", "roll", "mixer", "layout", "theme", "mouse", "keys", "prefs"]) {
+for (const sec of ["header", "regions", "timeline", "takes", "roll", "mixer", "theme", "mouse", "keys", "prefs"]) {
   await show(sec);
   ok((await section()) === sec, `kaartje ${sec}`, await section());
   await inView(sec);

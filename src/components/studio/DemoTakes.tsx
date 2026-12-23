@@ -1,10 +1,11 @@
 "use client";
 
 // Een voorbeeldspoor met takes in de Customize-stand (22-12-2026, Jasper: "als je geen takes hebt kun je niet goed zien
-// wat je precies verandert"). Staat onder je sporen zolang er geen eigen takes open zijn, nooit in het project: geen
+// wat je precies verandert"). Staat onder je sporen zolang het kaartje Takes open is en er geen eigen takes open zijn, nooit in het project: geen
 // data, geen geluid, alleen beeld. Dezelfde onderdelen als echte takes (TakeClip, DemoLane, compStyle), dus wat je kiest
 // ziet er straks precies zo uit.
 
+import { useCustomizeCard } from "./useCustomizeMode";
 import type { Take } from "@/db/schema";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
@@ -25,7 +26,14 @@ const TAKES = [1, 2, 3].map((n) => ({ id: `${DEMO_TAKE}take-${n}`, name: `Take $
 const COMP: [number, number, number][] = [[0, 2, 0], [2, 5, 2], [5, 8, 1]];
 const COLOR = 0;
 
-export function DemoTakes({ s, barW, width, grid, palette }: { s: StudioDict; barW: number; width: number; grid: string; palette: readonly string[] }) {
+interface DemoProps { s: StudioDict; barW: number; width: number; grid: string; palette: readonly string[] }
+
+/** Alleen zolang het kaartje Takes open is (23-12-2026, Jasper: meteen een takevoorbeeld zien is verwarrend). */
+export function DemoTakes(p: DemoProps) {
+  return useCustomizeCard() === "takes" ? <Demo {...p} /> : null;
+}
+
+function Demo({ s, barW, width, grid, palette }: DemoProps) {
   const layout = useLayout();
   const st = compStyle(layout.comping);
   const cs = `cs-${layout.comping ?? "ohmydaw"}`;

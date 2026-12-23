@@ -116,6 +116,9 @@ await p.waitForTimeout(150);
 
 // De volgorde van de knoppen sleep je in de kop zelf (23-12-2026): de rest schuift opzij, Esc zet terug.
 const lookNow = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look ?? {});
+// De schuif houdt in de stand zijn breedte (23-12-2026: hij kromp tot een streepje).
+const slider = await p.locator(".workmain .lane.trk[data-track]:not(.special) .mfader").first().boundingBox();
+ok(slider && slider.width >= 36, "de volumeschuif houdt zijn breedte", JSON.stringify(slider));
 const seen = (h) => h.evaluate((e) => [...e.querySelectorAll(".th-btns .czp")].filter((x) => x.dataset.thp !== "lanes" && x.firstElementChild).map((x) => [x.dataset.thp, x.firstElementChild.getBoundingClientRect().left]).sort((a, b) => a[1] - b[1]).map((x) => x[0]).join(" "));
 const box = (l) => l.locator("> *").first().boundingBox();
 const start = await seen(head);

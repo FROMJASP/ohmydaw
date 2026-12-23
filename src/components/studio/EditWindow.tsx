@@ -45,7 +45,8 @@ import { fadeItems } from "./fadeMenu";
 import { lineFrom, reverseLine } from "@/lib/clipGain";
 import { drumRowNames, gridStep, type RollView } from "@/lib/rollView";
 import { quantizeNotes } from "@/lib/midiTiming";
-import { headSize, TakesChip, TrackHeadBody } from "./TrackHead";
+import { headSize, TakesChip, TrackHeadBody, type HeadSlots } from "./TrackHead";
+import { AutoButton, FreezeButton, FxButton, HeadValue, OutButton, TrackIcon, ViewButton } from "./HeadParts";
 import { Clip } from "./TakeClip";
 import { DemoTakes } from "./DemoTakes";
 import { AutomationLane } from "./AutomationLane";
@@ -7598,7 +7599,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       if (t.closest(".mixer")) return { place: "mixer" };
       if (t.closest(".proll")) return { place: "roll" };
       if (!t.closest(".edit")) return null;
-      if (t.closest(".lane.take")) return { place: "takes" };
+      if (t.closest(".lane.take, [data-cz-demo]")) return { place: "takes" };
       if (t.closest(".lane.trk > .hd")) return { place: "header" };
       if (t.closest(".lane.trk .clip")) return { place: "regions" };
       return t.closest(".tl, .rulers, .lane") ? { place: "timeline" } : null;
@@ -9227,6 +9228,53 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       onClick: () => setAutoLanes((m) => ({ ...m, [owner]: p.key })),
     }));
   };
+  /** De onderdelen van de DAW-koppen (HeadParts.tsx): icoon, uitgang, weergave, automation, freeze, FX, en volume en pan als waarde. */
+  const headExtras = (tr: TrackSpec): Partial<HeadSlots> => {
+    const box = isBox(tr), quiet = isFolder(tr) || isVca(tr);
+    const inst = instrumentOf(tr, data);
+    const icon = <TrackIcon kind={box ? "group" : playsKit(tr, data) ? "drums" : inst ? "keys" : isAux(data, tr) ? "aux" : "audio"} />;
+    const vol = (
+      <HeadValue kind="vol" value={tr.volumeDb ?? 0} title={s.volHint} auto={autoId(tr.id, "volume")} onChange={(v) => updateTrack(tr.id, (x) => void (x.volumeDb = v))} />
+    );
+    if (quiet) return { icon: czPart("icon", parts.icon && icon), vol: czPart("volume", !isFolder(tr) && parts.volume && vol) };
+    const group = groupIdOf(tr.id);
+    const pairs = outputItems(tr.id).filter((m) => m.kind !== "title").slice(1);
+    const outMenu = (e: React.MouseEvent) => ctx.open(e, [
+      { kind: "title", label: CUE.output },
+      { label: s.master, checked: !group && trackCue(tr, false) === null, onClick: () => updateTrack(tr.id, (x) => { delete x.group; delete x.output; }) },
+      ...(box ? [] : tracks.filter((g) => g.kind === "group" && g.id !== tr.id).map((g) => ({ label: g.name, checked: group === g.id, onClick: () => setGroup(tr.id, g.id) }))),
+      ...pairs,
+    ]);
+    const shown = !!autoLanes[tr.id];
+    const wave = inst ? "notes" : "wave";
+    const viewMenu = (e: React.MouseEvent) => ctx.open(e, [
+      { label: wave, checked: !shown, onClick: () => { if (shown) toggleAuto(tr.id); } },
+      { kind: "sep" },
+      ...autoChoices(tr.id),
+    ]);
+    const mode = autoModeOf(tr.id);
+    const fx = insertsOf(tr.id);
+    const ins = insertProps(tr.id);
+    const fxMenu = (e: React.MouseEvent) => {
+      if (!fx.length) return ins.onAddInsert(e);
+      const at = { ...e, clientX: e.clientX, clientY: e.clientY } as React.MouseEvent;
+      ctx.open(e, [
+        ...fx.map((x) => ({ label: effectName(x, s.fxNames), checked: !x.bypass, onClick: () => ins.onOpenInsert(x.id, at) })),
+        { kind: "sep" },
+        { label: "Add effect…", onClick: () => void setTimeout(() => ins.onAddInsert(at)) },
+      ]);
+    };
+    return {
+      icon: czPart("icon", parts.icon && icon),
+      out: czPart("output", parts.output && <OutButton name={outputName(tr)} title={s.partNames.output} onMenu={outMenu} />),
+      view: czPart("auto", parts.auto && <ViewButton name={shown ? autoLabel(tr.id, autoKeyOf(tr.id)).toLowerCase() : wave} title={s.autoShow} onMenu={viewMenu} />),
+      auto: czPart("auto", parts.auto && <AutoButton mode={mode} rw={cleanLook(layout.look).head === "console"} title={s.partNames.auto} onSet={(m) => setAutoMode(tr.id, m)} onMenu={(e) => ctx.open(e, [autoModeMenu(tr.id)])} />),
+      freeze: czPart("freeze", !box && parts.freeze && <FreezeButton state={freezeState(tr)} title={s.partNames.freeze} onMenu={(e) => ctx.open(e, freezeItems(tr))} />),
+      fx: czPart("fx", parts.fx && <FxButton count={fx.length} title={s.partNames.inserts} onMenu={fxMenu} />),
+      vol: czPart("volume", parts.volume && vol),
+      panv: czPart("pan", parts.pan && <HeadValue kind="pan" value={tr.pan ?? 0} title={s.panHint2} auto={autoId(tr.id, "pan")} onChange={(v) => updateTrack(tr.id, (x) => void (x.pan = v))} />),
+    };
+  };
   function autoLaneEl(owner: string, color: string, height: number) {
     const o = autoOwner(owner);
     const key = autoKeyOf(owner);
@@ -10211,8 +10259,8 @@ tb("views") && (
   // `usePanelDrag`, `useContextMenu`, `usePluginLibrary` en `useRecorder` elke render nieuw maken: de banen gebruiken daar
   // alleen `ctx.open` van, en die zet alleen de menustand); `laneFwd` stuurt
   // door naar de nieuwste functies; `chosenLive` laat altijd de gekozen sporen van nu zien.
-  const laneLatest = useRef({ renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
-  laneLatest.current = { renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
+  const laneLatest = useRef({ renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, headExtras, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack });
+  laneLatest.current = { renderLane, addTrack, applyDevice, deviceOver, askImport, autoKeyOf, autoLabel, autoLaneEl, autoModeMenu, autoModeOf, autoOwner, compName, deleteTracks, droppable, duplicateTracks, editAnyClips, editClips, editComps, editPartners, editRegions, fadeMulti, followOf, freezeItems, freezeState, groupIdOf, headExtras, heightOf, importFiles, inMulti, inRange, inputSelect, instrumentButton, isHiddenTrack, keyC, keyR, listen, makeSampler, moveMulti, openColorPick, openInstrumentMenu, phaseButton, pick, pickItem, pinItem, promoteTake, placeTakeAt, recButtons, regionMenu, removeTake, resizer, rtimeOf, samplerDrag, selectTrack, sendToSession, setAutoLanes, setGroup, setTracksHidden, shuffleClip, shuffleRegion, soloMute, sourceSeconds, splitClipByPitch, startLaneDrag, stop, toggleAuto, toggleMidiEditor, togglePin, trackMeter, transcribe, trimMulti, ungroup, update, updateTrack };
   const [laneFwd] = useState(() => forwarders(laneLatest));
   const chosenRef = useRef(chosen);
   chosenRef.current = chosen;
@@ -10441,6 +10489,7 @@ tb("views") && (
                       )}
                       </>}
                       slots={{
+                        ...headExtras(tr),
                         ...((tr.kind ?? "audio") === "audio" && !isAux(data, tr) && !playsKit(tr, data)
                           ? { rec: czPart("rec", parts.rec && recButtons(tr, { rec: true })), monitor: czPart("monitor", parts.monitor && recButtons(tr, { monitor: true })) }
                           : {}),

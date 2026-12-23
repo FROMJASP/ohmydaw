@@ -76,7 +76,7 @@ export function ViewMenu({ s, onCustomize, windows, capture, workspace, hk }: { 
           {workspace && (
             <>
               <span className="dtitle">{s.wsTitle}</span>
-              {[...BUILT_IN, ...ws.own].map((w) => (
+              {[...BUILT_IN, ...ws.own].filter((w) => !w.like || w.id === ws.active).map((w) => (
                 <button key={w.id} className="wsrow" onClick={() => applyWorkspace(w, workspace.apply)}>
                   <span className="chk">{ws.active === w.id ? "✓" : ""}</span>
                   {w.builtIn ? (s.wsNames as Record<string, string>)[w.id] ?? w.name : w.name}
@@ -149,59 +149,6 @@ export function ViewMenu({ s, onCustomize, windows, capture, workspace, hk }: { 
         </span>
       )}
     </span>
-  );
-}
-
-/** Templates, spoorkoppen, accentkleur, bestand: het kaartje Layout van Customize. */
-export function LayoutControls({ s, l }: { s: StudioDict; l: Layout }) {
-  const file = useRef<HTMLInputElement>(null);
-  const [err, setErr] = useState<string | null>(null);
-  return (
-    <>
-      <label className="lc" data-setting="layout.template">
-        <span>{s.layTemplate}</span>
-        <Select
-          value=""
-          onChange={(e) => {
-            const t = e.target.value as LayoutTemplate;
-            if (t) setLayout({ ...l, ...LAYOUT_TEMPLATES[t].parts });
-          }}
-        >
-          <option value="">{s.layPick}</option>
-          {(Object.keys(LAYOUT_TEMPLATES) as LayoutTemplate[]).map((t) => (
-            <option key={t} value={t}>{LAYOUT_TEMPLATES[t].name}</option>
-          ))}
-        </Select>
-      </label>
-      <span className="lc files" data-setting="layout.files">
-        <button
-          className="b dark"
-          onClick={() => {
-            const url = URL.createObjectURL(exportLayout(l));
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "ohmydaw-layout.json";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          }}
-        >{s.layExport}</button>
-        <button className="b dark" onClick={() => file.current?.click()}>{s.layImport}</button>
-        <button className="b dark" onClick={() => setLayout({ ...cleanLayout(null), accent: l.accent })}>{s.layReset}</button>
-        <input
-          ref={file}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (!f) return;
-            importLayout(f).then((x) => { setErr(null); setLayout(x); }).catch(() => setErr(s.layImportBad));
-          }}
-        />
-        {err && <small className="err">{err}</small>}
-      </span>
-    </>
   );
 }
 

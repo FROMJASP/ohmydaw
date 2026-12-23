@@ -27,6 +27,8 @@ export interface WorkspaceStudio {
 }
 
 export interface Workspace {
+  /** Zoals in een andere DAW: panelen, sporen, mixer en thema (dawWorkspaces in workspace.ts). */
+  like?: boolean;
   id: string;
   name: string;
   builtIn?: boolean;

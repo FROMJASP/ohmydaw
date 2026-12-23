@@ -7,7 +7,7 @@
 import { cleanOpens, type Opens } from "./rack";
 import { api } from "@/lib/api";
 import { notePrefsResponse, prefsAllowed } from "@/lib/prefsAccount";
-import { DEFAULT_LOOK, applyLook, cleanLook, type Look } from "@/lib/look";
+import { DEFAULT_LOOK, applyLook, cleanLook, type HeadStyle, type Look } from "@/lib/look";
 import { cleanCompStyle, type CompStyleId } from "@/lib/compStyle";
 
 export const PANELS = ["inspector", "tracks", "panel", "browser", "notes"] as const;
@@ -58,12 +58,28 @@ function hasBlock(zones: unknown, b: ToolBlock): boolean {
 }
 
 /** Wat er in een spoorkop van het Edit-venster staat; elk deel aan of uit. */
-export const TRACK_PARTS = ["rec", "monitor", "solo", "mute", "phase", "lanes", "input", "takeCount", "volume", "pan", "inserts"] as const;
+export const TRACK_PARTS = ["rec", "monitor", "solo", "mute", "phase", "lanes", "input", "takeCount", "volume", "pan", "inserts", "icon", "output", "auto", "freeze", "fx"] as const;
 export type TrackPart = (typeof TRACK_PARTS)[number];
 export const DEFAULT_PARTS: Record<TrackPart, boolean> = {
   rec: true, monitor: true, solo: true, mute: true, phase: false, lanes: false,
   input: true, takeCount: true, volume: true, pan: true, inserts: false,
+  icon: false, output: false, auto: false, freeze: false, fx: false,
 };
+/** Wat de kop van elke DAW toont (ronde 7 in docs/themes.md); de presets (trackPresets.ts) gebruiken het ook. */
+const NO_PARTS = Object.fromEntries(Object.keys(DEFAULT_PARTS).map((k) => [k, k === "solo" || k === "mute"])) as Record<TrackPart, boolean>;
+const show = (...k: TrackPart[]): Record<TrackPart, boolean> => ({ ...NO_PARTS, ...Object.fromEntries(k.map((x) => [x, true])) });
+export const HEAD_PARTS: Record<HeadStyle, Record<TrackPart, boolean>> = {
+  signal: DEFAULT_PARTS,
+  pro: show("rec", "monitor", "input", "output", "volume", "pan", "auto", "freeze", "fx"),
+  aluminium: show("rec", "monitor", "volume", "pan", "icon"),
+  session: show("rec", "volume", "pan"),
+  console: show("rec", "monitor", "auto", "freeze", "fx", "icon"),
+  slate: show("rec", "monitor", "volume", "input", "output", "icon"),
+  workshop: show("rec", "input", "output", "volume", "pan", "auto", "phase", "fx"),
+  pattern: { ...show("rec", "monitor", "icon"), solo: false },
+  modular: show("rec", "volume", "pan", "icon"),
+};
+const NEW_PARTS = ["icon", "output", "auto", "freeze", "fx"] as const;
 
 export interface Layout {
   v: 1;
@@ -171,6 +187,10 @@ export function cleanLayout(x: unknown): Layout {
         // Een indeling van voor de onderdelen had alleen "inserts in de spoorkoppen".
         const old = k === "inserts" && (o as { trackInserts?: unknown }).trackInserts === true;
         // Van voor rev 2 stonden Ø en de takebanen-knop standaard aan; die gaan terug naar de nieuwe standaard.
+        // Van voor ronde 7 (23-12-2026) kende een DAW-kop zijn uitgang, automation, freeze, FX en icoon niet: die komen erbij,
+        // met wat die DAW verder altijd toont. Wat je zelf aan had blijft aan.
+        const head = cleanLook(o.look).head;
+        if (o.parts && head !== "signal" && !NEW_PARTS.some((n) => n in o.parts!)) return [k, v === true || HEAD_PARTS[head][k]];
         const stale = (o.rev ?? 1) < 2 && (k === "phase" || k === "lanes");
         return [k, typeof v === "boolean" && !stale ? v : old || DEFAULT_PARTS[k]];
       }),

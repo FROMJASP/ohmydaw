@@ -192,6 +192,7 @@ if (gb) {
 // Indelen in het sneltoetsenvenster.
 await menu("cmd:hotkeys");
 await p.waitForTimeout(400);
+await p.locator('.k-nav [data-cat="radial"]').click();
 ok((await p.locator(".radset").count()) === 1, "sneltoetsenvenster: indeling van het radial menu");
 await p.keyboard.press("Escape");
 

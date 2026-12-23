@@ -5,7 +5,7 @@
 
 import { cleanLook, type Look, type MixSection, type TrackButton } from "./look";
 import { BUILT_IN_THEMES, type BuiltInTheme } from "./themes";
-import { DEFAULT_PARTS, LAYOUT_TEMPLATES, layoutNow, setLayout, type Layout, type TrackPart } from "./layout";
+import { DEFAULT_PARTS, HEAD_PARTS, LAYOUT_TEMPLATES, layoutNow, setLayout, type Layout, type TrackPart } from "./layout";
 import type { Theme } from "./themeClean";
 
 /** Wat onder Edit tracks staat: alles van een spoor in het Edit-venster. */
@@ -28,26 +28,25 @@ export interface TrackPreset {
 
 const O = (...k: TrackButton[]) => k;
 const M = (...k: MixSection[]) => k;
-const off = { rec: false, monitor: false, phase: false, lanes: false, input: false, takeCount: false, volume: false, pan: false, inserts: false };
 
 export const TRACK_PRESETS: TrackPreset[] = [
   { id: "ohmydaw", name: "OhMyDAW", theme: "ohmydaw-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...DEFAULT_PARTS }, headers: LAYOUT_TEMPLATES.default.parts.headers, mixer: { mixWidth: "normal", mixOrder: M("ins", "snd", "io", "pn", "bt", "fd"), mixHide: [] } },
-  // Pro Tools: R I S M in de kop, geen fader; Mix: inserts, sends, I/O, pan, knoppen, fader.
-  { id: "protools", name: "Pro Tools", theme: "classic-pro-dark", btnOrder: O("rec", "monitor", "solo", "mute", "phase"), parts: { ...off, rec: true, monitor: true, input: true, takeCount: true }, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("ins", "snd", "io", "pn", "bt", "fd"), mixHide: [] } },
+  // Pro Tools: R I S M in de kop; Mix: inserts, sends, I/O, pan, knoppen, fader.
+  { id: "protools", name: "Pro Tools", theme: "classic-pro-dark", btnOrder: O("rec", "monitor", "solo", "mute", "phase"), parts: HEAD_PARTS.pro, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("ins", "snd", "io", "pn", "bt", "fd"), mixHide: [] } },
   // Logic: M S R I; channel strip: input, audio FX, sends, pan, fader met knoppen eronder.
-  { id: "logic", name: "Logic Pro", theme: "aluminium", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...off, rec: true, monitor: true, volume: true, pan: true }, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("io", "ins", "snd", "pn", "fd", "bt"), mixHide: [] } },
+  { id: "logic", name: "Logic Pro", theme: "aluminium", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: HEAD_PARTS.aluminium, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("io", "ins", "snd", "pn", "fd", "bt"), mixHide: [] } },
   // Ableton: koppen rechts, activator (M), solo, arm, met volume en pan; mixer zonder inserts (die staan in de devices).
-  { id: "ableton", name: "Ableton Live", theme: "session-grey", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...off, rec: true, volume: true, pan: true }, headers: "right", mixer: { mixWidth: "narrow", mixOrder: M("io", "snd", "pn", "bt", "fd", "ins"), mixHide: M("ins") } },
+  { id: "ableton", name: "Ableton Live", theme: "session-grey", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: HEAD_PARTS.session, headers: "right", mixer: { mixWidth: "narrow", mixOrder: M("io", "snd", "pn", "bt", "fd", "ins"), mixHide: M("ins") } },
   // Cubase: M S R en monitor; MixConsole: routing, inserts, sends, pan, knoppen, fader.
-  { id: "cubase", name: "Cubase", theme: "console-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...off, rec: true, monitor: true, phase: true }, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("io", "ins", "snd", "pn", "bt", "fd"), mixHide: [] } },
+  { id: "cubase", name: "Cubase", theme: "console-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: HEAD_PARTS.console, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("io", "ins", "snd", "pn", "bt", "fd"), mixHide: [] } },
   // Studio One: M S R en monitor met een volumeschuif; console: inserts, sends, pan, knoppen, fader, I/O eronder.
-  { id: "studioone", name: "Studio One", theme: "slate-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...off, rec: true, monitor: true, volume: true }, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("ins", "snd", "pn", "bt", "fd", "io"), mixHide: [] } },
+  { id: "studioone", name: "Studio One", theme: "slate-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: HEAD_PARTS.slate, headers: "left", mixer: { mixWidth: "normal", mixOrder: M("ins", "snd", "pn", "bt", "fd", "io"), mixHide: [] } },
   // REAPER: alles in de kop (arm, monitor, fase, volume, pan, ingang); mixer: FX, sends, I/O, pan, fader, knoppen.
-  { id: "reaper", name: "REAPER", theme: "workshop-dark", btnOrder: O("rec", "monitor", "phase", "mute", "solo"), parts: { ...off, rec: true, monitor: true, phase: true, input: true, volume: true, pan: true }, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("ins", "snd", "io", "pn", "fd", "bt"), mixHide: [] } },
+  { id: "reaper", name: "REAPER", theme: "workshop-dark", btnOrder: O("rec", "monitor", "phase", "mute", "solo"), parts: HEAD_PARTS.workshop, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("ins", "snd", "io", "pn", "fd", "bt"), mixHide: [] } },
   // FL Studio: playlist-sporen met alleen M en S; mixer smal: pan, fader, knoppen (inserts en sends in een eigen paneel).
-  { id: "fl", name: "FL Studio", theme: "pattern-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: { ...off, rec: true }, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("pn", "bt", "fd", "ins", "snd", "io"), mixHide: M("ins", "snd", "io") } },
+  { id: "fl", name: "FL Studio", theme: "pattern-dark", btnOrder: O("mute", "solo", "rec", "monitor", "phase"), parts: HEAD_PARTS.pattern, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("pn", "bt", "fd", "ins", "snd", "io"), mixHide: M("ins", "snd", "io") } },
   // Bitwig: arm, S, M en monitor met volume; mixer: sends, pan, knoppen, fader, I/O onderaan, geen inserts.
-  { id: "bitwig", name: "Bitwig Studio", theme: "modular-dark", btnOrder: O("rec", "solo", "mute", "monitor", "phase"), parts: { ...off, rec: true, volume: true, pan: true }, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("snd", "pn", "bt", "fd", "io", "ins"), mixHide: M("ins") } },
+  { id: "bitwig", name: "Bitwig Studio", theme: "modular-dark", btnOrder: O("rec", "solo", "mute", "monitor", "phase"), parts: HEAD_PARTS.modular, headers: "left", mixer: { mixWidth: "narrow", mixOrder: M("snd", "pn", "bt", "fd", "io", "ins"), mixHide: M("ins") } },
 ];
 
 /** De DAW van een ingebouwd thema ("Pro Tools Classic" en "REAPER 5" horen bij hun DAW): zo staan Dark en Light naast elkaar. */

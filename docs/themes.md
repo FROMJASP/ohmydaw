@@ -1047,3 +1047,23 @@ Notes on the JSON:
 - Pro Tools, Logic, Cubase, Studio One, FL Studio, Bitwig values are screenshot estimates; check them against a live screenshot before shipping.
 - "logic-light" and "reaper-light" are not current official light themes: Logic only brightens the Tracks area and Piano Roll, REAPER's light grey look is the old v5 default.
 - No official light theme exists for Cubase or Bitwig, so none is given.
+
+## Ronde 7: de opbouw van de spoorkop (23-12-2026)
+
+Ronde 6 mat de kleuren, maar de opbouw bleef te veel onze eigen kop. Nu per DAW:
+
+| Stijl | Opbouw |
+| --- | --- |
+| pro (Pro Tools) | naam in een vak, losse ● I S M, freeze + wave + read; de meter; ingang, uitgang, vol en pan groen op zwart; + voor een insert |
+| aluminium (Logic) | nummer, groot icoon in de spoorkleur, naam, M S en R I in paren, ronde schuif met de meter erin, panknop |
+| session (Ableton) | gekleurd naamvak; rechts het spoornummer als aan-uit, S, ●, daaronder volume en pan als vakjes |
+| console (Cubase) | hele kop in de spoorkleur; M S naam; ● I FX R W freeze |
+| workshop (REAPER) | plaat met opnemen, naam en volumeknop (licht als gekozen); M S ROUTE FX pan; ingang; stand, wave, fase |
+| slate (Studio One) | nummer, knoppen in een plaat, icoon, naam; dunne schuif; ingang en uitgang |
+| pattern (FL Studio) | smal, naam linksboven; rechtsonder opnemen, icoon en het groene lampje |
+| modular (Bitwig) | icoon en naam; ● S M, panbalkje, volume in oranje |
+
+De onderdelen (`HeadParts.tsx`) werken echt: `HeadValue` sleep je (dubbelklik terug, automation en MIDI zoals de fader), de
+uitgang kiest master, groep of uitgangspaar, wave kiest de automationlijn, read de automation-stand. Nieuwe onderdelen in
+`TRACK_PARTS`: icon, output, auto, freeze, fx. Een bewaarde DAW-indeling van voor deze ronde krijgt ze erbij (`cleanLayout`).
+Bewust weg: de klok en het commentaarknopje van Pro Tools, want daar zit bij ons niets achter.

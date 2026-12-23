@@ -13,7 +13,7 @@ import { useLayout } from "./LayoutUI";
 import { Field, LookRow, Seg, setLookKey } from "./LookControls";
 
 /** Wat de kop kan tonen. De volgorde van de knoppen sleep je in de spoorkop zelf (dragOrder.ts). */
-const SHOW_PARTS: TrackPart[] = ["rec", "monitor", "solo", "mute", "phase", "input", "takeCount", "lanes", "volume", "pan", "inserts"];
+const SHOW_PARTS: TrackPart[] = ["rec", "monitor", "solo", "mute", "phase", "input", "takeCount", "lanes", "volume", "pan", "inserts", "icon", "output", "auto", "freeze", "fx"];
 
 /** Een groep instellingen met een kopje, zoals de voorkeurvensters van Logic en Ableton: één kolom, rustig. */
 export function Group({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

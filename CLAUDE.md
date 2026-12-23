@@ -335,6 +335,11 @@ nooit een tweede.
   spoorkleur komt altijd uit `trackColor(tr.color, i, pal)` (`trackColors.ts`, palet per stijl), nooit `tr.color ?? ...`.
   Region-kleuren zijn gemeten en vastgelegd in `verify-themes.ts`; niet op het oog veranderen. Een nieuw onderdeel in de kop:
   in elke tak van `TrackHeadBody`. Test: `tests/e2e/headfit.mjs`.
+- **DAW-koppen, ronde 7** (23-12-2026, docs/themes.md; Jasper: "lijken helemaal niet op het origineel"): elke `Look.head` heeft een
+  eigen opbouw in `TrackHead.tsx` naar echte beelden (`.qa-out/designs/daw-ref`), met onderdelen uit `HeadParts.tsx`: volume en pan
+  als waarde (`HeadValue`), uitgang, wave/read, freeze, FX en icoon. Wat een DAW toont staat in `HEAD_PARTS` (layout.ts), de
+  kopbreedte (`--hd`) per stijl in heads.css. Controleren: jouw beeld naast `.qa-out/site/headshots.mjs` leggen, niet alleen
+  kleuren meten. Test: `tests/e2e/dawheads.mjs`, `headfit.mjs`.
 - **Button shape** (23-12-2026): `data-buttons` onderaan `heads.css`, na de stijlen: Square is de vorm van de stijl zelf, Round
   en Pill maken de knoppen los. Een nieuwe kop met een eigen ronding: `tests/e2e/btnshape.mjs` eist drie zichtbare vormen.
 - **Kleur per spoor**: klik op het kleurvakje in de sporenlijst of de spoorkop
@@ -1763,11 +1768,11 @@ nooit een tweede.
   onderaan studio.css). Bord `ba ?set=browser-2`.
 - **Customize zonder venster** (22-12-2026, alles in `docs/customize.md` "Ronde 7"; Jasper: "het customize scherm rechts niet
   eens nodig"): `openCustomize()` zet de stand aan (`html.cz-mode`, `setCustomizeMode`), de studio blijft waar hij is, onderin
-  een balk (`CustomizeBar`: workspace, Layout, Theme, Mouse, Keys, Preferences, zoeken, Done). Een klik op een onderdeel
+  een balk (`CustomizeBar`: workspace, Takes, Theme, Mouse, Keys, Preferences, zoeken, Done; geen losse Layout meer: indelingen zoals een DAW, export en import horen bij de workspace). Een klik op een onderdeel
   (`data-thp`, `data-tbi`, mixervak) zet het aan of uit; een klik op een ding (`hit()` in EditWindow) opent zijn kaartje
   ernaast (`CustomizeCard`; plekken `CZ_PLACES`: header, regions, timeline, takes, roll, mixer, layout). Panelen, balkblokken en
-  de hele balk (`.czgrip`) sleep je. Theme, Mouse, Keys en Preferences (`CZ_TOOLS`) openen los zonder de stand. Geen eigen
-  takes open: `DemoTakes.tsx` toont een voorbeeldspoor, alleen beeld, nooit in `data`. **Eén plek per instelling**: elke
+  de hele balk (`.czgrip`) sleep je. Theme, Mouse, Keys en Preferences (`CZ_TOOLS`) openen los zonder de stand. Kaartje Takes open en geen eigen
+  takes open: `DemoTakes.tsx` toont een voorbeeldspoor zolang het kaartje Takes (knop in de balk) open is, alleen beeld, nooit in `data`. **Eén plek per instelling**: elke
   instelling heeft `data-setting` in precies één kaartje en een regel in `settingsIndex` (bij `Look` ook in `CARD_KEYS`,
   trackPresets.ts), anders faalt customize.mjs. Nooit een natekening van de studio: de studio zelf is het voorbeeld. **Een volgorde sleep je op het ding zelf** (`dragOrder.ts`:
   knoppen in de spoorkop, vakken in de strook), nooit met pijltjes in een kaartje. DAW-presets

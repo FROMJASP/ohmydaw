@@ -333,6 +333,12 @@ function readable(out: Record<string, string>, mode: ThemeMode, tk: Tokens) {
   out["--lcd-1"] = ensureOn(out["--green64"], lcdGround, READ_TEXT, lcdTo);
   out["--lcd-2"] = ensureOn(out["--green78"], lcdGround, READ_TEXT, lcdTo);
   out["--lcd-3"] = ensureOn(out["--green71"], lcdGround, READ_LABEL, lcdTo);
+  // Ronde 7: groen, geel en rood als letter op een gewone knop in de kop ("read" in Pro Tools, S en M in REAPER).
+  const btn = [out["--btn-lo"], out["--btn-hi"]];
+  const btnTo = contrast(btn[0], WHITE) > contrast(btn[0], BLACK) ? WHITE : BLACK;
+  out["--hd-on"] = ensureOn(out["--green64"], btn, READ_LABEL, btnTo);
+  out["--solo-text"] = ensureOn(out["--yellow68"], btn, READ_LABEL, btnTo);
+  out["--mute-text"] = ensureOn(out["--red62"], btn, READ_LABEL, btnTo);
 }
 
 /** Welke tekstkleuren van een thema voor de leesbaarheid zijn bijgesteld (voor een melding in de editor). */
@@ -396,6 +402,8 @@ function roleVars(tk: Tokens, slot: (n: string) => string): Record<string, strin
   out["--hd-field"] = tk.field ?? slot("bg11");
   out["--hd-field-ink"] = tk.field ? inkFor(tk.field) : "var(--tx78)";
   out["--hd-level"] = tk.level ?? "var(--tx54)";
+  // Ronde 7: de naam van de automation-stand op een knop, de waarde op de vulling van een volumevak, M en S in kleur (REAPER).
+  out["--hd-level-ink"] = tk.level ? inkFor(tk.level) : "var(--tx95)";
   if (tk.tile) out["--lane-tile"] = tk.tile;
   // Rasterlijnen: zonder rol een laagje licht (donker) over de tijdlijn, zoals altijd.
   out["--grid-bar"] = tk.gridBar ?? "color-mix(in srgb, var(--ovl) 15%, transparent)";

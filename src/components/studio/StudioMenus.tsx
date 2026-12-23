@@ -25,7 +25,7 @@ import { useHotkeys } from "./Hotkeys";
 import { useDragWindow } from "./useDragWindow";
 import { CustomizeBar, CustomizeCard } from "./CustomizeWindow";
 import { ExplainBar } from "./Explain";
-import { customizeHost, CZ_CLOSED, isPlace, nextCustomize, openCustomize, setCustomizeMode, type CustomizeAt, type CustomizeSection, type CustomizeState } from "@/lib/customize";
+import { customizeHost, CZ_CLOSED, isPlace, nextCustomize, openCustomize, setCustomizeCard, setCustomizeMode, type CustomizeAt, type CustomizeSection, type CustomizeState } from "@/lib/customize";
 import { comboOf, type CommandId } from "@/lib/hotkeys";
 
 type WindowId = "tuner" | "triads" | "engine" | "prefs" | "hotkeys" | "remote";
@@ -103,6 +103,10 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
     setCustomizeMode(cz.mode);
     return () => setCustomizeMode(false);
   }, [cz.mode]);
+  useEffect(() => {
+    setCustomizeCard(cz.card);
+    return () => setCustomizeCard(null);
+  }, [cz.card]);
   const bar = useRef<HTMLSpanElement>(null);
   const hot = useHotkeys();
 
@@ -295,7 +299,7 @@ export function StudioMenus({ lang, children, account, setupItems }: { lang: Lan
       <ExplainBar />
       {cz.mode && <CustomizeBar s={s} card={cz.card} onClose={() => setCz(CZ_CLOSED)} />}
       {cz.card && (
-        <CustomizeCard key={`${cz.card}-${cz.at?.x}-${cz.at?.y}`} s={s} section={cz.card} at={cz.at} account={!!account} onClose={() => setCz((c) => ({ mode: c.mode, card: null }))} />
+        <CustomizeCard key={`${cz.card}-${cz.at?.x}-${cz.at?.y}`} s={s} section={cz.card} at={cz.at} onClose={() => setCz((c) => ({ mode: c.mode, card: null }))} />
       )}
     </>
   );

@@ -93,13 +93,13 @@ export function Select({
     onChange?.({ target: { value: v, name }, currentTarget: { value: v }, stopPropagation() {} });
   };
 
-  // Onder de knop, of erboven als er onder geen ruimte is; nooit buiten beeld.
+  // Onder de knop, of erboven als er onder geen ruimte is (dan aan de onderkant vast, zodat hij de knop nooit bedekt).
   useLayoutEffect(() => {
     if (!open || !btn.current) return;
     const r = btn.current.getBoundingClientRect();
     const h = Math.min(320, all.length * 26 + 12 + (searchable ? 34 : 0));
     const up = r.bottom + h > window.innerHeight - 8 && r.top > h;
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 160) - 8)), top: up ? r.top - h - 2 : r.bottom + 2, width: Math.max(r.width, 140), up });
+    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 160) - 8)), top: up ? r.top : r.bottom + 2, width: Math.max(r.width, 140), up });
   }, [open, all.length, searchable]);
 
   useEffect(() => {
@@ -187,7 +187,7 @@ export function Select({
       {name && <input type="hidden" name={name} value={cur} />}
       {open && pos && typeof document !== "undefined" &&
         createPortal(
-          <div ref={menu} className="selmenu" style={{ left: pos.left, top: pos.top, minWidth: pos.width }} role="listbox">
+          <div ref={menu} className="selmenu" style={{ left: pos.left, ...(pos.up ? { bottom: window.innerHeight - pos.top + 2, maxHeight: Math.min(460, pos.top - 8) } : { top: pos.top }), minWidth: pos.width }} role="listbox">
             {searchable && (
               <input
                 className="selsearch"

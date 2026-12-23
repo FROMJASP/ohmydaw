@@ -9,7 +9,8 @@
 // Een template (sporen, routing, plug-ins) is iets anders en hoort bij een project.
 
 import { useSyncExternalStore } from "react";
-import { defaultLayout, layoutNow, setLayout, type Layout } from "./layout";
+import { defaultLayout, LAYOUT_TEMPLATES, layoutNow, setLayout, type Layout, type LayoutTemplate } from "./layout";
+import { TRACK_PRESETS, withPreset } from "./trackPresets";
 import { setCapture, type CaptureSettings } from "./captureSettings";
 import { ALL_OFF, cleanSync, mergeWorkspaces, strip, type Workspace, type WorkspaceStudio, type WorkspaceSync } from "./workspaceClean";
 import { api } from "./api";
@@ -42,7 +43,29 @@ export const BUILT_IN: Workspace[] = [
     // Een stem op -16 LUFS met een piek van hooguit -1 dBTP: podcast, en veilig voor de meeste platforms.
     loudness: { lufs: -16, ceiling: -1 },
   },
+  ...dawWorkspaces(),
 ];
+
+/**
+ * "Zoals in" een andere DAW (23-12-2026, Jasper: "fijn als we gewoon 1 ding hebben"): vervangt de losse knop Layout met
+ * "Start from". Panelen uit LAYOUT_TEMPLATES (anders dicht), sporen, mixer en thema uit de preset van die DAW; de rest
+ * (linialen, raster, Always recording) zoals Default.
+ */
+function dawWorkspaces(): Workspace[] {
+  return TRACK_PRESETS.filter((p) => p.id !== "ohmydaw").map((p) => {
+    const panels = LAYOUT_TEMPLATES[p.id as LayoutTemplate]?.parts;
+    const from = { ...defaultLayout(), ...panels, headers: p.headers, theme: p.theme } as Layout;
+    return {
+      id: p.id,
+      name: p.name,
+      builtIn: true,
+      like: true,
+      layout: strip(withPreset(from, p, "both")),
+      studio: { rulers: { ...ALL_OFF, bars: true, minsec: true }, grid: 1, click: true, hideClick: false, hideMaster: false, armFollows: false },
+      capture: { seconds: 10 * 60, visible: true },
+    };
+  });
+}
 
 // ---------------------------------------------------------------- bewaren
 

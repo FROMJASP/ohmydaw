@@ -1,0 +1,42 @@
+/* Het venster Keys (KeysPanel.tsx): categorieën links, één lijst rechts, vaste hoogte zodat niets verspringt. */
+.studio .czwin[data-section="keys"] .cz-main { padding: 0; overflow: hidden; }
+.studio .hkpanel.keys2 { display: flex; flex-direction: column; gap: 0; max-width: none; height: min(520px, calc(100vh - 170px)); font-size: 12.5px; }
+.studio .keys2 .k-top { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--ln7); }
+.studio .keys2 .k-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 6px; background: var(--bg12); border: 1px solid var(--edge, var(--ln15)); color: var(--tx67); }
+.studio .keys2 .k-search:focus-within { border-color: var(--hl); }
+.studio .keys2 .k-search svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.studio .keys2 .k-search input { all: unset; flex: 1; min-width: 0; color: var(--tx89); }
+.studio .keys2 .k-search input::placeholder { color: var(--tx54); }
+.studio .hkpanel.keys2 .osel.k-set { width: 150px; height: 30px; }
+.studio .hkpanel.keys2 .k-more { width: 30px; height: 30px; padding: 0; }
+.studio .keys2 .k-body { flex: 1; min-height: 0; display: flex; }
+.studio .keys2 .k-nav { flex: none; width: 158px; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 1px; border-right: 1px solid var(--ln7); }
+.studio .keys2 .k-nav button { all: unset; box-sizing: border-box; padding: 6px 10px; border-radius: 5px; color: var(--tx80); cursor: var(--cur-pointer); }
+.studio .keys2 .k-nav button:hover { background: color-mix(in srgb, var(--ovl) 7%, transparent); color: var(--tx100); }
+.studio .keys2 .k-nav button.on { background: color-mix(in srgb, var(--hl) 24%, var(--bg20)); color: var(--tx100); font-weight: 600; }
+.studio .keys2 .k-nav button:focus-visible, .studio .keys2 .key:focus-visible { outline: 1px solid var(--sel); }
+.studio .keys2 .k-nav hr { width: calc(100% - 20px); margin: 7px 10px; border: 0; border-top: 1px solid var(--ln15); }
+.studio .keys2 .k-list { flex: 1; min-width: 0; overflow: auto; padding: 6px 16px 18px; }
+.studio .hkpanel.keys2 h3 { margin: 10px 0 6px; }
+.studio .hkpanel.keys2 .hint { margin: 14px 0; font-size: 12.5px; color: var(--tx67); }
+.studio .keys2 .k-list > section > .row { min-height: 32px; padding: 0 6px; margin: 0 -6px; border: 0; border-radius: 5px; }
+.studio .keys2 .k-list > section > .row:hover { background: color-mix(in srgb, var(--ovl) 5%, transparent); }
+.studio .keys2 .k-list > section > .row.listening { background: color-mix(in srgb, var(--hl) 16%, transparent); }
+.studio .keys2 .row .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx89); }
+.studio .keys2 .row.nokey:not(.listening) .nm { color: var(--tx71); }
+.studio .keys2 .row[data-key-row] .chips { flex-wrap: nowrap; align-items: center; gap: 6px; }
+.studio .keys2 .row[data-key-row] .chip { background: none; border: 0; }
+.studio .keys2 .row[data-key-row] .chip .key, .studio .keys2 .key.fixed { all: unset; display: inline-flex; align-items: center; gap: 3px; cursor: var(--cur-pointer); }
+.studio .keys2 .key.fixed { cursor: var(--cur-default); color: var(--tx67); }
+.studio .keys2 kbd { box-sizing: border-box; min-width: 22px; height: 21px; padding: 0 6px; display: inline-grid; place-items: center; font: inherit; font-size: 11.5px; line-height: 1; border-radius: 4px; background: var(--bg12); color: var(--tx89); border: 1px solid var(--edge, var(--ln15)); border-bottom-width: 2px; }
+.studio .keys2 .chip .key:hover kbd { border-color: var(--hl); }
+.studio .keys2 .row[data-key-row] :is(.x, .key.add) { opacity: 0; }
+.studio .keys2 .row[data-key-row]:hover :is(.x, .key.add), .studio .keys2 .row[data-key-row] :is(.x, .key.add):focus-visible { opacity: 1; }
+@media (pointer: coarse) { .studio .keys2 .row[data-key-row] :is(.x, .key.add) { opacity: 1; } }
+.studio .keys2 .row[data-key-row] .x { padding: 0 2px 0 5px; }
+.studio .hkpanel.keys2 .key.add { min-width: 22px; height: 21px; padding: 0; line-height: 19px; box-sizing: border-box; color: var(--tx71); }
+.studio .hkpanel.keys2 .key.live { height: 21px; line-height: 19px; padding: 0 10px; box-sizing: border-box; border-color: var(--hl); color: var(--tx100); }
+.studio .keys2 .fold { all: unset; display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--tx80); cursor: var(--cur-pointer); }
+.studio .keys2 .fold i { width: 10px; font-style: normal; color: var(--tx67); }
+.studio .keys2 .fold:hover { color: var(--tx100); }
+@media (max-width: 620px) { .studio .keys2 .k-nav { width: 118px; } .studio .hkpanel.keys2 .osel.k-set { width: 100px; } }

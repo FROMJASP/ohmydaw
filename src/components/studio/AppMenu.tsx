@@ -114,7 +114,7 @@ export function AppMenu({ s, hot }: { s: StudioDict; hot: HotkeysApi }) {
   /** Commando's die er misschien nog niet zijn (een andere sessie bouwt ze): alleen als ze bestaan. */
   const later = (...ids: string[]): Item[] =>
     ids.filter((id) => COMMANDS.some((x) => x.id === id) && (s.cmds as Record<string, string>)[id]).map((id) => c(id as CommandId));
-  const workspaces = [...BUILT_IN, ...ws.own];
+  const workspaces = [...BUILT_IN, ...ws.own].filter((w) => !w.like || w.id === ws.active);
   const menus: { text: string; items: Item[] }[] = [
     {
       text: "OhMyDAW",

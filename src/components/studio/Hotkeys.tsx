@@ -6,9 +6,6 @@
 // Sets staan op deze computer (localStorage), zodat iedereen die hier werkt een
 // eigen set kan kiezen. Het rekenwerk staat in src/lib/hotkeys.ts.
 
-import { MouseMappings } from "./MouseMappings";
-import { ScriptsSection } from "./ScriptsSection";
-import { RadialSection } from "./RadialSettings";
 import { AppMenu } from "./AppMenu";
 import { Select } from "./Select";
 import { askConfirm, DialogHost } from "./Dialog";
@@ -152,8 +149,8 @@ export interface HotkeysApi {
   mapping: boolean;
   setMapping(on: boolean): void;
   listening: CommandId | null;
-  /** Luisteren naar een toets; "add" zet hem erbij in plaats van te vervangen. */
-  listen(cmd: CommandId | null, mode?: "replace" | "add"): void;
+  /** Luisteren naar een toets; "add" zet hem erbij in plaats van te vervangen; `old` is de ene toets die hij vervangt. */
+  listen(cmd: CommandId | null, mode?: "replace" | "add", old?: string): void;
   addMode: boolean;
   setAddMode(on: boolean): void;
   setActive(id: string): void;
@@ -223,8 +220,8 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
     [],
   );
   const setBinding = useCallback(
-    (cmd: CommandId, combo: string | null, mode: "replace" | "add" = "replace") =>
-      update((st) => ({ ...st, sets: st.sets.map((x) => (x.id === st.active ? { ...x, bindings: assign(x.bindings, cmd, combo, mode) } : x)) })),
+    (cmd: CommandId, combo: string | null, mode: "replace" | "add" = "replace", old?: string) =>
+      update((st) => ({ ...st, sets: st.sets.map((x) => (x.id === st.active ? { ...x, bindings: old ? assign(removeKey(x.bindings, cmd, old), cmd, combo, "add") : assign(x.bindings, cmd, combo, mode) } : x)) })),
     [update],
   );
   const removeBinding = useCallback(
@@ -234,6 +231,7 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
   );
   /** Vervangen (zoals Ableton) of een toets erbij zetten. */
   const [addMode, setAddMode] = useState(false);
+  const [oldKey, setOldKey] = useState<string | undefined>();
 
   const setMapping = useCallback((on: boolean) => {
     setMappingState(on);
@@ -250,14 +248,14 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
       const chordLetter = !!reservedFor(combo);
       const browser = browserReserved(combo);
       if (!taken && !chordLetter && !browser) {
-        setBinding(cmd, combo, addMode ? "add" : "replace");
+        setBinding(cmd, combo, addMode ? "add" : "replace", addMode ? undefined : oldKey);
         setListening(null);
         setNotice(s.hkAssigned(s.cmds[cmd], formatCombo(combo, mac)));
         return;
       }
       setPending({ cmd, combo, taken, chordLetter, browser });
     },
-    [bindings, setBinding, s, mac, addMode],
+    [bindings, setBinding, s, mac, addMode, oldKey],
   );
 
   // Geen browsermenu (afbeelding opslaan, inspecteren) in de studio; waar het
@@ -293,6 +291,7 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
       e.stopPropagation();
       setPending(null);
       setNotice(null);
+      setOldKey(undefined);
       setListening(el.dataset.cmd as CommandId);
     };
     window.addEventListener("click", onClick, true);
@@ -351,7 +350,8 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
       mapping,
       setMapping,
       listening,
-      listen: (cmd, mode) => {
+      listen: (cmd, mode, old) => {
+        setOldKey(old);
         setPending(null);
         setNotice(null);
         if (mode) setAddMode(mode === "add");
@@ -399,7 +399,7 @@ export function HotkeysProvider({ lang, children }: { lang: Lang; children: Reac
           notice={notice}
           onAccept={() => {
             if (!pending) return;
-            setBinding(pending.cmd, pending.combo, addMode ? "add" : "replace");
+            setBinding(pending.cmd, pending.combo, addMode ? "add" : "replace", addMode ? undefined : oldKey);
             setNotice(s.hkAssigned(s.cmds[pending.cmd], formatCombo(pending.combo, mac)));
             setPending(null);
             setListening(null);
@@ -678,84 +678,8 @@ function MapBar({ s, api, pending, notice, onAccept, onCancel }: {
   );
 }
 
-/** Het venster met alle sneltoetsen, per groep, en het beheer van de sets. */
-export function HotkeysPanel({ s, noMouse }: { s: StudioDict; /** De muis staat in Customize als eigen onderdeel. */ noMouse?: boolean }) {
-  const api = useHotkeys();
-  const [template, setTemplate] = useState<TemplateId>("protools");
-  const groups = ["transport", "windows", "tracks", "edit"] as const;
-  return (
-    <div className="hkpanel">
-      <div className="sets">
-        <label>
-          <span>{s.hkSet}</span>
-          <Select value={api.active.id} onChange={(e) => api.setActive(e.target.value)}>
-            {api.sets.map((x) => (
-              <option key={x.id} value={x.id}>{x.name}</option>
-            ))}
-          </Select>
-        </label>
-        <input
-          key={api.active.id}
-          className="name"
-          defaultValue={api.active.name}
-          title={s.hkRenameSet}
-          onBlur={(e) => e.target.value.trim() && api.renameSet(api.active.id, e.target.value.trim())}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        />
-        <button className="b dark" title={s.hkResetHint(TEMPLATES[api.active.template].name)} onClick={async () => (await askConfirm(s.hkResetAsk, { ok: s.hkReset, cancel: s.askCancel })) && api.resetSet(api.active.id)}>{s.hkReset}</button>
-        <button className="b dark" disabled={api.sets.length < 2} onClick={async () => (await askConfirm(s.hkDeleteAsk(api.active.name), { danger: true, ok: s.askDelete, cancel: s.askCancel })) && api.deleteSet(api.active.id)}>{s.hkDelete}</button>
-      </div>
-      <div className="sets">
-        <span>{s.hkNewFrom}</span>
-        <Select value={template} onChange={(e) => setTemplate(e.target.value as TemplateId)}>
-          {(Object.keys(TEMPLATES) as TemplateId[]).map((t) => (
-            <option key={t} value={t}>{TEMPLATES[t].name}</option>
-          ))}
-        </Select>
-        <button className="b" onClick={() => api.createSet(TEMPLATES[template].name, template)}>{s.hkCreate}</button>
-        <span className="hint">{s.hkTemplateNote}</span>
-      </div>
-      <p className="hint">{s.hkPanelHint}</p>
-      <div className="groups">
-        {groups.map((g) => (
-          <section key={g}>
-            <h3>{s.cmdGroups[g]}</h3>
-            {COMMANDS.filter((c) => c.group === g).map((c) => (
-              <div key={c.id} className={`row ${api.listening === c.id ? "listening" : ""}`}>
-                <span>{s.cmds[c.id]}</span>
-                <span className="chips">
-                  {api.keys(c.id).map((k) => (
-                    <span key={k} className="chip">
-                      <button className="key" data-hk-ui title={s.hkChangeKey} onClick={() => api.listen(c.id, "replace")}>{formatCombo(k, api.mac)}</button>
-                      <button className="x" data-hk-ui title={s.hkRemove} onClick={() => api.removeBinding(c.id, k)}>×</button>
-                    </span>
-                  ))}
-                  {api.listening === c.id ? (
-                    <span className="key live">{s.hkPressShort}</span>
-                  ) : (
-                    <button className="key add" data-hk-ui title={s.hkAddExtra} onClick={() => api.listen(c.id, "add")}>+</button>
-                  )}
-                </span>
-              </div>
-            ))}
-          </section>
-        ))}
-        <MidiMappings s={s} />
-        {!noMouse && <MouseMappings mac={api.mac} />}
-        <RadialSection s={s} api={api} />
-        <ScriptsSection mac={api.mac} commandFor={api.commandFor} cmdName={(c) => s.cmds[c]} />
-        <section>
-          <h3>{s.cmdGroups.fixed}</h3>
-          <div className="row"><span>{s.hkTypeChord}</span><span className="key fixed">A … G</span></div>
-          <div className="row"><span>{s.hkCancelKey}</span><span className="key fixed">Esc</span></div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
 /** Alle MIDI-koppelingen van de actieve set, met hun bron, modus en pickup; sets en templates. */
-function MidiMappings({ s }: { s: StudioDict }) {
+export function MidiMappings({ s }: { s: StudioDict }) {
   const map = useMidiMap();
   const set = map.sets.find((x) => x.id === map.active) ?? map.sets[0];
   const [template, setTemplate] = useState<MidiTemplateId>("selected");

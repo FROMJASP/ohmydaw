@@ -7,7 +7,7 @@
 // zonder de stand. Getekend door studio/CustomizeWindow.tsx (in StudioMenus, dus overal).
 
 /** Keuzes bij een ding op het scherm: openen zet de stand aan. */
-export const CZ_PLACES = ["header", "regions", "timeline", "takes", "roll", "mixer", "layout"] as const;
+export const CZ_PLACES = ["header", "regions", "timeline", "takes", "roll", "mixer"] as const;
 /** Keuzes zonder plek op het scherm: ook los te openen. */
 export const CZ_TOOLS = ["theme", "mouse", "keys", "prefs"] as const;
 export const CUSTOMIZE_SECTIONS = [...CZ_PLACES, ...CZ_TOOLS] as const;
@@ -62,6 +62,14 @@ export function setCustomizeMode(on: boolean) {
   for (const l of modeListeners) l();
 }
 export const customizeModeNow = () => mode;
+/** Welk kaartje open is: de voorbeeldtakes staan er alleen zolang dat Takes is. */
+let card: CustomizeSection | null = null;
+export function setCustomizeCard(c: CustomizeSection | null) {
+  if (card === c) return;
+  card = c;
+  for (const l of modeListeners) l();
+}
+export const customizeCardNow = () => card;
 export function onCustomizeMode(l: () => void) {
   modeListeners.add(l);
   return () => void modeListeners.delete(l);

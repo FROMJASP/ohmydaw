@@ -14,6 +14,25 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Track headers laid out like your DAW",
+    items: [
+      "The Pro Tools header now has the name in its own box, separate record, input, solo and mute buttons, wave and read below them, the meter in the middle, and input, output, volume and pan in green on black.",
+      "Ableton Live, Logic Pro, Cubase, REAPER, Studio One, FL Studio and Bitwig Studio headers are rebuilt the same way, with the right width for each.",
+      "New parts you can turn on in any style: output, automation mode, freeze, an FX button and a track icon.",
+      "Volume and pan as a number: drag up or down, double-click to reset.",
+    ],
+  },
+  {
+    date: "2026-12-23",
+    title: "Calmer Customize and a new Keys window",
+    items: [
+      "Keys is now sorted into categories, with a search field that finds a command by name or by key. Click a key to change it.",
+      "One list for your setup: pick your own workspace, Default, Voice-over, or one laid out like Pro Tools, Logic Pro, Ableton Live, Cubase, Studio One, REAPER, FL Studio or Bitwig Studio.",
+      "The example takes only show when you open Takes in Customize.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Drag your buttons, and Splice plays right away",
     items: [
       "In Customize you now drag the track header buttons into the order you want, right in the track header. The same goes for the sections of a mixer strip.",

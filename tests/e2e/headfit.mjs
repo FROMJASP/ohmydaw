@@ -18,7 +18,7 @@ const clashes = () => p.evaluate(() => {
   const out = [];
   for (const h of document.querySelectorAll(".workmain .lane.trk > .hd.th")) {
     const H = h.getBoundingClientRect();
-    const els = [...h.querySelectorAll(".name, .th-btns > .b, .th-in, .th-takes, .th-pan, .th-kind, .mfader, .th-inscol")].map((e) => ({ n: e.className.toString().split(" ").slice(0, 2).join("."), r: e.getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
+    const els = [...h.querySelectorAll(".name, .th-btns > .b, .th-in, .th-takes, .th-pan, .th-kind, .mfader, .th-inscol, .th-x, .hv, .hdmeter, .th-ico")].map((e) => ({ n: e.className.toString().split(" ").slice(0, 2).join("."), r: e.getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
     els.forEach((a, i) => {
       if (a.r.right > H.right + 1 || a.r.left < H.left - 1 || a.r.bottom > H.bottom + 1) out.push(`${a.n} buiten de kop`);
       for (const b of els.slice(i + 1)) {

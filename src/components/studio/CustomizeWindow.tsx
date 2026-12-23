@@ -6,14 +6,15 @@
 // aan en uit, aanklikken) zit in EditWindow (`hit`, `czDown`); openen via openCustomize in src/lib/customize.ts.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
 import { CZ_TOOLS, customizeHost, openAudioSetup, openCustomize, type CustomizeAt, type CustomizeSection } from "@/lib/customize";
-import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspace, useWorkspaces } from "@/lib/workspace";
+import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspace, useWorkspaces, type Workspace } from "@/lib/workspace";
 import { captureNow } from "@/lib/captureSettings";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
 import { WS } from "@/i18n/workspaceShare";
-import { layoutNow, setLayout } from "@/lib/layout";
+import { exportLayout, importLayout, layoutNow, setLayout } from "@/lib/layout";
 import { CARD_KEYS, cardIsDefault, resetCard, type CardWithLook } from "@/lib/trackPresets";
 import { SCROLLS } from "@/lib/look";
 import { TH } from "@/i18n/themes";
@@ -22,8 +23,10 @@ import { CURSOR_PICKER } from "@/lib/cursor";
 import { UpdateSettings } from "@/components/UpdateCheck";
 import { CursorPicker } from "./CursorPicker";
 import { askConfirm, askText } from "./Dialog";
-import { HotkeysPanel, useHotkeys } from "./Hotkeys";
-import { LayoutControls, useLayout } from "./LayoutUI";
+import { useHotkeys } from "./Hotkeys";
+import { useLayout } from "./LayoutUI";
+import { ContextMenu, useContextMenu } from "./ContextMenu";
+import { KeysPanel } from "./KeysPanel";
 import { CompingRow } from "./CompingRow";
 import { MouseMappings } from "./MouseMappings";
 import { ThemeSection, resetThemeSection, themeSectionIsDefault } from "./ThemeWindow";
@@ -36,8 +39,8 @@ import { useDragWindow } from "./useDragWindow";
 import { ExplainToggle } from "./Explain";
 import "./customize.css";
 
-const ICONS: Record<"layout" | (typeof CZ_TOOLS)[number], React.ReactNode> = {
-  layout: <svg viewBox="0 0 14 14"><rect x="1.5" y="2.5" width="11" height="9" rx="1.2" /><path d="M4.5 2.5v9M9.5 2.5v9" /></svg>,
+const ICONS: Record<"takes" | (typeof CZ_TOOLS)[number], React.ReactNode> = {
+  takes: <svg viewBox="0 0 14 14"><rect x="1.5" y="2" width="11" height="2.6" rx=".8" /><rect x="1.5" y="5.7" width="7" height="2.6" rx=".8" /><rect x="4.5" y="9.4" width="8" height="2.6" rx=".8" /></svg>,
   mouse: <svg viewBox="0 0 14 14"><rect x="4" y="1.5" width="6" height="11" rx="3" /><path d="M7 1.5v3.5" /></svg>,
   keys: <svg viewBox="0 0 14 14"><rect x="1.5" y="3.5" width="11" height="7" rx="1.2" /><path d="M3.5 6h1M6.5 6h1M9.5 6h1M4.5 8.5h5" /></svg>,
   theme: <svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.2" /><path d="M7 1.8v10.4A5.2 5.2 0 0 0 7 1.8z" className="f" /></svg>,
@@ -50,9 +53,7 @@ export interface SettingEntry { id: string; section: CustomizeSection | "workspa
 export function settingsIndex(s: StudioDict): SettingEntry[] {
   const look = (k: keyof typeof TH.lookNames, section: CustomizeSection): SettingEntry => ({ id: `look.${k}`, section, label: TH.lookNames[k], words: TH.lookTips[k] });
   return [
-    { id: "workspace", section: "workspace", label: CZ.workspace, words: "save share browse voice-over" },
-    { id: "layout.template", section: "layout", label: s.layTemplate, words: "template pro tools logic ableton" },
-    { id: "layout.files", section: "layout", label: s.layExport, words: "import export json" },
+    { id: "workspace", section: "workspace", label: CZ.workspace, words: "layout template start from save share browse import export json voice-over pro tools logic ableton cubase studio one reaper fl bitwig" },
     { id: "layout.comping", section: "takes", label: s.compingStyle, words: "comping takes playlists lanes layers take folder" },
     { id: "tracks.editPreset", section: "header", label: CZ.presets, words: "tracks preset like pro tools logic ableton cubase studio one reaper fl bitwig" },
     { id: "headers.side", section: "header", label: CZ.side, words: "left right track headers" },
@@ -92,7 +93,7 @@ const SEARCH_ICON = <svg viewBox="0 0 14 14" aria-hidden><circle cx="6" cy="6" r
 const CARD_W: Partial<Record<CustomizeSection, number>> = { keys: 760, theme: 580, prefs: 540, mouse: 480, roll: 380, timeline: 380 };
 
 /** Eén kaartje met de keuzes van een ding, naast waar je klikte (`at`) of op zijn eigen plek; te verslepen aan de kop. */
-export function CustomizeCard({ s, section, at, onClose, account }: { s: StudioDict; section: CustomizeSection; at?: CustomizeAt; onClose(): void; account: boolean }) {
+export function CustomizeCard({ s, section, at, onClose }: { s: StudioDict; section: CustomizeSection; at?: CustomizeAt; onClose(): void }) {
   useEscClose(onClose);
   useLayout(); // Reset kijkt naar de indeling
   const vw = typeof window === "undefined" ? 1280 : window.innerWidth;
@@ -129,9 +130,8 @@ export function CustomizeCard({ s, section, at, onClose, account }: { s: StudioD
         {section === "takes" && <CompingRow label={s.compingStyle} />}
         {section === "roll" && <RollCard />}
         {section === "mixer" && <MixerCard />}
-        {section === "layout" && <LayoutCard s={s} account={account} />}
         {section === "mouse" && <div data-setting="mouse"><MouseSection /></div>}
-        {section === "keys" && <div data-setting="keys"><HotkeysPanel s={s} noMouse /></div>}
+        {section === "keys" && <div data-setting="keys"><KeysPanel s={s} /></div>}
         {section === "theme" && <ThemeSection s={s} />}
         {section === "prefs" && <PrefsSection s={s} />}
       </div>
@@ -190,7 +190,7 @@ export function CustomizeBar({ s, card, onClose }: { s: StudioDict; card: Custom
         >⠿</span>
         <WorkspaceBar s={s} />
         <i className="cz-div" />
-        {(["layout", ...CZ_TOOLS] as const).map((id) => (
+        {(["takes", ...CZ_TOOLS] as const).map((id) => (
           <button key={id} className={`cz-tool ${card === id ? "on" : ""}`} data-cz={id} aria-pressed={card === id} onClick={() => openCustomize(id, true)}>
             {ICONS[id]}
             <span>{CZ.sections[id]}</span>
@@ -237,8 +237,6 @@ export function CustomizeBar({ s, card, onClose }: { s: StudioDict; card: Custom
 const sectionName = (x: CustomizeSection | "workspace") => (x === "workspace" ? CZ.workspace : CZ.sections[x]);
 
 const ICON_SAVE = <svg viewBox="0 0 14 14" aria-hidden><path d="M2.5 2.5h7l2 2v7h-9z" /><path d="M4.5 2.5v3h4v-3M4.5 11.5v-3h5v3" /></svg>;
-const ICON_SHARE = <svg viewBox="0 0 14 14" aria-hidden><path d="M7 9V2M4.5 4.5 7 2l2.5 2.5" /><path d="M3 7.5v4h8v-4" /></svg>;
-const ICON_BROWSE = <svg viewBox="0 0 14 14" aria-hidden><rect x="2" y="2" width="4" height="4" rx=".6" /><rect x="8" y="2" width="4" height="4" rx=".6" /><rect x="2" y="8" width="4" height="4" rx=".6" /><rect x="8" y="8" width="4" height="4" rx=".6" /></svg>;
 
 /**
  * De workspace vooraan in de balk (Jasper, 10-12-2026: "behoort die indeling niet gewoon tot Workspace"): alles wat je
@@ -247,40 +245,66 @@ const ICON_BROWSE = <svg viewBox="0 0 14 14" aria-hidden><rect x="2" y="2" width
 function WorkspaceBar({ s }: { s: StudioDict }) {
   const ws = useWorkspaces();
   const host = customizeHost();
+  const ctx = useContextMenu();
+  const file = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState(false);
   const all = [...BUILT_IN, ...ws.own];
   const active = all.find((w) => w.id === ws.active);
+  const nameOf = (w: Workspace) => (w.builtIn ? s.wsNames[w.id] ?? w.name : w.name);
   const saveAs = async () => {
     const name = await askText(s.wsSaveAsk, { title: s.wsSaveTitle, ok: s.wsSave, cancel: s.askCancel });
     if (name) saveWorkspace(name, host?.studioNow() ?? activeWorkspace().studio, captureNow());
   };
+  const toFile = () => {
+    const url = URL.createObjectURL(exportLayout(layoutNow()));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${active ? nameOf(active) : "ohmydaw"}-workspace.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const remove = async () => {
+    if (active && (await askConfirm(CZ.wsDeleteAsk(active.name), { ok: s.askDelete, cancel: s.askCancel, danger: true }))) deleteWorkspace(active.id);
+  };
+  const more = (e: React.MouseEvent) => ctx.open(e, [
+    ...(active ? [{ label: CZ.wsReset(nameOf(active)), onClick: () => applyWorkspace(active, host?.applyStudio) }, { kind: "sep" as const }] : []),
+    { label: WS.browseShared, onClick: () => openSharedWorkspaces("browse") },
+    { label: WS.shareThis, onClick: () => openSharedWorkspaces("share") },
+    { kind: "sep" },
+    { label: s.layExport, onClick: toFile },
+    { label: s.layImport, onClick: () => file.current?.click() },
+    ...(active && !active.builtIn ? [{ kind: "sep" as const }, { label: `${s.wsDelete}…`, onClick: () => void remove() }] : []),
+  ]);
+  const group = (label: string, list: Workspace[]) => list.length > 0 && (
+    <optgroup label={label}>{list.map((w) => <option key={w.id} value={w.id}>{nameOf(w)}</option>)}</optgroup>
+  );
   return (
     <div className="cz-wsbar" data-setting="workspace" title={CZ.wsIntro}>
       <Select value={ws.active} className="cz-wssel" onChange={(e) => {
         const w = all.find((x) => x.id === e.target.value);
         if (w) applyWorkspace(w, host?.applyStudio);
       }}>
-        {all.map((w) => <option key={w.id} value={w.id}>{w.builtIn ? s.wsNames[w.id] ?? w.name : w.name}</option>)}
+        {group(CZ.wsYours, ws.own)}
+        {group("OhMyDAW", BUILT_IN.filter((w) => !w.like))}
+        {group(CZ.wsLike, BUILT_IN.filter((w) => w.like))}
       </Select>
       <span className="cz-wsbtns">
         <button className="b" data-ws-save title={`${s.wsSaveAs}…`} aria-label={`${s.wsSaveAs}…`} onClick={() => void saveAs()}>{ICON_SAVE}</button>
-        <button className="b" data-ws-share title={WS.shareThis} aria-label={WS.shareThis} onClick={() => openSharedWorkspaces("share")}>{ICON_SHARE}</button>
-        <button className="b" data-ws-browse title={WS.browseShared} aria-label={WS.browseShared} onClick={() => openSharedWorkspaces("browse")}>{ICON_BROWSE}</button>
-        {active && !active.builtIn && (
-          <button className="b" data-ws-delete title={s.wsDelete} aria-label={s.wsDelete}
-            onClick={async () => (await askConfirm(CZ.wsDeleteAsk(active.name), { ok: s.askDelete, cancel: s.askCancel, danger: true })) && deleteWorkspace(active.id)}>×</button>
-        )}
+        <button className="b" data-ws-more title={CZ.wsMore} aria-label={CZ.wsMore} onClick={more}>⋯</button>
       </span>
-    </div>
-  );
-}
-
-/** Beginnen vanuit een DAW, bewaren als bestand en alles terugzetten; panelen en de balk sleep je gewoon. */
-function LayoutCard({ s, account }: { s: StudioDict; account: boolean }) {
-  const l = useLayout();
-  return (
-    <div className="cz-lay">
-      <LayoutControls s={s} l={l} />
-      <small className="cz-note">{account ? s.laySynced : s.layLocal}</small>
+      {err && <small className="cz-err">{s.layImportBad}</small>}
+      <input
+        ref={file}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) importLayout(f).then((x) => { setErr(false); setLayout(x); }).catch(() => setErr(true));
+        }}
+      />
+      {ctx.menu && createPortal(<ContextMenu menu={ctx.menu} onClose={ctx.close} />, document.querySelector(".studio") ?? document.body)}
     </div>
   );
 }

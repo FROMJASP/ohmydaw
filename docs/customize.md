@@ -9,7 +9,7 @@ moet te veranderen zijn door te slepen ... Eigenlijk zie ik het zo ontworpen dat
 is om te customizen".
 
 - **De stand** (`customizeLayout`, `openCustomize()`): de studio blijft waar hij is. Onderin een balk (`CustomizeBar`,
-  `.czbar`, te verslepen): workspace, Layout, Theme, Mouse, Keys, Preferences, zoeken, Done.
+  `.czbar`, te verslepen): workspace, Takes, Theme, Mouse, Keys, Preferences, zoeken, Done.
 - **Aanklikken wat je wilt veranderen**: `hit()` in EditWindow zegt wat het is, zijn keuzes staan in één kaartje ernaast
   (`CustomizeCard`, `.czwin[data-section]`).
 
@@ -22,8 +22,16 @@ is om te customizen".
 | takebaan, comp-balk | `takes` | comping-stijl |
 | piano roll | `roll` | aanslag |
 | mixerstrook | `mixer` | Like (DAW), breedte, vakken |
-| knop in de balk | `layout`, `theme`, `mouse`, `keys`, `prefs` | start from, export, import, reset; kleuren; de rest |
+| knop in de balk | `theme`, `mouse`, `keys`, `prefs` | kleuren; de rest |
 
+- **Eén ding: de workspace** (23-12-2026, Jasper: "die layout kan toch gewoon weg? Fijn als we gewoon 1 ding hebben"): de knop en
+  het kaartje Layout zijn weg. De keuzelijst heeft drie groepen: Yours, OhMyDAW (Default, Voice-over) en Like your DAW
+  (`dawWorkspaces` in workspace.ts: panelen, sporen, mixer en thema van die DAW, uit `TRACK_PRESETS`; `Workspace.like`). Het
+  View-menu toont die laatste alleen als ze gekozen zijn. Naast de lijst bewaren en ⋯ (Reset to, gedeelde bekijken, delen,
+  exporteren, importeren, weggooien).
+- **Keys** (23-12-2026, Jasper: "mega overweldigend"): `KeysPanel.tsx` met categorieën links (`CAT_OF` in keyCategories.ts, de
+  compiler eist een plek voor elk commando), zoeken op naam of toets, en één lijst. Korte namen in `src/i18n/keys.ts`, anders
+  die van het menu. MIDI, radial menu en scripts zijn eigen pagina's. Test: `tests/e2e/keys.mjs`.
 - **Slepen**: panelen (`PanelOverlay`, dezelfde `usePanelDrag` als aan hun kop; verborgen panelen aan de rand), blokken in de
   balk, en de hele balk aan zijn greep (`.czgrip`). De onderdelen Layout en Toolbar, de oude sleepstand (`LayoutBar`,
   `DropZone`) en de nagebootste voorbeelden (`RealPreview`, `ToolbarCustomizer`, `HeaderCustomizer`) zijn weg.
@@ -31,8 +39,9 @@ is om te customizen".
   van een mixerstrook sleep je op hun plek (`src/lib/dragOrder.ts`, `down()` in EditWindow); de rest schuift live opzij, op
   alle sporen, Esc zet terug, een klik blijft aan of uit. De pijltjeslijsten "Button order" en "Sections" zijn weg; de
   kaartjes tonen alleen nog aan en uit (Show). **Nooit pijltjes voor een volgorde: slepen op het ding zelf.**
-- **Voorbeeldtakes** (`DemoTakes.tsx`): heeft geen spoor zijn takes open, dan staat er in de stand een voorbeeldspoor onder
-  je sporen. Alleen beeld, met dezelfde `Clip` (`TakeClip.tsx`) en `compStyle` als echte takes; nooit in `data`, dus niet
+- **Voorbeeldtakes** (`DemoTakes.tsx`): kies je Takes in de balk (of via zoeken) en heeft geen spoor zijn takes open,
+  dan staat er een voorbeeldspoor onder je sporen zolang dat kaartje open is; niet meer meteen bij het openen (23-12-2026,
+  Jasper: "heel verwarrend"). Alleen beeld, met dezelfde `Clip` (`TakeClip.tsx`) en `compStyle` als echte takes; nooit in `data`, dus niet
   bewaard, niet te horen, niet in de export.
 - **Theme, Mouse, Keys en Preferences** openen ook los (menu, sneltoets) en zetten de stand dan niet aan (`CZ_TOOLS`,
   `nextCustomize` in customize.ts).
