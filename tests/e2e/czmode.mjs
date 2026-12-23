@@ -114,6 +114,39 @@ ok(pp.solo === true && pp.phase === true, "Solo weer aan, Phase aan", JSON.strin
 await phase.locator("> *").first().click();
 await p.waitForTimeout(150);
 
+// De volgorde van de knoppen sleep je in de kop zelf (23-12-2026): de rest schuift opzij, Esc zet terug.
+const lookNow = () => p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look ?? {});
+const seen = (h) => h.evaluate((e) => [...e.querySelectorAll(".th-btns .czp")].filter((x) => x.dataset.thp !== "lanes" && x.firstElementChild).map((x) => [x.dataset.thp, x.firstElementChild.getBoundingClientRect().left]).sort((a, b) => a[1] - b[1]).map((x) => x[0]).join(" "));
+const box = (l) => l.locator("> *").first().boundingBox();
+const start = await seen(head);
+ok(start === "mute solo rec monitor phase", "de kop toont de volgorde van de indeling", start);
+const grab = async (part, onto, before = true) => {
+  const a = await box(head.locator(`[data-thp=${part}]`)), b = await box(head.locator(`[data-thp=${onto}]`));
+  await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(b.x + (before ? 2 : b.width - 2), b.y + b.height / 2 + 6, { steps: 12 });
+  await p.waitForTimeout(200);
+};
+await grab("rec", "mute");
+ok((await seen(head)) === "rec mute solo monitor phase", "tijdens slepen schuiven de andere knoppen al opzij", await seen(head));
+ok((await lookNow()).btnOrder === undefined || (await lookNow()).btnOrder[0] === "mute", "nog niets bewaard");
+if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/drag-head.png` });
+await p.keyboard.press("Escape");
+await p.mouse.up();
+await p.waitForTimeout(250);
+ok((await seen(head)) === start, "Esc zet de volgorde terug", await seen(head));
+ok(await p.evaluate(() => document.documentElement.classList.contains("cz-mode")), "en Customize blijft open");
+const partsWas = JSON.stringify(await layoutParts());
+await grab("rec", "mute");
+await p.mouse.up();
+await p.waitForTimeout(250);
+ok((await lookNow()).btnOrder?.join(" ") === "rec mute solo monitor phase", "opnemen vooraan gesleept", JSON.stringify((await lookNow()).btnOrder));
+ok(JSON.stringify(await layoutParts()) === partsWas, "slepen zet niets aan of uit");
+await grab("rec", "phase", false);
+await p.mouse.up();
+await p.waitForTimeout(250);
+ok((await seen(head)) === "mute solo monitor phase rec", "en naar achteren", await seen(head));
+
 // De mixer: Sends uit (gedimd zolang de stand aan is) en weer aan.
 await p.evaluate(() => window.__ohmydawTest.cmd("toggleEditMix"));
 await p.waitForTimeout(500);
@@ -125,6 +158,20 @@ ok((await mixHide()).includes("snd") && (await snd.isVisible()), "klik op Sends 
 await snd.click();
 await p.waitForTimeout(200);
 ok(!(await mixHide()).includes("snd"), "nog een klik zet ze terug");
+// Een vak van de strook slepen: Pan boven Inserts, in elke strook.
+const secs = () => p.evaluate(() => [...document.querySelector(".mixer .strip:not(.master)").querySelectorAll(":scope > .sec:not(.inst)")].map((x) => [x.className.split(" ").find((c) => ["ins", "snd", "io", "pn", "bt", "fd"].includes(c)), x.getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]).map((x) => x[0]).join(" "));
+const s0 = await secs();
+const pn = await p.locator(".mixer .strip:not(.master) > .sec.pn").first().boundingBox();
+const ins = await p.locator(".mixer .strip:not(.master) > .sec.ins").first().boundingBox();
+await p.mouse.move(pn.x + pn.width / 2, pn.y + pn.height / 2);
+await p.mouse.down();
+await p.mouse.move(pn.x + pn.width / 2, ins.y + 4, { steps: 14 });
+await p.waitForTimeout(200);
+if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/drag-strip.png` });
+await p.mouse.up();
+await p.waitForTimeout(250);
+ok(s0 === "ins snd io pn bt fd" && (await secs()) === "pn ins snd io bt fd", "Pan naar boven gesleept in de strook", `${s0} > ${await secs()}`);
+ok((await mixHide()).length === 0, "en niets verborgen");
 await p.evaluate(() => window.__ohmydawTest.cmd("toggleEditMix"));
 await p.waitForTimeout(400);
 

@@ -335,6 +335,8 @@ nooit een tweede.
   spoorkleur komt altijd uit `trackColor(tr.color, i, pal)` (`trackColors.ts`, palet per stijl), nooit `tr.color ?? ...`.
   Region-kleuren zijn gemeten en vastgelegd in `verify-themes.ts`; niet op het oog veranderen. Een nieuw onderdeel in de kop:
   in elke tak van `TrackHeadBody`. Test: `tests/e2e/headfit.mjs`.
+- **Button shape** (23-12-2026): `data-buttons` onderaan `heads.css`, na de stijlen: Square is de vorm van de stijl zelf, Round
+  en Pill maken de knoppen los. Een nieuwe kop met een eigen ronding: `tests/e2e/btnshape.mjs` eist drie zichtbare vormen.
 - **Kleur per spoor**: klik op het kleurvakje in de sporenlijst of de spoorkop
   (`ColorPicker.tsx`, `TrackSpec.color`).
 - **Fader en pan**: dubbelklik of Alt-klik zet terug op 0 dB of het midden.
@@ -1767,7 +1769,8 @@ nooit een tweede.
   de hele balk (`.czgrip`) sleep je. Theme, Mouse, Keys en Preferences (`CZ_TOOLS`) openen los zonder de stand. Geen eigen
   takes open: `DemoTakes.tsx` toont een voorbeeldspoor, alleen beeld, nooit in `data`. **Eén plek per instelling**: elke
   instelling heeft `data-setting` in precies één kaartje en een regel in `settingsIndex` (bij `Look` ook in `CARD_KEYS`,
-  trackPresets.ts), anders faalt customize.mjs. Nooit een natekening van de studio: de studio zelf is het voorbeeld. DAW-presets
+  trackPresets.ts), anders faalt customize.mjs. Nooit een natekening van de studio: de studio zelf is het voorbeeld. **Een volgorde sleep je op het ding zelf** (`dragOrder.ts`:
+  knoppen in de spoorkop, vakken in de strook), nooit met pijltjes in een kaartje. DAW-presets
   voor sporen en strook in `trackPresets.ts`; een DAW-thema zet die van zijn DAW. EditWindow meldt zich met
   `setCustomizeHost`. Edit-menu in de kopbalk (`EditMenu.tsx`). Tests: `tests/e2e/customize.mjs`, `czmode.mjs`.
 - **Uitlegvak** (5-12-2026, app 0.224.0, Jasper: "uitleg die standaard aanstaat maar die gebruiker ook kan hiden"): zoals de Info
@@ -2139,6 +2142,9 @@ nooit een tweede.
   (zonder vraagt macOS nooit om de microfoon en krijgt de motor geen ingang); in de app nooit de browseringang
   (`micDeniedApp`); rechtsklik op een region gaf geen menu omdat de tijdlijn (`onDown`) ook de rechterknop vastpakte
   (alleen links nu). Test: `.qa-out/site/regionmenu.mjs`.
+- **Plug-ins bij stilstand** (23-12-2026, app 0.273.0, docs/plugins.md): een plug-in met een open venster rekent door als er
+  niet gespeeld wordt (`Player::open_windows`, `Bridge::window_open`), anders blijft voorluisteren in Splice Sounds laden; hij
+  krijgt dan ook het tempo (`tell_transport`). Proef `--example open_window`, test `tests/e2e/pluginidle.mjs`.
 - **Plug-in-kiezer** (3-12-2026, testronde: honderden UADx-plug-ins in een menu dat niet scrolde): het insertmenu en het
   instrumentmenu hebben één regel "Plugins…" / "Instrument plug-ins…" die `PluginPicker.tsx` opent (los venster, zoeken,
   per maker, één regel per plug-in met zijn formaten als knopjes; klik neemt CLAP, dan VST3, dan AU via `groupPlugins`;

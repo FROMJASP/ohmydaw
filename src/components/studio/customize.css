@@ -107,20 +107,6 @@ body:has(.work.tb-bottom) .czbar { bottom: 62px; }
 
 
 /* Volgordes: chips met pijltjes, uit = doorgestreept grijs. */
-.czwin .ord { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.czwin .ord.vert { flex-direction: column; flex-wrap: nowrap; gap: 3px; }
-.czwin .ord-i { display: inline-flex; align-items: center; height: 24px; border-radius: 5px; border: 1px solid var(--edge, var(--ln15)); background: color-mix(in srgb, var(--shd) 14%, transparent); }
-.czwin .ord.vert .ord-i { width: 200px; }
-.czwin .ord-i button { all: unset; display: inline-flex; align-items: center; justify-content: center; height: 100%; cursor: var(--cur-pointer); }
-.czwin .ord-mv { width: 15px; font-size: 9px; color: var(--tx54); }
-.czwin .ord-mv:hover:not(:disabled) { color: var(--tx100); }
-.czwin .ord-mv:disabled { opacity: .25; cursor: default; }
-.czwin .ord-t { min-width: 20px; padding: 0 3px; font-size: 12px; font-weight: 600; color: var(--tx89); }
-.czwin .ord.vert .ord-t { flex: 1; justify-content: flex-start; }
-.czwin .ord-t:disabled { cursor: default; }
-.czwin .ord-i.off .ord-t { color: var(--tx54); text-decoration: line-through; }
-.czwin .ord-i.off { border-style: dashed; }
-.czwin .ord-b.b-rec { color: var(--rec-text, var(--rec-hi)); }
 
 .czwin .cz-updates:empty { display: none; }
 
@@ -148,8 +134,13 @@ body:has(.work.tb-bottom) .czbar { bottom: 62px; }
 .studio .czp { display: contents; }
 html.cz-mode .studio .czp > * { outline: 1px dashed color-mix(in srgb, var(--hl) 45%, transparent); outline-offset: 1px; cursor: var(--cur-pointer); }
 html.cz-mode .studio .czp > *:hover { outline-style: solid; outline-color: var(--hl); }
+/* Slepen in volgorde (dragOrder.ts): de knoppen van de kop en de vakken van de strook. */
+html.cz-mode .studio .th-btns .czp:not([data-thp="lanes"]) > *, html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.inst) { cursor: var(--cur-grab, grab); touch-action: none; }
+html.cz-dragging, html.cz-dragging.cz-mode .studio * { cursor: var(--cur-grabbing, grabbing) !important; }
+html.cz-mode .studio .cz-held { position: relative; z-index: 6; transition: none !important; outline: 1px solid var(--hl) !important; box-shadow: 0 3px 10px color-mix(in srgb, var(--shd) 45%, transparent); }
+html.cz-mode .studio .mixer .sec.cz-held { background-color: var(--bg19); }
 html.cz-mode .studio .czp[data-off] > * { opacity: .35; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ovl) 9%, transparent) 0 3px, transparent 3px 7px); }
-html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.fd) { outline: 1px dashed color-mix(in srgb, var(--hl) 35%, transparent); outline-offset: -1px; cursor: var(--cur-pointer); }
+html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.fd) { outline: 1px dashed color-mix(in srgb, var(--hl) 35%, transparent); outline-offset: -1px; }
 html.cz-mode .studio .mixer :is(.strip, .labels) > .sec:not(.fd):hover { outline-style: solid; outline-color: var(--hl); }
 
 .studio .tools.cz-live .czgrip { position: absolute; left: 50%; top: 0; z-index: 2; padding: 0 10px; line-height: 11px; font-size: 11px; border-radius: 0 0 5px 5px; background: var(--bg19); color: var(--tx80); transform: translateX(-50%); cursor: var(--cur-grab, grab); }

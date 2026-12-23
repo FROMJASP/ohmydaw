@@ -271,3 +271,21 @@ html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.rec { --k: var(--
 html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.inp { --k: var(--input-lo); }
 html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.on { background: color-mix(in srgb, var(--k) 20%, var(--bg8)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 55%, transparent); color: color-mix(in srgb, var(--k) 45%, var(--tx95)); }
 html:root[data-head="signal"] .studio .mixer .sec.bt .row > .b.on::after { background: var(--k); box-shadow: 0 0 7px color-mix(in srgb, var(--k) 75%, transparent); }
+
+/* ---------------- Button shape (Look.buttons): Square is de vorm van de stijl zelf (FL: rond, dus daar echt vierkant),
+   Round een cirkel, Pill een capsule. Waar de knoppen aan elkaar vastzitten (Pro Tools, Logic, Bitwig, Studio One) komen
+   ze dan los te staan, anders is de vorm niet te zien. */
+html:root[data-head]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-main .th-btns { gap: 4px; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+html:root[data-head]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-main .th-btns .b { flex: none; min-width: 0; height: calc(var(--bh) + var(--dn)); align-self: center; padding: 0; border-radius: 999px; }
+html:root[data-head][data-buttons="round"] .studio .hd.th .th-main .th-btns .b { width: calc(var(--bh) + var(--dn)); }
+html:root[data-head][data-buttons="pill"] .studio .hd.th .th-main .th-btns .b { width: calc(var(--bh) + var(--dn) + 8px); }
+html:root[data-head="signal"]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-main .th-btns .b::after { width: 9px; border-radius: 2px; }
+html:root:is([data-buttons="round"], [data-buttons="pill"]):is([data-head="pro"], [data-head="slate"]) .studio .hd.th .th-main .th-btns .b:not(.on) { background: var(--btn-lo); box-shadow: 0 0 0 1px var(--ln7); }
+html:root:is([data-buttons="round"], [data-buttons="pill"])[data-head="modular"] .studio .hd.th .th-main .th-btns .b:not(.on) { box-shadow: 0 0 0 1px var(--ln7); }
+html:root[data-head="slate"]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-main .th-btns .b { border: 0; }
+html:root[data-head="slate"]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-main .th-btns { align-items: center; padding-left: 5px; }
+html:root[data-head]:is([data-buttons="round"], [data-buttons="pill"]) .studio .hd.th .th-ctl .th-btns { justify-content: center; }
+html:root[data-head="pattern"][data-buttons="square"] .studio .hd.th .th-main .th-btns .b { border-radius: 3px; }
+html:root:is([data-buttons="round"], [data-buttons="pill"]) .studio .mixer .sec.bt .row > .b, html:root:is([data-buttons="round"], [data-buttons="pill"]) .studio .mixer .sec.bt .row > .thc-p > .b { border-radius: 999px; }
+html:root[data-buttons="round"] .studio .mixer .sec.bt .row > .b { flex: 0 1 22px; width: 22px; height: 22px; padding: 0; }
+html:root[data-head="signal"]:is([data-buttons="round"], [data-buttons="pill"]) .studio .mixer .sec.bt .row > .b::after { width: 8px; }

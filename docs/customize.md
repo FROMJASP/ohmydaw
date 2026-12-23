@@ -16,7 +16,7 @@ is om te customizen".
 | Klik op | Kaartje | Inhoud |
 |---|---|---|
 | een onderdeel van spoorkop, balk of strook | geen | aan of uit |
-| spoorkop | `header` | Like (DAW), kant, knopvolgorde, onderdelen, dichtheid, knopvorm, naam, kleurstrook |
+| spoorkop | `header` | Like (DAW), kant, onderdelen, dichtheid, knopvorm, naam, kleurstrook |
 | region | `regions` | clipstijl, titel, golfvorm, hoeken, marge |
 | tijdlijn, liniaal | `timeline` | raster, selectie, playhead |
 | takebaan, comp-balk | `takes` | comping-stijl |
@@ -27,6 +27,10 @@ is om te customizen".
 - **Slepen**: panelen (`PanelOverlay`, dezelfde `usePanelDrag` als aan hun kop; verborgen panelen aan de rand), blokken in de
   balk, en de hele balk aan zijn greep (`.czgrip`). De onderdelen Layout en Toolbar, de oude sleepstand (`LayoutBar`,
   `DropZone`) en de nagebootste voorbeelden (`RealPreview`, `ToolbarCustomizer`, `HeaderCustomizer`) zijn weg.
+- **Volgorde slepen** (23-12-2026, Jasper: "gewoon dat je kunt klik-draggen"): de knoppen ● I S M Ø in de spoorkop en de vakken
+  van een mixerstrook sleep je op hun plek (`src/lib/dragOrder.ts`, `down()` in EditWindow); de rest schuift live opzij, op
+  alle sporen, Esc zet terug, een klik blijft aan of uit. De pijltjeslijsten "Button order" en "Sections" zijn weg; de
+  kaartjes tonen alleen nog aan en uit (Show). **Nooit pijltjes voor een volgorde: slepen op het ding zelf.**
 - **Voorbeeldtakes** (`DemoTakes.tsx`): heeft geen spoor zijn takes open, dan staat er in de stand een voorbeeldspoor onder
   je sporen. Alleen beeld, met dezelfde `Clip` (`TakeClip.tsx`) en `compStyle` als echte takes; nooit in `data`, dus niet
   bewaard, niet te horen, niet in de export.

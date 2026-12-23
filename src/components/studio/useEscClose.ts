@@ -18,6 +18,8 @@ function typing(t: EventTarget | null): boolean {
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape" || !stack.length || typing(e.target)) return;
   if (document.querySelector(".ctxmenu, .askover")) return;
+  // Midden in een sleep in Customize breekt Esc de sleep af (dragOrder.ts, czDown), niet het venster.
+  if (document.documentElement.classList.contains("cz-dragging")) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   stack[stack.length - 1].close();

@@ -411,6 +411,14 @@ pub struct Live {
 /// Grootte van de ring met geluid bij stilstand.
 pub const IDLE_RING: usize = 16384;
 
+/// Alleen de ringen tussen de rekenthread en een nagebootste uitgang (`Simulated`).
+#[allow(clippy::type_complexity)]
+pub fn idle_link() -> (rtrb::Producer<(u16, u32)>, rtrb::Consumer<(f32, f32)>, LiveRender) {
+    let (plug_tx, plug_rx) = rtrb::RingBuffer::<(u16, u32)>::new(16);
+    let (idle_tx, idle_rx) = rtrb::RingBuffer::<(f32, f32)>::new(IDLE_RING);
+    (plug_tx, idle_rx, LiveRender { plug_rx, idle_tx })
+}
+
 pub fn link(sample_rate: u32) -> (MidiSide, Live, LiveRender) {
     let (tx, rx) = rtrb::RingBuffer::<LiveMsg>::new(4096);
     let (plug_tx, plug_rx) = rtrb::RingBuffer::<(u16, u32)>::new(4096);

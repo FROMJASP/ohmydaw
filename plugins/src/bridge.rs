@@ -59,6 +59,31 @@ struct Proc_ {
     stdin: ChildStdin,
 }
 
+/// Een bit per vak.
+struct OpenBits([AtomicU64; MAX_SLOTS / 64]);
+
+impl Default for OpenBits {
+    fn default() -> OpenBits {
+        OpenBits(std::array::from_fn(|_| AtomicU64::new(0)))
+    }
+}
+
+impl OpenBits {
+    fn set(&self, slot: usize, on: bool) {
+        let Some(w) = self.0.get(slot / 64) else { return };
+        let bit = 1u64 << (slot % 64);
+        if on {
+            w.fetch_or(bit, Ordering::Release);
+        } else {
+            w.fetch_and(!bit, Ordering::Release);
+        }
+    }
+
+    fn get(&self, slot: usize) -> bool {
+        self.0.get(slot / 64).is_some_and(|w| w.load(Ordering::Acquire) >> (slot % 64) & 1 == 1)
+    }
+}
+
 pub struct Bridge {
     exe: PathBuf,
     sample_rate: u32,
@@ -79,6 +104,8 @@ pub struct Bridge {
     /// Welke vensters open staan (vak, titel): na een crash gaan die weer open, op hun
     /// bewaarde plek. De host meldt zelf als de gebruiker er een sluit.
     editors: Arc<Mutex<HashMap<usize, String>>>,
+    /// Dezelfde vakken als bits, zodat de rekenthread ze zonder slot leest (`window_open`).
+    open: Arc<OpenBits>,
     /// Het gekoppelde rack (docs/rack.md), om het na een crash terug te zetten.
     racked: Mutex<Option<(Vec<(usize, String)>, bool)>>,
     /// De host is weg of start opnieuw: niet wachten, geluid ongemoeid door.
@@ -121,6 +148,7 @@ impl Bridge {
             next_req: AtomicU64::new(1),
             slots: Mutex::new(HashMap::new()),
             editors: Arc::new(Mutex::new(HashMap::new())),
+            open: Arc::new(OpenBits::default()),
             racked: Mutex::new(None),
             down: AtomicBool::new(true),
             closing: AtomicBool::new(false),
@@ -174,6 +202,7 @@ impl Bridge {
                     for (slot, title) in open {
                         if b.open_editor(slot, &title).is_err() {
                             b.editors.lock().unwrap().remove(&slot);
+                            b.open.set(slot, false);
                             b.events.lock().unwrap().push(Event::EditorClosed(slot));
                         }
                     }
@@ -208,6 +237,7 @@ impl Bridge {
         let events = self.events.clone();
         let touches = self.touches.clone();
         let editors = self.editors.clone();
+        let open = self.open.clone();
         std::thread::Builder::new().name("ohmydaw-plughost-read".into()).spawn(move || {
             for line in BufReader::new(stdout).lines() {
                 let Ok(line) = line else { break };
@@ -230,6 +260,7 @@ impl Bridge {
                         Reply::Latency { slot, frames } => events.lock().unwrap().push(Event::Latency(slot as usize, frames)),
                         Reply::EditorClosed { slot } => {
                             editors.lock().unwrap().remove(&(slot as usize));
+                            open.set(slot as usize, false);
                             events.lock().unwrap().push(Event::EditorClosed(slot as usize))
                         }
                         _ => {}
@@ -306,6 +337,7 @@ impl Bridge {
     pub fn unload(&self, slot: usize) {
         self.slots.lock().unwrap().remove(&slot);
         self.editors.lock().unwrap().remove(&slot);
+        self.open.set(slot, false);
         self.shm.ready(slot).store(0, Ordering::Release);
         let _ = self.ask(|req| Command::Unload { req, slot: slot as u32 }, Duration::from_secs(5));
     }
@@ -380,6 +412,7 @@ impl Bridge {
     pub fn open_editor(&self, slot: usize, title: &str) -> Result<(), String> {
         self.ask(|req| Command::OpenEditor { req, slot: slot as u32, title: title.to_string() }, Duration::from_secs(15))?;
         self.editors.lock().unwrap().insert(slot, title.to_string());
+        self.open.set(slot, true);
         Ok(())
     }
 
@@ -393,8 +426,24 @@ impl Bridge {
         let mut eds = self.editors.lock().unwrap();
         for (s, t) in list {
             eds.insert(*s, t.clone());
+            self.open.set(*s, true);
         }
         Ok(())
+    }
+
+    /// Of het venster van dit vak open staat. Mag in de audiothread: alleen atomics.
+    pub fn window_open(&self, slot: usize) -> bool {
+        self.open.get(slot)
+    }
+
+    /// Hoeveel verzoeken er naar de host gingen (voor proeven).
+    pub fn requests(&self) -> u32 {
+        self.gen.load(Ordering::Relaxed)
+    }
+
+    /// Het transport dat de plug-ins nu zien (voor proeven).
+    pub fn transport(&self) -> Option<crate::shm::Transport> {
+        self.shm.transport()
     }
 
     /// Welke vensters nu open staan (vakken).
@@ -406,6 +455,7 @@ impl Bridge {
 
     pub fn close_editor(&self, slot: usize) {
         self.editors.lock().unwrap().remove(&slot);
+        self.open.set(slot, false);
         let _ = self.ask(|req| Command::CloseEditor { req, slot: slot as u32 }, Duration::from_secs(5));
     }
 
@@ -435,11 +485,6 @@ impl Bridge {
     /// Het transport voor de volgende buffer, voor alle plug-ins van deze host. Mag in de audiothread.
     pub fn set_transport(&self, t: crate::shm::Transport) {
         self.shm.set_transport(t);
-    }
-
-    /// Stilstand: plug-ins horen dat het transport niet loopt (live spelen bij stilstand).
-    pub fn set_stopped(&self) {
-        self.shm.set_stopped();
     }
 
     pub fn reset(&self, slot: usize) {

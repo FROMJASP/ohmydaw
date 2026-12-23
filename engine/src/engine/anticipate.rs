@@ -154,7 +154,7 @@ impl Renderer {
     }
 
     /// Stilstand: alleen de ketens van sporen met een instrument-plug-in die live noten
-    /// krijgen, in kleine blokken naar de uitgang. `fixed`: precies zoveel monsters (in de
+    /// krijgen of met een plug-in waarvan het venster open staat, in kleine blokken naar de uitgang. `fixed`: precies zoveel monsters (in de
     /// callback); anders zelf het tempo bepalen. Geeft terug hoe lang er niets te doen is.
     fn idle(&mut self, s: &Shared, fixed: Option<usize>) -> Option<Duration> {
         let Some(lv) = self.live.as_mut() else { return Some(IDLE) };
@@ -163,6 +163,8 @@ impl Renderer {
         for t in targets.plugin_tracks().take(MAX_TARGETS) {
             self.idle_tracks.push(t);
         }
+        let arr = s.arrangement.load();
+        self.player.open_windows(&arr, &mut self.idle_tracks);
         if self.idle_tracks.is_empty() {
             while lv.plug_rx.pop().is_ok() {}
             self.idle_on = false;
@@ -195,9 +197,9 @@ impl Renderer {
         let (l, r) = (&mut self.l[..block], &mut self.r[..block]);
         l.fill(0.0);
         r.fill(0.0);
-        let arr = s.arrangement.load();
         let pos = s.frame.load(Ordering::Acquire);
-        self.player.render_live(&arr, &self.idle_tracks, &self.idle_events, all_off, pos, l, r);
+        let map = s.tempo.load();
+        self.player.render_live(&arr, &map, &self.idle_tracks, &self.idle_events, all_off, pos, l, r);
         if let Ok(mut chunk) = lv.idle_tx.write_chunk_uninit(block) {
             let (a, b) = chunk.as_mut_slices();
             for (i, d) in a.iter_mut().chain(b.iter_mut()).enumerate() {

@@ -49,10 +49,6 @@
 /* ---------------------------------------------------------------- uiterlijk (Layout.look) */
 
 /* Knoppen: rond (lampjes) of pil. */
-html[data-buttons="round"] .studio .trk .b.rec, html[data-buttons="round"] .studio .trk .b.inp,
-html[data-buttons="round"] .studio .trk .b.solo, html[data-buttons="round"] .studio .trk .b.mute { border-radius: 50%; }
-html[data-buttons="pill"] .studio .trk .b.rec, html[data-buttons="pill"] .studio .trk .b.inp,
-html[data-buttons="pill"] .studio .trk .b.solo, html[data-buttons="pill"] .studio .trk .b.mute { border-radius: 999px; }
 
 /* Clips (Layout.look.clips): de DOM-clips (MIDI, tijdens slepen, staand bewerken) volgen het canvas (LaneCanvas). */
 html[data-clips="bar"] .studio :is(.clip, .vclip)[style*="--tc"] { background: color-mix(in srgb, var(--tc) 48%, var(--bg11)) !important; }
@@ -143,6 +139,13 @@ html[data-grid="tiles"] .studio { --grid-tile: color-mix(in srgb, var(--shd) 13%
 .studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.solo, .thc-p:has(> .b.solo)) { order: var(--o-solo, 2); }
 .studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.mute, .thc-p:has(> .b.mute)) { order: var(--o-mute, 3); }
 .studio :is(.th-btns, .mixer .sec.bt .row) > :is(.b.phase, .thc-p:has(> .b.phase)) { order: var(--o-phase, 4); }
+/* In de Customize-stand zit om elk onderdeel een .czp (display: contents): de volgorde hoort dan op wat erin zit. */
+.studio .th-btns > .czp > * { order: 10; }
+.studio .th-btns > .czp[data-thp="rec"] > * { order: var(--o-rec, 0); }
+.studio .th-btns > .czp[data-thp="monitor"] > * { order: var(--o-monitor, 1); }
+.studio .th-btns > .czp[data-thp="solo"] > * { order: var(--o-solo, 2); }
+.studio .th-btns > .czp[data-thp="mute"] > * { order: var(--o-mute, 3); }
+.studio .th-btns > .czp[data-thp="phase"] > * { order: var(--o-phase, 4); }
 /* Strook: het instrument bovenaan, getal en naambordje onderaan, de vakken ertussen in de gekozen volgorde. */
 .studio .mixer :is(.strip, .labels) > * { order: 20; }
 .studio .mixer :is(.strip, .labels) > .sec.inst { order: 0; }

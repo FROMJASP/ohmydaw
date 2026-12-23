@@ -28,8 +28,6 @@ export const CZ = {
   resetTip: (what: string) => `Put ${what} back to the default`,
   side: "Side",
   parts: "Show",
-  btnOrder: "Button order",
-  mixSections: "Sections",
   mixSec: { ins: "Inserts", snd: "Sends", io: "I/O", pn: "Pan", bt: "Buttons", fd: "Fader" } as Record<string, string>,
   presets: "Like",
   themes: "Themes",

@@ -107,7 +107,8 @@ import { StudioMenus, toggleStudioWindow, useOpenWindow, type Account } from "./
 import { AutoIcon, EyeIcon, LowLatencyIcon, PatternsIcon, PlusIcon } from "./ToolIcons";
 import { useCustomizeMode } from "./useCustomizeMode";
 import { setLookKey } from "./LookControls";
-import { cleanLook, MIX_SECTIONS } from "@/lib/look";
+import { applyLook, cleanLook, MIX_SECTIONS, type MixSection, type TrackButton } from "@/lib/look";
+import { mergeOrder, startOrderDrag } from "@/lib/dragOrder";
 import { InlineTuner, tunerMenu } from "./TunerViews";
 import { RemoteButton } from "./RemoteButton";
 import { setTunerInputs, setTunerTrackChannel } from "@/lib/tunerFeed";
@@ -7541,6 +7542,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
         return vert ? r.top + r.height / 2 > ev.clientY : r.left + r.width / 2 > ev.clientX;
       });
       last = { block, zone, before: (after?.dataset.czb as ToolBlock | undefined) ?? null };
+      document.documentElement.classList.add("cz-dragging");
       setCzDrop(last);
     };
     const up = () => {
@@ -7548,6 +7550,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       window.removeEventListener("pointerup", up);
       window.removeEventListener("keydown", esc, true);
       setCzDrop(null);
+      document.documentElement.classList.remove("cz-dragging");
       const d = last;
       if (!d) {
         // Een klik: het onderdeel onder de muis, of het blok zelf (transport heeft geen eigen aan/uit).
@@ -7571,6 +7574,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       window.removeEventListener("pointerup", up);
       window.removeEventListener("keydown", esc, true);
       setCzDrop(null);
+      document.documentElement.classList.remove("cz-dragging");
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -7580,8 +7584,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // zet het aan of uit; verder doet die klik niets (niet soloën, geen menu). Het vak met de fader blijft altijd.
   useEffect(() => {
     if (!czMode) return;
-    const MIXSEC = ["ins", "snd", "io", "pn", "bt"] as const;
-    const hit = (e: Event): { part: TrackPart } | { sec: (typeof MIXSEC)[number] } | { place: CustomizeSection } | null => {
+    const hit = (e: Event): { part: TrackPart } | { sec: MixSection } | { place: CustomizeSection } | null => {
       const t = e.target as Element | null;
       // Wat gewoon blijft werken: de balk en de kaartjes van Customize, menu's, de gereedschapsbalk (czDown), panelen
       // slepen en hoogtes trekken.
@@ -7589,7 +7592,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       const part = t.closest<HTMLElement>("[data-thp]")?.dataset.thp as TrackPart | undefined;
       if (part) return { part };
       const sec = t.closest<HTMLElement>(".mixer .strip > .sec, .mixer .labels > .sec");
-      const k = sec ? MIXSEC.find((c) => sec.classList.contains(c)) : undefined;
+      const k = sec ? MIX_SECTIONS.find((c) => sec.classList.contains(c)) : undefined;
       if (k) return { sec: k };
       // Een ding zelf: zijn keuzes staan in een kaartje ernaast (CustomizeWindow.tsx).
       if (t.closest(".mixer")) return { place: "mixer" };
@@ -7612,16 +7615,42 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       e.preventDefault();
       e.stopPropagation();
       if (e.button !== 0) return;
-      const l = layoutNow();
-      if ("place" in h) {
-        const own = (h.place === "header" || h.place === "mixer") ? (e.target as Element).closest(".lane > .hd, .mixer .strip")?.getBoundingClientRect() : undefined;
-        return openCustomize(h.place, false, { x: e.clientX, y: e.clientY, left: own?.left, right: own?.right });
+      const target = e.target as Element;
+      const card = (place: CustomizeSection) => {
+        const own = (place === "header" || place === "mixer") ? target.closest(".lane > .hd, .mixer .strip")?.getBoundingClientRect() : undefined;
+        openCustomize(place, false, { x: e.clientX, y: e.clientY, left: own?.left, right: own?.right });
+      };
+      if ("place" in h) return card(h.place);
+      const look = cleanLook(layoutNow().look);
+      const cancel = () => applyLook(cleanLook(layoutNow().look));
+      if ("part" in h) {
+        const toggle = () => {
+          const l = layoutNow();
+          setLayout({ ...l, parts: { ...l.parts, [h.part]: !l.parts[h.part] } });
+        };
+        // De knoppen (● I S M Ø) sleep je in volgorde, binnen hun rij; de rest van de kop alleen aan of uit.
+        const row = target.closest(".th-btns");
+        const items = [...(row?.querySelectorAll<HTMLElement>(".czp[data-thp]") ?? [])].flatMap((x) => {
+          const key = look.btnOrder.find((b) => b === x.dataset.thp);
+          return key && x.firstElementChild instanceof HTMLElement ? [{ key, el: x.firstElementChild }] : [];
+        });
+        const key = items.find((x) => x.key === h.part)?.key;
+        if (!key) return toggle();
+        const full = (o: TrackButton[]) => mergeOrder(look.btnOrder, o);
+        return startOrderDrag(e, key, items, { onClick: toggle, cancel, show: (o) => applyLook({ ...look, btnOrder: full(o) }), drop: (o) => setLookKey("btnOrder", full(o)) });
       }
-      if ("part" in h) setLayout({ ...l, parts: { ...l.parts, [h.part]: !l.parts[h.part] } });
-      else {
-        const hide = cleanLook(l.look).mixHide;
-        setLookKey("mixHide", hide.includes(h.sec) ? hide.filter((x) => x !== h.sec) : MIX_SECTIONS.filter((x) => x === h.sec || hide.includes(x)));
-      }
+      // De vakken van een strook: slepen in volgorde, een klik verbergt; de fader blijft altijd en opent het kaartje.
+      const strip = target.closest(".mixer .strip, .mixer .labels");
+      const items = look.mixOrder.flatMap((key) => {
+        const el = strip?.querySelector<HTMLElement>(`:scope > .sec.${key}`);
+        return el && el.offsetHeight > 0 ? [{ key, el }] : [];
+      });
+      startOrderDrag(e, h.sec, items, {
+        onClick: () => (h.sec === "fd" ? card("mixer") : setLookKey("mixHide", look.mixHide.includes(h.sec) ? look.mixHide.filter((x) => x !== h.sec) : MIX_SECTIONS.filter((x) => x === h.sec || look.mixHide.includes(x)))),
+        cancel,
+        show: (o) => applyLook({ ...look, mixOrder: mergeOrder(look.mixOrder, o) }),
+        drop: (o) => setLookKey("mixOrder", mergeOrder(look.mixOrder, o)),
+      });
     };
     const kinds = ["mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
     window.addEventListener("pointerdown", down, true);
@@ -8099,6 +8128,30 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       .then((spec) => (nativeRun.current ? undefined : setEngineArrangement(spec)))
       .catch(() => {});
   }, [native, pluginPlan]);
+  // Een plug-in met een open venster speelt ook bij stilstand (voorluisteren in Splice Sounds): hij hoort dan het tempo
+  // van het project, en de fader, pan, demp en solo van zijn spoor werken meteen.
+  useEffect(() => {
+    if (!native || !enginePlugins() || pluginPlan === "[]" || nativeRun.current || recordingRef.current) return;
+    void ensureEngine(false)
+      .then(() => (nativeRun.current ? undefined : engine.setTempo(tmap.toEngine())))
+      .catch(() => {});
+  }, [native, pluginPlan, tmap, engineEpoch]);
+  const pluginMix = native && tracks.some((tr) => instrumentOf(tr, data)?.type === "plugin")
+    ? JSON.stringify([data.mix?.masterDb ?? 0, tracks.map((tr) => [tr.id, tr.volumeDb ?? 0, tr.pan ?? 0, !!mute[tr.id], !!solo[tr.id]])])
+    : "";
+  const lastPluginMix = useRef(pluginMix);
+  useEffect(() => {
+    if (lastPluginMix.current === pluginMix) return;
+    lastPluginMix.current = pluginMix;
+    if (!pluginMix || !enginePlugins() || nativeRun.current || recordingRef.current) return;
+    const t = setTimeout(() => {
+      void ensureEngine(false)
+        .then((info) => nativeSpecRef.current(info.sampleRate))
+        .then((spec) => (nativeRun.current ? undefined : setEngineArrangement(spec)))
+        .catch(() => {});
+    }, 150);
+    return () => clearTimeout(t);
+  }, [pluginMix]);
   const regionPlan = JSON.stringify(data.regions ?? null);
   const drumPlan = JSON.stringify([data.drumClips ?? null, tracks.map((t) => t.drums ?? null), bars.map((b) => b.chord)]);
   useEffect(() => {

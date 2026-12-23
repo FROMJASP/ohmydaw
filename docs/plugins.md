@@ -420,4 +420,13 @@ gescant". Een lijst die ooit leeg bewaard was, bleef leeg.
 - Testen: `cargo test -p ohmydaw-plugins --test scan` (ook op Windows in CI), `tests/e2e/pluginscan.mjs`.
 
 **Splice Sounds** (0.17.0, VST3, instrument): laadt in de host, het venster opent (1080 x 720) en komt terug na een crash en na
-vastlopen (`proefrit`, Mini). De AU verschijnt op de Mini niet in de lijst van het systeem (geen GUI-sessie, net als Surge).
+vastlopen (`proefrit`, Mini).
+
+**Rekenen bij stilstand** (23-12-2026; Splice bleef eindeloos laden bij voorluisteren): een plug-in die zelf geluid maakt
+wacht op `process`, en bij stilstand kregen alleen sporen met live noten een buffer. Nu rekent `Renderer::idle` elk spoor met
+een plug-in waarvan het venster open staat (`Player::open_windows`, bits in `Bridge::window_open`), en `render_live` geeft het
+transport met het echte tempo en "speelt niet" (`tell_transport(.., false)`); eerst zag een plug-in tot de eerste Play geen
+tempo. EditWindow stuurt tempo en mix ook bij stilstand. Een plug-in op een groep of op de master rekent bij stilstand niet mee
+als bus: alleen zijn eigen keten, en de masterketen niet. Proef: `cargo run --release -p ohmydaw-engine --example open_window --
+"splice sounds" vst3`. Icoon op de vensters: `window_icon` in host.rs (Windows uit de exe, Linux `icon-64.rgba`).
+ De AU van Splice verschijnt op de Mini niet in de lijst van het systeem (geen GUI-sessie, net als Surge).

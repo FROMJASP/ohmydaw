@@ -765,6 +765,11 @@ impl FxUnit {
         }
     }
 
+    /// Of het een plug-in van anderen is met een open venster.
+    pub fn window_open(&self) -> bool {
+        self.plug().is_some_and(|(b, s, _, _)| b.window_open(s))
+    }
+
     /// De host van een plug-in van anderen (voor het transport).
     pub fn bridge(&self) -> Option<&Arc<Bridge>> {
         self.plug().map(|p| p.0)

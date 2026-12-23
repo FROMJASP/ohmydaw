@@ -394,6 +394,7 @@ pub struct Simulated {
     thread: Option<JoinHandle<()>>,
     stop: Arc<AtomicBool>,
     _fx: rtrb::Producer<FxMsg>,
+    idle_rx: rtrb::Consumer<(f32, f32)>,
     /// Link: de nagebootste vertraging van de uitgang (µs).
     pub out_latency_us: i64,
 }
@@ -458,7 +459,9 @@ impl Simulated {
         for u in units {
             let _ = fx_tx.push(u);
         }
-        let (renderer, feed) = anticipate::pair(sample_rate, (fx_rx, back_tx), if ahead { anticipate::block_for(sample_rate) } else { 0 });
+        let (mut renderer, feed) = anticipate::pair(sample_rate, (fx_rx, back_tx), if ahead { anticipate::block_for(sample_rate) } else { 0 });
+        let (_plug_tx, idle_rx, live) = crate::midiin::idle_link();
+        renderer.set_live(live);
         shared.render_block.store(if ahead { renderer.block() as u32 } else { 0 }, Ordering::Relaxed);
         let stop = Arc::new(AtomicBool::new(false));
         let (renderer, thread) = if ahead {
@@ -466,7 +469,7 @@ impl Simulated {
         } else {
             (Some(renderer), None)
         };
-        Simulated { shared, feed, renderer, thread, stop, _fx: fx_tx, out_latency_us: 0 }
+        Simulated { shared, feed, renderer, thread, stop, _fx: fx_tx, idle_rx, out_latency_us: 0 }
     }
 
     /// Een ander tempo terwijl er gespeeld wordt, zoals `Engine::set_tempo_live`.
@@ -509,6 +512,17 @@ impl Simulated {
             self.shared.frame.store(m.next, Ordering::Release);
         }
         got.first.is_some()
+    }
+
+    /// Een buffer bij stilstand. In de app leegt midiin.rs (`Live::process`) de ring van live gespeelde
+    /// en open plug-ins; hier komt dat geluid uit dezelfde ring.
+    pub fn callback_idle(&mut self, l: &mut [f32], r: &mut [f32]) {
+        self.callback(l, r);
+        for (a, b) in l.iter_mut().zip(r.iter_mut()) {
+            let Ok((x, y)) = self.idle_rx.pop() else { break };
+            *a += x;
+            *b += y;
+        }
     }
 
     /// Hoeveel monsters er vooruit klaarstaan.

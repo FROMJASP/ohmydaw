@@ -598,6 +598,33 @@ struct App {
     quit: bool,
 }
 
+/// Het icoon van de app voor een plug-in-venster. Op Windows staat het in het programma zelf (de host is de
+/// app; tauri-build geeft het nummer 32512), in alle maten. De Mac kent geen icoon op een venster.
+#[cfg(windows)]
+fn window_icon(size: u32) -> Option<winit::window::Icon> {
+    use winit::platform::windows::IconExtWindows;
+    winit::window::Icon::from_resource(32512, Some(winit::dpi::PhysicalSize::new(size, size))).ok()
+}
+#[cfg(not(any(windows, target_os = "macos")))]
+fn window_icon(_size: u32) -> Option<winit::window::Icon> {
+    // 64 x 64 RGBA van src-tauri/icons/64x64.png (brand/make.py).
+    winit::window::Icon::from_rgba(include_bytes!("../icon-64.rgba").to_vec(), 64, 64).ok()
+}
+#[cfg(target_os = "macos")]
+fn window_icon(_size: u32) -> Option<winit::window::Icon> {
+    None
+}
+
+/// Windows heeft voor de taakbalk een eigen, groter icoon.
+fn with_taskbar_icon(attrs: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
+    #[cfg(windows)]
+    let attrs = {
+        use winit::platform::windows::WindowAttributesExtWindows;
+        attrs.with_taskbar_icon(window_icon(32))
+    };
+    attrs
+}
+
 impl App {
     fn plugin_id(&self, slot: usize) -> Option<String> {
         self.insts.get(&slot).map(|i| i.plugin_id.clone()).or_else(|| self.vst_ids.get(&slot).cloned())
@@ -810,7 +837,9 @@ impl App {
             .with_title(title)
             .with_inner_size(inner)
             .with_resizable(resizable)
-            .with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+            .with_window_level(winit::window::WindowLevel::AlwaysOnTop)
+            .with_window_icon(window_icon(16));
+        let attrs = with_taskbar_icon(attrs);
         let pid = inst.plugin_id.clone();
         let attrs = self.placed(el, &pid, attrs);
         let window = el.create_window(attrs).map_err(|e| e.to_string())?;
@@ -838,7 +867,9 @@ impl App {
             .with_title(title)
             .with_inner_size(winit::dpi::LogicalSize::new(480u32, 320u32))
             .with_resizable(false)
-            .with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+            .with_window_level(winit::window::WindowLevel::AlwaysOnTop)
+            .with_window_icon(window_icon(16));
+        let attrs = with_taskbar_icon(attrs);
         let attrs = self.placed(el, &pid, attrs);
         let window = el.create_window(attrs).map_err(|e| e.to_string())?;
         let content = native_parent(&window).ok_or("no window")?;
@@ -866,7 +897,9 @@ impl App {
             .with_title(title)
             .with_inner_size(inner)
             .with_resizable(resizable)
-            .with_window_level(winit::window::WindowLevel::AlwaysOnTop);
+            .with_window_level(winit::window::WindowLevel::AlwaysOnTop)
+            .with_window_icon(window_icon(16));
+        let attrs = with_taskbar_icon(attrs);
         let attrs = self.placed(el, &pid, attrs);
         let window = el.create_window(attrs).map_err(|e| e.to_string())?;
         // Op Linux moet het X11-venster bestaan voor de plug-in er zijn eigen venster in hangt.

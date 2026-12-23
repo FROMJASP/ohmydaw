@@ -182,13 +182,10 @@ await win.locator('[data-preset="ableton"]').click();
 await wait(150);
 ok(JSON.stringify(await ds()) === JSON.stringify({ w: "narrow", h: "ins" }), "Ableton-mixer: smal, zonder inserts", JSON.stringify(await ds()));
 ok((await css("--o-mute")) === "0", "de mixer-preset laat Edit staan");
-await win.locator('[data-ord="snd"] .ord-t').click();
+await win.locator('[data-sec="snd"]').click();
 await wait(100);
 ok((await ds()).h === "ins snd", "Sends verbergen", (await ds()).h);
-await win.locator('[data-ord="fd"] .ord-mv').first().click();
-await wait(100);
-const order = await p.evaluate(() => JSON.parse(localStorage.getItem("ohmydaw-layout") ?? "{}").look.mixOrder.join(" "));
-ok(order === "io snd pn fd bt ins", "Fader een plek omhoog", order);
+ok((await win.locator(".ord, [data-setting='tracks.btnOrder']").count()) === 0, "geen pijltjeslijst voor de volgorde");
 // Een DAW-thema zet de sporen van zijn DAW.
 await bar.locator('[data-cz="theme"]').click();
 await wait();

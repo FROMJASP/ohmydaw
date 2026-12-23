@@ -14,6 +14,17 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Drag your buttons, and Splice plays right away",
+    items: [
+      "In Customize you now drag the track header buttons into the order you want, right in the track header. The same goes for the sections of a mixer strip.",
+      "Button shape works again: square, round or pill, in every track style and in the mixer.",
+      "Plug-ins with an open window keep running while the transport is stopped. Previews in Splice Sounds play right away instead of loading forever, and the keyboard in a synth window sounds without arming the track.",
+      "Plug-ins also see your project tempo before you press Play, so Splice matches samples to the right BPM.",
+      "Plug-in windows have the OhMyDAW icon on Windows and Linux.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "New tracks, and tracks like the DAW you know",
     items: [
       "Track headers are new. The color stripe is the level meter now, every button has a light under its letter, and the volume runs across the full width when a track is tall enough.",

@@ -238,10 +238,29 @@ impl Player {
         }
     }
 
-    /// Live spelen bij stilstand (midiin.rs): alleen de keten van de sporen `tracks` met een
-    /// instrument-plug-in, met de live noten `events` (spoor, event; met `all_off` eerst alles
-    /// uit), door fader en pan van het spoor en de master. Telt op bij `l` en `r`.
-    pub fn render_live(&mut self, arr: &Arrangement, tracks: &[usize], events: &[(u16, u32)], all_off: bool, pos: u64, l: &mut [f32], r: &mut [f32]) {
+    /// Sporen met een plug-in van anderen waarvan het venster open staat, bij `out` erbij. Zo'n
+    /// plug-in moet ook bij stilstand rekenen: hij kan zelf geluid maken (voorluisteren in Splice
+    /// Sounds, het klavier in een synth) en wacht anders eindeloos op een buffer.
+    pub fn open_windows(&self, arr: &Arrangement, out: &mut Vec<usize>) {
+        for (ti, t) in arr.tracks.iter().enumerate() {
+            if out.len() == out.capacity() {
+                return;
+            }
+            let open = t.fx.iter().any(|p| {
+                let unit = self.rack.get(p.slot).and_then(|u| u.as_ref()).filter(|u| u.kind == p.kind);
+                unit.is_some_and(|u| u.window_open())
+            });
+            if open && !out.contains(&ti) {
+                out.push(ti);
+            }
+        }
+    }
+
+    /// Rekenen bij stilstand: alleen de ketens van de sporen `tracks` (live gespeeld, midiin.rs, of
+    /// met een open plug-in-venster), met de live noten `events` (spoor, event; met `all_off` eerst
+    /// alles uit), door fader en pan van het spoor en de master. Telt op bij `l` en `r`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn render_live(&mut self, arr: &Arrangement, map: &TempoMap, tracks: &[usize], events: &[(u16, u32)], all_off: bool, pos: u64, l: &mut [f32], r: &mut [f32]) {
         use ohmydaw_plugins::shm::{NoteEvent, MAX_EVENTS};
         let n = l.len();
         if self.live_l.len() < n {
@@ -249,14 +268,9 @@ impl Player {
             self.live_r.resize(n, 0.0);
         }
         let mut sounded = false;
-        for u in self.rack.iter().flatten() {
-            if let Some(b) = u.bridge() {
-                b.set_stopped();
-            }
-        }
+        self.tell_transport(map, pos, false);
         for &ti in tracks {
             let Some(t) = arr.tracks.get(ti) else { continue };
-            let Some((bridge, slot)) = instrument_slot(&t.fx, &self.rack) else { continue };
             let mut buf = [0u32; MAX_EVENTS];
             let mut k = 0;
             if all_off {
@@ -269,7 +283,9 @@ impl Player {
                     k += 1;
                 }
             }
-            bridge.set_events(slot, &buf[..k]);
+            if let Some((bridge, slot)) = instrument_slot(&t.fx, &self.rack) {
+                bridge.set_events(slot, &buf[..k]);
+            }
             let (ll, lr) = (&mut self.live_l[..n], &mut self.live_r[..n]);
             ll.fill(0.0);
             lr.fill(0.0);

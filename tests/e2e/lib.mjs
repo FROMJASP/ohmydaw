@@ -130,6 +130,7 @@ export function appInit() {
       }
       // Wat de motor zou spelen (window.__specs, de nieuwste achteraan).
       case "engine_set_arrangement": (window.__specs ??= []).push(args.spec); return null;
+      case "engine_set_tempo": (window.__tempos ??= []).push(JSON.parse(JSON.stringify(args))); return null;
       case "engine_devices": return [{ id: "coreaudio:x", host: "CoreAudio", name: "Fake", inputChannels: 2, outputChannels: 2, sampleRates: [48000], bufferMin: 15, bufferMax: 4096, defaultInput: true, defaultOutput: true }];
       case "engine_midi_ports": case "engine_midi_outputs": return [];
       // Lijsten die de echte app altijd geeft (nooit null).

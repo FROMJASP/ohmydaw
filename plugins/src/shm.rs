@@ -286,10 +286,6 @@ impl Shm {
         self.u32_at(28).store(((t.num as u32) << 16) | t.den as u32, Ordering::Relaxed);
         self.u32_at(56).store(1 | if t.playing { 2 } else { 0 }, Ordering::Release);
     }
-    /// Alleen "speelt niet" (stilstand: de plek blijft).
-    pub fn set_stopped(&self) {
-        self.u32_at(56).fetch_and(!2, Ordering::Release);
-    }
     /// Het transport, of None als de motor er nog geen gaf.
     pub fn transport(&self) -> Option<Transport> {
         let f = self.u32_at(56).load(Ordering::Acquire);
@@ -556,7 +552,7 @@ mod tests {
         let t = Transport { seconds: 12.345678901, quarters: 24.69, bpm: 97.5, num: 7, den: 8, playing: true };
         a.set_transport(t);
         assert_eq!(b.transport(), Some(t));
-        a.set_stopped();
+        a.set_transport(Transport { playing: false, ..t });
         assert_eq!(b.transport(), Some(Transport { playing: false, ..t }));
         std::fs::remove_file(dir).unwrap();
     }
