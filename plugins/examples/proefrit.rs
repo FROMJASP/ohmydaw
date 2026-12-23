@@ -103,7 +103,19 @@ fn main() {
     let t = Instant::now();
     let _ = std::process::Command::new("pkill").args(["-STOP", "-f", "ohmydaw-plughost --plughost"]).status();
     println!("host bevroren");
+    // Het scherm blijft intussen vragen (zoals elke seconde om de toestand): ook dan moet hij terugkomen.
+    let asking = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let asker = {
+        let (b, on, slot) = (b.clone(), asking.clone(), loaded.slot);
+        std::thread::spawn(move || {
+            while on.load(std::sync::atomic::Ordering::Relaxed) {
+                let _ = b.get_state(slot);
+            }
+        })
+    };
     back_again("vastlopen");
+    asking.store(false, std::sync::atomic::Ordering::Relaxed);
+    let _ = asker.join();
     println!("  (bevroren tot terug: {:?})", t.elapsed());
     run(&b);
     if editor {

@@ -65,7 +65,8 @@ export async function setAppToken(t: string | null): Promise<void> {
 /** fetch naar /api/... op de goede server, met het token als de app er een heeft. */
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
   if (!STATIC_STUDIO) return fetch(path, init);
-  const t = await appToken();
+  // Antwoordt de app niet, dan zonder token verder (een foutmelding moet dan juist aankomen).
+  const t = await Promise.race([appToken(), new Promise<null>((r) => setTimeout(() => r(null), 5000))]);
   const headers = new Headers(init.headers);
   if (t) headers.set("authorization", `Bearer ${t}`);
   return fetch(`${apiBase()}${path}`, { ...init, headers, credentials: "omit" });

@@ -11,6 +11,12 @@ import { hasEngine } from "@/lib/engine";
 
 type Mode = "none" | "custom" | "mac";
 
+/** Via `app_close` (closing.rs): dat werkt ook als de andere commando's vastzitten. Een oudere app kent hem niet. */
+async function closeWindow() {
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("app_close").catch(async () => (await import("@tauri-apps/api/window")).getCurrentWindow().close());
+}
+
 export function WindowChrome() {
   const [mode, setMode] = useState<Mode>("none");
   const [max, setMax] = useState(false);
@@ -64,7 +70,7 @@ export function WindowChrome() {
           )}
         </svg>
       </button>
-      <button className="close" title="Close" onClick={() => void win().then((w) => w.close())}>
+      <button className="close" title="Close" onClick={() => void closeWindow()}>
         <svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" strokeWidth="1" /></svg>
       </button>
     </span>

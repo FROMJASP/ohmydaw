@@ -32,7 +32,12 @@ const SLOW_OK = [
   /^plugin:/,
 ];
 
-const inFlight = new Map<number, { cmd: string; t: number }>();
+/** Nog steeds geen antwoord: melden terwijl hij hangt (wat nooit klaar is, meldde zich anders nooit). */
+const STUCK_MS = 20_000;
+
+const inFlight = new Map<number, { cmd: string; t: number; told?: boolean }>();
+/** De versie van de app, vooraf gevraagd: hangt alles, dan komt er op die vraag ook geen antwoord meer. */
+let appName: string | null = null;
 let seq = 0;
 let sent = 0;
 
@@ -40,11 +45,11 @@ function report(message: string, stack?: string) {
   if (sent >= 10) return; // hooguit tien per sessie
   sent++;
   void (async () => {
-    let app = "web";
+    let app = appName ?? "web";
     try {
-      if ((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) {
+      if (!appName && (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) {
         const m = await import("@tauri-apps/api/app");
-        app = `app ${await m.getVersion()}`;
+        app = appName = `app ${await Promise.race([m.getVersion(), new Promise<string>((r) => setTimeout(() => r("?"), 3000))])}`;
       }
     } catch {
       app = "app ?";
@@ -107,6 +112,7 @@ export function installHangWatch(): () => void {
   const internals = (window as unknown as { __TAURI_INTERNALS__?: { invoke?: (...a: unknown[]) => Promise<unknown> } }).__TAURI_INTERNALS__;
   if (!internals?.invoke) return () => {};
   installed = true;
+  void import("@tauri-apps/api/app").then((m) => m.getVersion()).then((v) => void (appName = `app ${v}`)).catch(() => {});
 
   const orig = internals.invoke;
   const timed = function (this: unknown, ...args: unknown[]) {
@@ -144,6 +150,12 @@ export function installHangWatch(): () => void {
     if (gap > FREEZE_MS && visible && wasVisible) {
       const running = [...inFlight.values()].map((f) => `${f.cmd} (${Math.round(now - f.t)} ms)`).join(", ");
       report(`Freeze: screen blocked ${Math.round(gap)} ms${running ? `; running: ${running}` : ""}`);
+    }
+    const stuck = [...inFlight.values()].filter((f) => !f.told && now - f.t > STUCK_MS && !SLOW_OK.some((r) => r.test(f.cmd)));
+    if (stuck.length) {
+      stuck.forEach((f) => (f.told = true));
+      const all = [...inFlight.values()].map((f) => `${f.cmd} (${Math.round((now - f.t) / 1000)} s)`);
+      report(`Stuck: ${stuck[0].cmd} has no answer; running: ${all.slice(0, 20).join(", ")}`);
     }
     last = now;
     wasVisible = visible;

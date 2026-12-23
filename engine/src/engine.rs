@@ -1364,38 +1364,20 @@ impl Engine {
         }
     }
 
-    /// De toestand van de plug-in achter een insert (base64), om in het project te bewaren.
-    pub fn plugin_state(&self, effect_id: &str) -> Option<String> {
-        let found = self.fx.lock().unwrap().0.plugin(effect_id);
-        let (bridge, loaded) = found?;
-        bridge.get_state(loaded.slot)
+    /// De plug-in achter een insert, los van de motor: wie hem iets vraagt (dat kan seconden duren als hij
+    /// niet antwoordt) hoeft het slot op de motor dan niet vast te houden.
+    pub fn plugin_ref(&self, effect_id: &str) -> Option<PluginRef> {
+        self.fx.lock().unwrap().0.plugin(effect_id).map(|(bridge, loaded)| PluginRef { bridge, slot: loaded.slot, ara: loaded.ara })
     }
 
-    /// ARA (docs/ara.md): de bewerkingen van de ARA-plug-in achter een insert (base64), om in het project te bewaren.
-    pub fn ara_archive(&self, effect_id: &str) -> Option<String> {
-        let found = self.fx.lock().unwrap().0.plugin(effect_id);
-        let (bridge, loaded) = found?;
-        if loaded.ara { bridge.ara_store(loaded.slot) } else { None }
-    }
-    /// ARA: een region tonen in het venster van de plug-in.
-    pub fn ara_select(&self, effect_id: &str, region: &str) {
-        if let Some((bridge, loaded)) = self.fx.lock().unwrap().0.plugin(effect_id) {
-            if loaded.ara {
-                bridge.ara_select(loaded.slot, region);
-            }
-        }
+    /// De toestand van de plug-in achter een insert (base64), om in het project te bewaren.
+    pub fn plugin_state(&self, effect_id: &str) -> Option<String> {
+        self.plugin_ref(effect_id)?.state()
     }
 
     /// Het eigen venster van de plug-in achter een insert openen of sluiten.
     pub fn plugin_editor(&self, effect_id: &str, open: bool, title: &str) -> Result<(), String> {
-        let found = self.fx.lock().unwrap().0.plugin(effect_id);
-        let (bridge, loaded) = found.ok_or("this plug-in is not loaded")?;
-        if open {
-            bridge.open_editor(loaded.slot, title)
-        } else {
-            bridge.close_editor(loaded.slot);
-            Ok(())
-        }
+        self.plugin_ref(effect_id).ok_or("this plug-in is not loaded")?.editor(open, title)
     }
 
     /// Het gekoppelde rack (docs/rack.md): de vensters van deze inserts naast (of onder) elkaar. Inserts in
@@ -1428,18 +1410,12 @@ impl Engine {
 
     /// Een toestand terugzetten (undo, preset).
     pub fn plugin_set_state(&self, effect_id: &str, state: &str) -> bool {
-        let found = self.fx.lock().unwrap().0.plugin(effect_id);
-        match found {
-            Some((bridge, loaded)) => bridge.set_state(loaded.slot, state),
-            None => false,
-        }
+        self.plugin_ref(effect_id).is_some_and(|p| p.set_state(state))
     }
 
     /// De parameters van de plug-in achter een insert die automation kunnen hebben (docs/automation-modes.md).
     pub fn plugin_params(&self, effect_id: &str) -> Result<Vec<ohmydaw_plugins::proto::ParamInfo>, String> {
-        let found = self.fx.lock().unwrap().0.plugin(effect_id);
-        let (bridge, loaded) = found.ok_or("this plug-in is not loaded")?;
-        bridge.params(loaded.slot)
+        self.plugin_ref(effect_id).ok_or("this plug-in is not loaded")?.params()
     }
 
     /// Wat de gebruiker sinds de vorige keer in vensters van plug-ins aanraakte (voor automation opnemen).
@@ -1806,6 +1782,43 @@ impl Engine {
             render_late: s.render_late.load(Ordering::Relaxed),
             render_workers: s.render_workers.load(Ordering::Relaxed),
             render_group: s.render_group.load(Ordering::Relaxed),
+        }
+    }
+}
+
+/// Zie `Engine::plugin_ref`.
+pub struct PluginRef {
+    bridge: Arc<ohmydaw_plugins::bridge::Bridge>,
+    slot: usize,
+    ara: bool,
+}
+
+impl PluginRef {
+    pub fn state(&self) -> Option<String> {
+        self.bridge.get_state(self.slot)
+    }
+    pub fn set_state(&self, state: &str) -> bool {
+        self.bridge.set_state(self.slot, state)
+    }
+    pub fn params(&self) -> Result<Vec<ohmydaw_plugins::proto::ParamInfo>, String> {
+        self.bridge.params(self.slot)
+    }
+    pub fn editor(&self, open: bool, title: &str) -> Result<(), String> {
+        if open {
+            self.bridge.open_editor(self.slot, title)
+        } else {
+            self.bridge.close_editor(self.slot);
+            Ok(())
+        }
+    }
+    /// ARA (docs/ara.md): de bewerkingen van de plug-in (base64), om in het project te bewaren.
+    pub fn ara_archive(&self) -> Option<String> {
+        if self.ara { self.bridge.ara_store(self.slot) } else { None }
+    }
+    /// ARA: een region tonen in het venster van de plug-in.
+    pub fn ara_select(&self, region: &str) {
+        if self.ara {
+            self.bridge.ara_select(self.slot, region);
         }
     }
 }

@@ -2814,7 +2814,15 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   useEffect(() => {
     if (!native || !hasPlugins || !enginePlugins()) return;
     let live = true;
+    // Nooit twee tegelijk: antwoordt een plug-in niet, dan stapelden de vragen zich elke seconde op.
+    let busy = false;
     const tick = async () => {
+      if (busy) return;
+      busy = true;
+      await look().catch(() => {});
+      busy = false;
+    };
+    const look = async () => {
       const st = await engine.pluginStatus().catch(() => null);
       if (!live || !st) return;
       setPluginStatus(st);

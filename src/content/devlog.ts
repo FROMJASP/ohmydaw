@@ -14,6 +14,15 @@ export interface DevlogEntry {
 export const DEVLOG: DevlogEntry[] = [
   {
     date: "2026-12-23",
+    title: "One stuck plug-in no longer freezes the app",
+    items: [
+      "A plug-in that stops responding is restarted on its own, while the rest of OhMyDAW keeps working.",
+      "Closing the app always works, even when a plug-in or audio interface hangs.",
+      "An update that stops downloading now says so, with Try again and a link to the site.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Track headers laid out like your DAW",
     items: [
       "The Pro Tools header now has the name in its own box, separate record, input, solo and mute buttons, wave and read below them, the meter in the middle, and input, output, volume and pan in green on black.",

@@ -21,6 +21,8 @@ const TEXT = {
     restarting: "Klaar, de app start opnieuw",
     failed: "Bijwerken lukte niet. Probeer het later nog eens, of download de nieuwste versie op de site.",
     // We bouwen nog volop: dat staat bij het versienummer (Jasper, 1-12-2026), niet overal.
+    retry: "Opnieuw",
+    site: "Downloaden van de site",
     version: (v: string) => `Versie ${v} (pre-alpha)`,
     check: "Zoek naar updates",
     checking: "Zoeken",
@@ -32,7 +34,9 @@ const TEXT = {
     later: "Later",
     downloading: (pct: number | null) => (pct === null ? "Downloading" : `Downloading ${pct}%`),
     restarting: "Done, restarting the app",
-    failed: "The update didn't work. Try again later, or download the latest version from the site.",
+    failed: "The update didn't work. Try again, or download the latest version from the site.",
+    retry: "Try again",
+    site: "Download from the site",
     version: (v: string) => `Version ${v} (pre-alpha)`,
     check: "Check for updates",
     checking: "Checking",
@@ -52,22 +56,50 @@ type Phase =
 
 async function findUpdate(): Promise<Update | null> {
   const { check } = await import("@tauri-apps/plugin-updater");
-  return check();
+  return within(check({ timeout: 20_000 }), 30_000);
+}
+
+/** Zo lang mag een download stilstaan (geen byte erbij). `__ohmydawUpdateStall` voor de test. */
+const stallMs = () => (window as unknown as { __ohmydawUpdateStall?: number }).__ohmydawUpdateStall ?? 45_000;
+
+/** Een antwoord dat nooit komt wordt een fout: de melding bleef anders eeuwig op "Downloading" staan (23-12-2026). */
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error("no answer")), ms);
+    p.then(ok, no).finally(() => clearTimeout(t));
+  });
 }
 
 /** Downloaden, installeren en opnieuw starten, met de voortgang erbij. */
 async function installOnce(update: Update, onPhase: (p: Phase) => void) {
   let total = 0;
   let got = 0;
+  let stop = () => {};
   onPhase({ at: "downloading", pct: null });
-  await update.downloadAndInstall((e) => {
+  // Eerst downloaden, dan pas installeren: een download die we opgaven mag later niet alsnog herstarten.
+  let last = Date.now();
+  const stalled = new Promise<never>((_, no) => {
+    const t = setInterval(() => {
+      if (Date.now() - last < stallMs()) return;
+      clearInterval(t);
+      no(new Error("download stalled"));
+    }, 500);
+    stop = () => clearInterval(t);
+  });
+  const load = update.download((e) => {
+    last = Date.now();
     if (e.event === "Started") total = e.data.contentLength ?? 0;
     if (e.event === "Progress") {
       got += e.data.chunkLength;
       onPhase({ at: "downloading", pct: total ? Math.min(100, Math.round((got / total) * 100)) : null });
     }
   });
+  load.catch(() => {}); // na een stilstand hoeft niemand meer te weten hoe hij afliep
+  await Promise.race([load, stalled]).finally(() => stop());
   onPhase({ at: "restarting" });
+  // Op Windows stopt de app zodra het installeren begint: eerst opslaan wat nog onderweg is.
+  for (const until = Date.now() + 5000; window.__makemusicSaving && Date.now() < until; ) await new Promise((r) => setTimeout(r, 100));
+  await within(update.install(), 180_000);
   const { relaunch } = await import("@tauri-apps/plugin-process");
   await relaunch();
 }
@@ -85,6 +117,11 @@ async function install(found: Update, onPhase: (p: Phase) => void) {
     const again = (await findUpdate().catch(() => null)) ?? latest;
     await installOnce(again, onPhase);
   }
+}
+
+async function openSite() {
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl("https://ohmydaw.com");
 }
 
 const SEEN = "makemusic-update-later";
@@ -196,8 +233,10 @@ export function UpdateNotice() {
       {phase.at === "failed" && (
         <>
           <div>{t.failed}</div>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
-            <button onClick={later} style={btn(false)}>OK</button>
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", marginTop: 10 }}>
+            <button onClick={later} style={btn(false)}>{t.later}</button>
+            <button onClick={() => void openSite()} style={btn(false)}>{t.site}</button>
+            <button onClick={() => window.dispatchEvent(new Event("ohmydaw:check-updates"))} style={btn(true)}>{t.retry}</button>
           </div>
         </>
       )}

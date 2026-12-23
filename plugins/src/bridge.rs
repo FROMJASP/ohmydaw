@@ -172,12 +172,15 @@ impl Bridge {
                 break;
             }
             let alive = b.shm.alive().load(Ordering::Relaxed);
-            if alive != stalled.0 || !b.pending.lock().unwrap().is_empty() {
+            if alive != stalled.0 {
                 stalled = (alive, Instant::now());
             }
+            // Loopt er een vraag (laden, toestand), dan ruimer, maar nooit eindeloos: het scherm vraagt
+            // elke seconde iets, dus wachten tot er niets meer loopt betekende nooit ingrijpen (23-12-2026).
+            let asking = !b.pending.lock().unwrap().is_empty();
             let gone = match b.proc.lock().unwrap().as_mut() {
                 Some(p) => {
-                    if stalled.1.elapsed() > hang_limit() {
+                    if hung(stalled.1.elapsed(), asking, hang_limit()) {
                         let _ = p.child.kill();
                         stalled = (alive, Instant::now());
                     }
@@ -775,6 +778,10 @@ impl Drop for Bridge {
 /// Zo lang mag de hoofdthread van de host stilstaan (zonder lopend verzoek) voor we hem
 /// stoppen. Ruim: een plug-in met een eigen dialoog (bestand kiezen) houdt hem soms even
 /// vast. `OHMYDAW_PLUGHOST_HANG_MS` voor testen.
+fn hung(still: Duration, asking: bool, limit: Duration) -> bool {
+    still > if asking { limit * 3 } else { limit }
+}
+
 fn hang_limit() -> Duration {
     std::env::var("OHMYDAW_PLUGHOST_HANG_MS").ok().and_then(|v| v.parse().ok()).map(Duration::from_millis).unwrap_or(Duration::from_secs(30))
 }
@@ -928,4 +935,19 @@ pub fn scan_with(exe: &Path, extra: &[String], known: &[String]) -> Result<Scan,
     found.dedup_by(|a, b| a.path == b.path && a.id == b.id);
     let files = done.into_iter().chain(failed.iter().cloned()).collect();
     Ok(Scan { plugins: found, failed, files })
+}
+
+#[cfg(test)]
+mod hang_tests {
+    use super::*;
+
+    #[test]
+    fn een_hangende_host_stopt_ook_als_er_vragen_lopen() {
+        let l = Duration::from_secs(30);
+        assert!(!hung(Duration::from_secs(29), false, l));
+        assert!(hung(Duration::from_secs(31), false, l));
+        // Laden mag 30 s duren (load_into), dus met een vraag ruimer.
+        assert!(!hung(Duration::from_secs(60), true, l));
+        assert!(hung(Duration::from_secs(91), true, l), "vragen mogen hem niet eindeloos in leven houden");
+    }
 }

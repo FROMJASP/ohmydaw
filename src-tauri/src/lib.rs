@@ -14,6 +14,7 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::{Manager, State};
 
 mod auth;
+mod closing;
 mod link;
 mod projects;
 mod remote;
@@ -30,9 +31,25 @@ use projects::Projects;
 struct Audio(Mutex<Option<Engine>>);
 
 fn with<T>(audio: &State<Audio>, f: impl FnOnce(&Engine) -> Result<T, String>) -> Result<T, String> {
-    let guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
-    let engine = guard.as_ref().ok_or("the audio engine is off")?;
-    f(engine)
+    waiting(|| {
+        let guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
+        let engine = guard.as_ref().ok_or("the audio engine is off")?;
+        f(engine)
+    })
+}
+
+/// Alles wat op het slot van de motor (of op een plug-in) wacht gaat hierdoor. De commando's draaien op een
+/// handvol gedeelde threads; wachten die allemaal, dan doet ook de rest het niet meer: geen update, geen
+/// venster dicht (23-12-2026, Jasper: "loopt vast op downloaden en ik kan de app ook niet afsluiten").
+/// `block_in_place` zet voor elke wachter een andere thread klaar. `verify-commands` bewaakt dit.
+fn waiting<T>(f: impl FnOnce() -> T) -> T {
+    tokio::task::block_in_place(f)
+}
+
+/// Een vraag aan een plug-in, zonder het slot van de motor vast te houden terwijl hij nadenkt.
+fn ask_plugin<T>(audio: &State<Audio>, id: &str, f: impl FnOnce(ohmydaw_engine::engine::PluginRef) -> T) -> Result<Option<T>, String> {
+    let p = with(audio, |e| Ok(e.plugin_ref(id)))?;
+    Ok(waiting(|| p.map(f)))
 }
 
 // Geluidskaarten en MIDI-poorten opvragen kan op de Mac seconden duren of blijven
@@ -56,13 +73,15 @@ fn off_main<T: Send + 'static>(app: tauri::AppHandle, f: impl FnOnce(&Engine) ->
 
 #[tauri::command(async)]
 fn engine_start(audio: State<Audio>, config: EngineConfig) -> Result<RunningInfo, String> {
-    let mut guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
-    // Eerst de oude dicht, anders houdt hij de kaart vast.
-    *guard = None;
-    let engine = Engine::start(config)?;
-    let info = engine.info().clone();
-    *guard = Some(engine);
-    Ok(info)
+    waiting(move || {
+        let mut guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
+        // Eerst de oude dicht, anders houdt hij de kaart vast.
+        *guard = None;
+        let engine = Engine::start(config)?;
+        let info = engine.info().clone();
+        *guard = Some(engine);
+        Ok(info)
+    })
 }
 
 /// De motor aanzetten als hij nog uit staat; staat hij al aan (bijvoorbeeld
@@ -70,17 +89,19 @@ fn engine_start(audio: State<Audio>, config: EngineConfig) -> Result<RunningInfo
 /// ingang nodig is en hij zonder draait, start hij opnieuw met ingang.
 #[tauri::command(async)]
 fn engine_ensure(audio: State<Audio>, config: EngineConfig) -> Result<RunningInfo, String> {
-    let mut guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
-    if let Some(e) = guard.as_ref() {
-        if !config.use_input || e.info().input_channels > 0 {
-            return Ok(e.info().clone());
+    waiting(move || {
+        let mut guard = audio.0.lock().map_err(|_| "motor op slot".to_string())?;
+        if let Some(e) = guard.as_ref() {
+            if !config.use_input || e.info().input_channels > 0 {
+                return Ok(e.info().clone());
+            }
+            *guard = None;
         }
-        *guard = None;
-    }
-    let engine = Engine::start(config)?;
-    let info = engine.info().clone();
-    *guard = Some(engine);
-    Ok(info)
+        let engine = Engine::start(config)?;
+        let info = engine.info().clone();
+        *guard = Some(engine);
+        Ok(info)
+    })
 }
 
 /// Het geluid van een take, als ruwe bytes: per kanaal na elkaar, 32-bit float
@@ -136,22 +157,19 @@ fn plugins_scan_cancel() {
 /// De toestand van de plug-in achter een insert (base64).
 #[tauri::command(async)]
 fn engine_plugin_state(audio: State<Audio>, id: String) -> Result<Option<String>, String> {
-    with(&audio, |e| Ok(e.plugin_state(&id)))
+    Ok(ask_plugin(&audio, &id, |p| p.state())?.flatten())
 }
 
 /// ARA (docs/ara.md): de bewerkingen van de ARA-plug-in achter een insert (base64), of null.
 #[tauri::command(async)]
 fn engine_ara_archive(audio: State<Audio>, id: String) -> Result<Option<String>, String> {
-    with(&audio, |e| Ok(e.ara_archive(&id)))
+    Ok(ask_plugin(&audio, &id, |p| p.ara_archive())?.flatten())
 }
 
 /// ARA: een region tonen in het venster van de plug-in.
 #[tauri::command(async)]
 fn engine_ara_select(audio: State<Audio>, id: String, region: String) -> Result<(), String> {
-    with(&audio, |e| {
-        e.ara_select(&id, &region);
-        Ok(())
-    })
+    ask_plugin(&audio, &id, |p| p.ara_select(&region)).map(|_| ())
 }
 
 /// Het stuk offline uitrekenen via de motor (met plug-ins), van monster `from`,
@@ -216,7 +234,7 @@ async fn engine_take_transients(audio: State<'_, Audio>, take: String) -> Result
 /// Het eigen venster van een plug-in openen of sluiten.
 #[tauri::command(async)]
 fn engine_plugin_editor(audio: State<Audio>, id: String, open: bool, title: String) -> Result<(), String> {
-    with(&audio, |e| e.plugin_editor(&id, open, &title))
+    ask_plugin(&audio, &id, |p| p.editor(open, &title))?.ok_or("this plug-in is not loaded")?
 }
 
 /// Het gekoppelde rack (docs/rack.md): `list` is [insert-id, titel] op volgorde; leeg laat los.
@@ -227,13 +245,13 @@ fn engine_plugin_rack(audio: State<Audio>, list: Vec<(String, String)>, vertical
 
 #[tauri::command(async)]
 fn engine_plugin_set_state(audio: State<Audio>, id: String, state: String) -> Result<bool, String> {
-    with(&audio, |e| Ok(e.plugin_set_state(&id, &state)))
+    Ok(ask_plugin(&audio, &id, |p| p.set_state(&state))?.unwrap_or(false))
 }
 
 /// De parameters van een plug-in die automation kunnen hebben (docs/automation-modes.md).
 #[tauri::command(async)]
 fn engine_plugin_params(audio: State<Audio>, id: String) -> Result<Vec<ohmydaw_engine::PluginParam>, String> {
-    with(&audio, |e| e.plugin_params(&id))
+    ask_plugin(&audio, &id, |p| p.params())?.ok_or("this plug-in is not loaded")?
 }
 
 /// Knoppen die de gebruiker in vensters van plug-ins aanraakte (automation opnemen).
@@ -575,8 +593,10 @@ fn engine_discard_recording(app: tauri::AppHandle, path: String) -> Result<(), S
 
 #[tauri::command(async)]
 fn engine_shutdown(audio: State<Audio>) -> Result<(), String> {
-    *audio.0.lock().map_err(|_| "motor op slot".to_string())? = None;
-    Ok(())
+    waiting(|| {
+        *audio.0.lock().map_err(|_| "motor op slot".to_string())? = None;
+        Ok(())
+    })
 }
 
 #[tauri::command(async)]
@@ -977,6 +997,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             plugins_scan_progress,
             plugins_scan_cancel,
+            closing::app_close,
             rescue::app_alive,
             rescue::app_broken,
             auth::auth_token_get,
@@ -1114,6 +1135,42 @@ pub fn run() {
                     projects::open_from_system(app, &path);
                 }
             }
+            // Het hoofdvenster gaat dicht: dan stopt de app ook echt (closing.rs).
+            if let tauri::RunEvent::WindowEvent { label, event: tauri::WindowEvent::CloseRequested { .. }, .. } = &event {
+                if label == "main" {
+                    closing::arm();
+                }
+            }
+            // Afsluiten (Cmd+Q, laatste venster dicht), niet het herstarten na een update.
+            if let tauri::RunEvent::ExitRequested { code: None, .. } = &event {
+                closing::arm();
+            }
             let _ = (app, event);
         });
+}
+
+#[cfg(test)]
+mod waiting_tests {
+    use super::waiting;
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    /// Houdt iets het slot van de motor vast terwijl het scherm blijft vragen, dan moet de rest (updaten,
+    /// venster dicht) gewoon doorgaan.
+    #[test]
+    fn wachters_houden_de_andere_commandos_niet_op() {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).build().unwrap();
+        let slot = Arc::new(Mutex::new(()));
+        let held = slot.lock().unwrap();
+        for _ in 0..40 {
+            let slot = slot.clone();
+            rt.spawn(async move { waiting(|| drop(slot.lock())) });
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        let (tx, rx) = std::sync::mpsc::channel();
+        rt.spawn(async move { tx.send(()).unwrap() });
+        assert!(rx.recv_timeout(Duration::from_secs(5)).is_ok(), "een ander commando kwam niet aan de beurt");
+        drop(held);
+        rt.shutdown_timeout(Duration::from_secs(5));
+    }
 }

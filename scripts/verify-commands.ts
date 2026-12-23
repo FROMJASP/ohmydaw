@@ -22,8 +22,20 @@ for (const f of readdirSync(dir, { recursive: true }) as string[]) {
     let j = i + 1;
     while (j < lines.length && !/\bfn\s/.test(lines[j])) j++;
     const isAsync = /\basync\s+fn\b/.test(lines[j] ?? "") || /\basync\b/.test(attr[2] ?? "");
+    // Het kruisje: wacht nergens op en moet werken als de rest vastzit (closing.rs).
+    if (/fn app_close\b/.test(lines[j] ?? "")) return;
     if (!isAsync) bad.push(`src-tauri/src/${f}:${j + 1}  ${(lines[j] ?? "").trim()}`);
   });
+}
+
+// Het slot van de motor alleen binnen `waiting` (lib.rs): anders houden wachters alle andere commando's op,
+// ook de updater en het sluiten van het venster (23-12-2026).
+{
+  const src = readFileSync(join(dir, "lib.rs"), "utf8");
+  for (const m of src.matchAll(/audio\.0\.lock\(\)/g)) {
+    const fn = src.lastIndexOf("\nfn ", m.index);
+    if (!src.slice(fn, m.index).includes("waiting(")) bad.push(`src-tauri/src/lib.rs:${src.slice(0, m.index).split("\n").length}  het slot van de motor buiten waiting()`);
+  }
 }
 
 if (total === 0) {
@@ -31,7 +43,7 @@ if (total === 0) {
   process.exit(1);
 }
 if (bad.length) {
-  console.error(`verify-commands: ${bad.length} commando('s) draaien op de hoofdthread. Maak ze async fn of #[tauri::command(async)]:`);
+  console.error(`verify-commands: ${bad.length} commando('s) draaien op de hoofdthread of wachten zonder waiting(). Maak ze async fn of #[tauri::command(async)]:`);
   for (const b of bad) console.error("  " + b);
   process.exit(1);
 }

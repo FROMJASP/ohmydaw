@@ -2446,6 +2446,11 @@ nooit een tweede.
   `scripts/verify-commands.ts` (in `verify:native`, dus CI) weigert anders. `src/lib/hangWatch.ts`
   (in `HotkeysProvider`) meldt een commando boven 4 s als `SlowCommand` en een stilstaand scherm als
   `Freeze` (met wat er liep) in de client-error-log; een commando dat terecht lang duurt: in `SLOW_OK`.
+- **Eén hangend ding zet nooit de app stil** (23-12-2026, docs/nood-updater.md "Vastlopen tijdens bijwerken"; Jasper kon niet
+  updaten en niet afsluiten). Alles wat op het slot van de motor wacht gaat door `waiting()` (lib.rs, `verify-commands` eist
+  het); een vraag aan een plug-in via `ask_plugin`/`PluginRef`, zonder dat slot. Een poll in het scherm heeft altijd een
+  `busy`-vlag. Sluiten via `app_close` (closing.rs, als enige commando op de hoofdthread). `Stuck` in `client_errors` is een
+  commando zonder antwoord. Tests: `tests/e2e/update.mjs`, `--example proefrit` (bevroren host terwijl er gevraagd wordt).
 - **Foutmeldingen uit het scherm** (bugjacht 4-12-2026): `/api/client-error` schrijft ook in de tabel
   `client_errors` (drizzle/0009; de containerlog is weg na elke deploy). Lezen op iam-main: `SELECT at, kind,
   app, message FROM client_errors ORDER BY at DESC LIMIT 50`. `installErrorWatch` (hangWatch.ts) meldt elke

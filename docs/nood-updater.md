@@ -23,6 +23,21 @@ Vanaf app 0.229.0. Aanleiding: 0.130.0 liep op Jaspers MacBook bij het openen va
   Kwam het scherm na 15 s toch nog op (trage computer) voor er een update gevonden is, dan ook niets.
 - In een debug-build (`pnpm desktop`, versie 0.1.0) staat het uit, behalve in de proefstand.
 
+## Vastlopen tijdens bijwerken (23-12-2026)
+
+Jasper: "hij loopt vast op downloaden en ik kan de app ook niet afsluiten". De commando's draaien op een handvol gedeelde
+threads. Een plug-in die niet antwoordde hield het slot van de motor vast, het scherm bleef elke seconde vragen, en alle
+threads wachtten: dan antwoordt ook de updater en `window.close()` niet meer. Sindsdien:
+
+- `waiting()` in lib.rs (`block_in_place`) om alles wat op de motor wacht; `verify-commands` weigert `audio.0.lock()` erbuiten.
+- Vragen aan een plug-in (`PluginRef`) houden het slot van de motor niet meer vast.
+- De bewaker van de plug-in-host grijpt ook in als er vragen lopen (`hung` in bridge.rs, drie keer de gewone tijd).
+- Een download die 45 s stilvalt wordt een melding met Try again en de site (`UpdateCheck.tsx`).
+- Sluiten gaat via `app_close` (closing.rs, hoofdthread); 6 s later stopt de app zelf.
+- Een commando zonder antwoord meldt zich na 20 s als `Stuck` in `client_errors` (hangWatch.ts).
+
+Test: `tests/e2e/update.mjs`, `wachters_houden_de_andere_commandos_niet_op`, `--example proefrit`.
+
 ## Nabootsen
 
 Omgevingsvariabelen bij het starten van de app (debug of release):
