@@ -28,7 +28,9 @@ is om te customizen".
   het kaartje Layout zijn weg. De keuzelijst heeft drie groepen: Yours, OhMyDAW (Default, Voice-over) en Like your DAW
   (`dawWorkspaces` in workspace.ts: panelen, sporen, mixer en thema van die DAW, uit `TRACK_PRESETS`; `Workspace.like`). Het
   View-menu toont die laatste alleen als ze gekozen zijn. Naast de lijst bewaren en ⋯ (Reset to, gedeelde bekijken, delen,
-  exporteren, importeren, weggooien).
+  exporteren, importeren, weggooien). **Eigen workspaces bewaren vanzelf** (Jasper, 23-12-2026): `keepActiveWorkspace` legt je
+  stand vast vlak voor je wisselt (niet tijdens Try); Reset to gaat terug naar hoe je hem opende. `Workspace.updatedAt`: bij
+  samenvoegen over computers wint de nieuwste.
 - **Keys** (23-12-2026, Jasper: "mega overweldigend"): `KeysPanel.tsx` met categorieën links (`CAT_OF` in keyCategories.ts, de
   compiler eist een plek voor elk commando), zoeken op naam of toets, en één lijst. Korte namen in `src/i18n/keys.ts`, anders
   die van het menu. MIDI, radial menu en scripts zijn eigen pagina's. Test: `tests/e2e/keys.mjs`.

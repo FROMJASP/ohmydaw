@@ -141,7 +141,7 @@ html:root[data-head="aluminium"] .studio .lane.trk > .hd.th { --bw: 24px; --bh: 
 html:root[data-head="aluminium"] .studio .hd.th .th-split { display: flex; align-items: center; gap: 10px; }
 html:root[data-head="aluminium"] .studio .hd.th .th-main:not(.one) { justify-content: center; }
 html:root[data-head="aluminium"] .studio .hd.th .th-col { flex: 1; min-width: 0; display: grid; gap: 5px; }
-html:root[data-head="aluminium"] .studio .hd.th .th-ico { width: 32px; height: 32px; color: color-mix(in srgb, var(--tc, var(--tx78)) 82%, var(--tx95)); }
+html:root[data-head="aluminium"] .studio .hd.th .th-ico { width: 32px; height: 32px; color: color-mix(in srgb, var(--tc, var(--tx78)) 64%, var(--tx95)); }
 html:root[data-head="aluminium"] .studio .hd.th .th-main.one .th-ico { width: 18px; height: 18px; }
 html:root[data-head="aluminium"] .studio .hd.th .th-r .name { font-weight: 500; font-size: 13px; }
 html:root[data-head="aluminium"] .studio .hd.th .r2 { gap: 10px; }
@@ -297,6 +297,8 @@ html:root[data-head="pattern"] .studio .hd.th .th-btns { gap: 5px; }
 html:root[data-head="pattern"] .studio .hd.th .th-btns.pill { gap: 0; padding: 1px 3px; border-radius: 5px; background: color-mix(in srgb, var(--shd) 45%, transparent); }
 html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b { border: 0; border-radius: 50%; background: color-mix(in srgb, var(--shd) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--shd) 40%, transparent); color: var(--tx95); font-size: 9.5px; }
 html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns.pill .b:not(.on) { background: none; box-shadow: none; }
+/* Licht thema: de letters volgen de inkt op de spoorkleur, want de kop zelf is daar de achtergrond. */
+html:root[data-theme="light"][data-head="pattern"] .studio .lane.trk[style*="--tc"] > .hd.th .th-main .th-btns .b:not(.on, .mute, .rec), html:root[data-theme="light"][data-head="pattern"] .studio .lane.trk[style*="--tc"] > .hd.th .th-main .th-btns .b.mute.on { background: color-mix(in srgb, var(--tci) 12%, transparent); color: var(--tci); }
 html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.rec:not(.on) { color: var(--rec-hi); }
 html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.mute { width: 13px; height: 13px; font-size: 0; align-self: center; box-shadow: 0 0 0 2px color-mix(in srgb, var(--shd) 55%, transparent); }
 html:root[data-head="pattern"] .studio .hd.th .th-main .th-btns .b.mute:not(.on) { background: radial-gradient(circle at 45% 35%, color-mix(in srgb, var(--input-hi) 60%, var(--bg100)) 10%, var(--input-lo) 55%); color: var(--input-ink); }

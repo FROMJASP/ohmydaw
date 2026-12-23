@@ -1242,6 +1242,12 @@ check("pan midden", formatPan(0), "0");
     const pc = { own: [w("c")], deleted: ["b"] };
     check("workspaces: samen zonder wat weg is", mergeWorkspaces(mac, pc).own.map((x) => x.id), ["a", "c"]);
     check("workspaces: weggooien onthouden", mergeWorkspaces(mac, pc).deleted, ["b"]);
+    {
+      const at = (name: string, updatedAt?: number) => ({ ...mac.own[0], name, ...(updatedAt ? { updatedAt } : {}) });
+      const pick = (a: ReturnType<typeof at>, b: ReturnType<typeof at>) => mergeWorkspaces({ own: [a], deleted: [] }, { own: [b], deleted: [] }).own[0].name;
+      check("workspaces: de nieuwste wint, aan beide kanten", [pick(at("nieuw", 9), at("oud", 5)), pick(at("oud", 5), at("nieuw", 9)), pick(at("met tijd", 5), at("zonder"))], ["nieuw", "nieuw", "met tijd"]);
+      check("workspaces: tijd en luidheid blijven bewaard", (({ updatedAt, loudness }) => [updatedAt, loudness])(cleanSync({ own: [{ id: "t", name: "T", updatedAt: 7, loudness: { lufs: -16, ceiling: -1 } }] }).own[0]), [7, { lufs: -16, ceiling: -1 }]);
+    }
     check("workspaces: rommel eruit", cleanSync({ own: [{ id: 1 }, null, { id: "x", name: "X" }], deleted: [3, "y"] }).own.map((x) => x.id), ["x"]);
   }
   // Een wijziging in een groot project blijft klein.

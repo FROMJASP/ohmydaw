@@ -158,6 +158,33 @@ await p.keyboard.press("Escape");
 await wait();
 ok((await mode()) && (await bar.locator("[data-ws-save]").count()) === 1, "Esc sluit alleen het menu; bewaren staat er");
 
+// Een eigen workspace bewaart je wijzigingen vanzelf als je wisselt (23-12-2026).
+await bar.locator("[data-ws-save]").click();
+await p.locator(".askover input").fill("Mine");
+await p.keyboard.press("Enter");
+await wait(300);
+ok((await ws()).includes("Mine"), "eigen workspace bewaard en actief", await ws());
+const dens = () => p.evaluate(() => document.documentElement.dataset.density);
+await show("header");
+await win.locator('[data-setting="look.density"] .lk-tile[data-v="roomy"]').click();
+await wait(150);
+await wsPick("Default");
+ok((await dens()) === "normal", "Default blijft zoals hij is", await dens());
+await wsPick("Mine");
+ok((await dens()) === "roomy", "terug naar Mine: de wijziging is er nog", await dens());
+await win.locator('[data-setting="look.density"] .lk-tile[data-v="compact"]').click();
+await wait(150);
+await bar.locator("[data-ws-more]").click();
+await p.locator(".ctxmenu").getByText("Reset to Mine", { exact: true }).click();
+await wait(200);
+ok((await dens()) === "roomy", "Reset to Mine zet terug naar hoe je hem opende", await dens());
+await bar.locator("[data-ws-more]").click();
+await p.locator(".ctxmenu").getByText(/^Delete/).click();
+await p.locator(".askover button", { hasText: "Delete" }).click();
+await wait(200);
+await wsPick("Voice-over");
+await wsPick("Default");
+
 // Eén plek per instelling: elke data-setting staat in precies één kaartje, en alles uit de zoeklijst staat daar ook echt.
 const seen = {};
 for (const sec of ["header", "regions", "timeline", "takes", "roll", "mixer", "theme", "mouse", "keys", "prefs"]) {

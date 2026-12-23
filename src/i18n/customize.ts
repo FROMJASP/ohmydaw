@@ -20,7 +20,7 @@ export const CZ = {
     prefs: "Preferences",
   } satisfies Record<CustomizeSection, string>,
   workspace: "Workspace",
-  wsIntro: "Everything you set here belongs to this workspace. Save it under a name and switch back anytime.",
+  wsIntro: "Everything you set here belongs to this workspace. Your own workspaces keep your changes when you switch.",
   wsDeleteAsk: (name: string) => `Delete the workspace "${name}"? Your current setup stays as it is.`,
   wsYours: "Yours",
   wsLike: "Like your DAW",

@@ -11,8 +11,9 @@
 import { useSyncExternalStore } from "react";
 import { defaultLayout, LAYOUT_TEMPLATES, layoutNow, setLayout, type Layout, type LayoutTemplate } from "./layout";
 import { TRACK_PRESETS, withPreset } from "./trackPresets";
-import { setCapture, type CaptureSettings } from "./captureSettings";
+import { captureNow, setCapture, type CaptureSettings } from "./captureSettings";
 import { ALL_OFF, cleanSync, mergeWorkspaces, strip, type Workspace, type WorkspaceStudio, type WorkspaceSync } from "./workspaceClean";
+import { customizeHost } from "./customize";
 import { api } from "./api";
 import { notePrefsResponse, prefsAllowed } from "./prefsAccount";
 
@@ -167,10 +168,25 @@ export function activeWorkspace(): Workspace {
 }
 
 /**
+ * De actieve eigen workspace bijwerken met de stand van nu, vlak voor je hem verlaat (Jasper, 23-12-2026: "ja, vanzelf
+ * bewaren"), zodat een wissel nooit iets weggooit. Niet tijdens Try van een gedeelde workspace: dan is wat je ziet niet
+ * van jou. Reset in Customize zet terug naar de stand waarmee je hem opende.
+ */
+export function keepActiveWorkspace(): void {
+  const cur = read();
+  const w = cur.own.find((x) => x.id === cur.active);
+  if (!w || localStorage.getItem("ohmydaw-ws-try")) return;
+  const next = { ...w, layout: strip(layoutNow()), studio: customizeHost()?.studioNow() ?? w.studio, capture: captureNow() };
+  if (JSON.stringify(next) === JSON.stringify(w)) return;
+  write({ ...cur, own: cur.own.map((x) => (x.id === w.id ? { ...next, updatedAt: Date.now() } : x)) });
+}
+
+/**
  * Een workspace kiezen: indeling en Always recording (deze computer) meteen; wat bij
  * het open project hoort (linialen, raster, Click) doet de studio via `studio`.
  */
 export function applyWorkspace(w: Workspace, studio?: (s: WorkspaceStudio) => void) {
+  if (w.id !== read().active) keepActiveWorkspace();
   setLayout({ ...w.layout, accent: layoutNow().accent, updatedAt: 0 } as Layout);
   setCapture(w.capture);
   studio?.(w.studio);

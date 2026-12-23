@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import { layoutNow, setLayout, type Layout } from "./layout";
 import { captureNow, setCapture, type CaptureSettings } from "./captureSettings";
 import { mouseMods, setMouseMods, type MouseMods } from "./mouseMods";
-import { activeWorkspace, activeWorkspaceId, addOwnWorkspace, setActiveWorkspaceId, type WorkspaceStudio } from "./workspace";
+import { activeWorkspace, activeWorkspaceId, addOwnWorkspace, keepActiveWorkspace, setActiveWorkspaceId, type WorkspaceStudio } from "./workspace";
 import { strip } from "./workspaceClean";
 import { cleanSharedPayload, type SharedPayload } from "./workspaceShare";
 import { addHotkeySet, hotkeysNow, restoreHotkeys, type HotkeyStore } from "@/components/studio/Hotkeys";
@@ -112,6 +112,7 @@ export function useTrying(): { id: string; name: string } | null {
 export function tryShared(id: string, name: string, raw: unknown): boolean {
   const p = cleanSharedPayload(raw);
   if (!p) return false;
+  keepActiveWorkspace(); // doet niets zolang er al iets geprobeerd wordt
   const before = readTry()?.before ?? { layout: layoutNow(), capture: captureNow(), keys: hotkeysNow(), mouse: mouseMods(), active: activeWorkspaceId(), studio: studioHost()?.now() ?? null };
   const prev = readTry()?.addedThemes ?? [];
   const added = apply(p, id, name);
@@ -150,6 +151,7 @@ export function keepTry(): void {
 export function saveShared(id: string, name: string, raw: unknown): boolean {
   const p = cleanSharedPayload(raw);
   if (!p) return false;
+  keepActiveWorkspace();
   if (readTry()) writeTry(null);
   apply(p, id, name);
   const own = addOwnWorkspace({ name, ...p.workspace, layout: { ...p.workspace.layout, theme: layoutNow().theme } });

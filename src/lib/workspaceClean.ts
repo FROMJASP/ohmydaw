@@ -27,6 +27,8 @@ export interface WorkspaceStudio {
 }
 
 export interface Workspace {
+  /** Wanneer een eigen workspace voor het laatst bijgewerkt is (ms); bij samenvoegen wint de nieuwste. */
+  updatedAt?: number;
   /** Zoals in een andere DAW: panelen, sporen, mixer en thema (dawWorkspaces in workspace.ts). */
   like?: boolean;
   id: string;
@@ -62,6 +64,8 @@ export function cleanWorkspaces(x: unknown): Workspace[] {
       return {
         id: w.id.slice(0, 40),
         name: w.name.slice(0, 60),
+        ...(typeof w.updatedAt === "number" && Number.isFinite(w.updatedAt) ? { updatedAt: Math.min(w.updatedAt, Date.now() + 86_400_000) } : {}),
+        ...(typeof w.loudness?.lufs === "number" && typeof w.loudness.ceiling === "number" ? { loudness: { lufs: w.loudness.lufs, ceiling: w.loudness.ceiling } } : {}),
         layout,
         studio: {
           rulers: { ...ALL_OFF, ...(w.studio?.rulers ?? {}) },
@@ -97,12 +101,12 @@ export function cleanSync(x: unknown): WorkspaceSync {
 
 /**
  * Twee lijsten samenvoegen zonder iets kwijt te raken: alles van beide, behalve wat
- * een van beide weggooide. Bij hetzelfde id wint `b` (de nieuwste, die net binnenkwam).
+ * een van beide weggooide. Bij hetzelfde id wint de laatst bijgewerkte (`updatedAt`), en anders `b` (die net binnenkwam).
  */
 export function mergeWorkspaces(a: WorkspaceSync, b: WorkspaceSync): WorkspaceSync {
   const deleted = [...new Set([...a.deleted, ...b.deleted])].slice(-MAX_DELETED);
   const gone = new Set(deleted);
   const byId = new Map<string, Workspace>();
-  for (const w of [...a.own, ...b.own]) if (!gone.has(w.id)) byId.set(w.id, w);
+  for (const w of [...a.own, ...b.own]) if (!gone.has(w.id) && (w.updatedAt ?? 0) >= (byId.get(w.id)?.updatedAt ?? 0)) byId.set(w.id, w);
   return { own: [...byId.values()].slice(0, MAX_OWN), deleted };
 }
