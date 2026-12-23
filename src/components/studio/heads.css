@@ -37,6 +37,10 @@ html:root[data-head] .studio .hd.th .th-in:hover:not(:disabled) { background: co
 html:root[data-head] .studio .lane.trk.special.special-capture > .hd.th { padding-right: 9px; }
 /* De losse meter. */
 .studio .hdmeter { flex: none; align-self: stretch; width: 7px; display: flex; gap: 1px; margin: 3px -5px 3px 0; pointer-events: none; }
+.studio .hdmeter { position: relative; }
+/* Clip-lampje: blijft aan tot je erop klikt. */
+.studio .hdmeter .hdclip { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--red62); display: none; pointer-events: auto; cursor: var(--cur-pointer); }
+.studio .hdmeter .hdclip.on { display: block; }
 .studio .hdmeter > span { flex: 1; position: relative; background: var(--bg7); overflow: hidden; }
 .studio .hdmeter i { position: absolute; inset: 0; clip-path: inset(100% 0 0 0); background: linear-gradient(0deg, var(--meter-2) 0 62%, var(--meter-4) 80%, var(--meter-6) 92%); }
 /* Volume en pan in de kop. */

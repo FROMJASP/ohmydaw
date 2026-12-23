@@ -374,6 +374,7 @@ export function HeadMeter({ sources, color }: { sources: () => (AnalyserNode | n
   });
   const box = useRef<HTMLSpanElement>(null);
   const bars = useRef<(HTMLElement | null)[]>([]);
+  const clip = useRef<HTMLElement>(null);
   const lanes = Math.max(1, sources().length);
   useEffect(() => {
     let buf: Float32Array<ArrayBuffer> | null = null;
@@ -394,6 +395,7 @@ export function HeadMeter({ sources, color }: { sources: () => (AnalyserNode | n
           sq /= buf.length;
         }
         const d = toDb(p), cur = lvl[i] ?? FLOOR;
+        if (d >= 0) clip.current?.classList.add("on");
         lvl[i] = d >= cur ? d : Math.max(d, cur - PEAK_RELEASE_DB_S * dt);
         power[i] = (power[i] ?? 0) + ((sq || p * p * 0.5) - (power[i] ?? 0)) * (1 - Math.exp(-dt / RMS_TAU));
         const m = cfg.current.mode, rms = toDb(Math.sqrt(power[i]));
@@ -417,6 +419,7 @@ export function HeadMeter({ sources, color }: { sources: () => (AnalyserNode | n
       {Array.from({ length: lanes }, (_, i) => (
         <span key={i}><i ref={(el) => void (bars.current[i] = el)} /></span>
       ))}
+      <b className="hdclip" ref={clip} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); e.currentTarget.classList.remove("on"); }} />
     </span>
   );
 }

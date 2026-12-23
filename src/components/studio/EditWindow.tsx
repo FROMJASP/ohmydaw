@@ -3362,7 +3362,7 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
   // geselecteerde buren) zweeft mee, een lijn toont waar het landt, loslaten zet het daar.
   const [laneDrag, setLaneDrag] = useState<{ id: string; dy: number; line: number; side?: { left: number; top: number; width: number; height: number } } | null>(null);
   function startLaneDrag(id: string, e: React.PointerEvent<HTMLElement>) {
-    if (e.button !== 0 || recording || (e.target as Element).closest("button, input, .mfader, .knob, .osel, .resize, .th-takes, .slot, .cb, .th-in, .gpresets")) return;
+    if (e.button !== 0 || recording || (e.target as Element).closest("button, input, .mfader, .knob, .osel, .resize, .th-takes, .slot, .th-in, .gpresets")) return;
     const root = editRef.current;
     if (!root) return;
     const y0 = e.clientY;
@@ -3473,6 +3473,12 @@ export function EditWindow({ song, takes: initialTakes, lang, challenge, account
       window.removeEventListener("keydown", esc, true);
       document.body.classList.remove("lane-dragging");
       clearPreview();
+      // Na een sleep (ook met Esc) aan de kleurstreep komt er nog een klik op diezelfde streep: die opent geen kleuren.
+      if (on) {
+        const eat = (c: MouseEvent) => { if ((c.target as Element).closest?.(".cb.pick")) c.stopPropagation(); };
+        window.addEventListener("click", eat, true);
+        window.addEventListener("pointerdown", () => window.removeEventListener("click", eat, true), { capture: true, once: true });
+      }
     };
     // Esc (of een afgebroken aanraking) breekt de sleep af: niets verplaatst, de koppen blijven aan hun kant.
     const cancel = () => {

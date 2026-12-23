@@ -189,10 +189,10 @@ for (const [target, what] of [[".lane.addrow > .tl", "rij + New track"], [".rule
   const n = await count();
   r = await fileDrag(target, { dx: 300 });
   await p.waitForTimeout(1800);
-  ok(r.hint === "New track" && (await count()) === n + 1 && (await p.locator(TRK).last().locator(".clip").count()) > 0, `bestand op ${what}: nieuw spoor met region`, JSON.stringify(r));
+  ok(r.hint === "New track" && (await count()) === n + 1 && (await p.locator(TRK).last().locator(".tl .clip").count()) > 0, `bestand op ${what}: nieuw spoor met region`, JSON.stringify(r));
 }
 // Hij ligt waar de muis was (300 px in de tijdlijn), niet op de cursor.
-const lastClip = await p.locator(`${TRK}`).last().locator(".clip").first().boundingBox();
+const lastClip = await p.locator(`${TRK}`).last().locator(".tl .clip").first().boundingBox();
 const tlBox = await p.locator(`${TRK} > .tl`).last().boundingBox();
 ok(lastClip && tlBox && lastClip.x - tlBox.x > 150, "region op de plek van de muis", JSON.stringify({ clip: lastClip?.x, tl: tlBox?.x }));
 r = await fileDrag(`${TRK} > .tl`, { noDrop: true });

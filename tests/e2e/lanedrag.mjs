@@ -29,6 +29,7 @@ if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/lanedrag.p
 await p.mouse.up();
 await p.waitForTimeout(500);
 const after = await order();
+ok(!(await p.locator(".colorpick").count()), "slepen aan de kleurstreep opent geen kleuren");
 ok(after[0] === before[before.length - 1], "laatste spoor staat nu bovenaan");
 ok(after.slice(1).join() === before.slice(0, -1).join(), "de rest in dezelfde volgorde");
 const rest = await lanes().evaluateAll((els) => els.map((e) => e.style.transform).filter(Boolean));
@@ -93,8 +94,7 @@ ok(rest.length === 0, "geen verschuiving over na loslaten");
   await p.waitForTimeout(400);
   const ids = await order();
   const pin = async (i) => {
-    const hb = await lanes().nth(i).locator(".hd").boundingBox();
-    await p.mouse.click(hb.x + 8, hb.y + hb.height - 6);
+    await lanes().nth(i).locator(".hd .nm").click();
     await p.evaluate(() => window.__ohmydawTest.cmd("pinTrack"));
     await p.waitForTimeout(300);
   };
