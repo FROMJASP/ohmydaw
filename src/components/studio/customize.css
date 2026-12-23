@@ -12,8 +12,8 @@
 body:has(.work.tb-bottom) .czbar { bottom: 62px; }
 .czbar .cz-hint { margin: 0; text-align: center; color: var(--tx71); }
 .czbar .cz-barrow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; }
-.czbar .cz-grab { padding: 0 4px; color: var(--tx67); cursor: var(--cur-grab, grab); touch-action: none; user-select: none; }
-.czbar .cz-grab:active { cursor: var(--cur-grabbing, grabbing); }
+.czbar { cursor: var(--cur-grab, grab); touch-action: none; user-select: none; }
+.czbar:active:not(:has(:is(button, input, label):active)) { cursor: var(--cur-grabbing, grabbing); }
 .czbar .cz-div { width: 1px; height: 18px; margin: 0 4px; background: var(--ln15); }
 .czbar .cz-tool { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: 5px; color: var(--tx80); white-space: nowrap; cursor: var(--cur-pointer); }
 .czbar .cz-tool:hover { background: color-mix(in srgb, var(--ovl) 7%, transparent); color: var(--tx100); }
@@ -22,7 +22,10 @@ body:has(.work.tb-bottom) .czbar { bottom: 62px; }
 .czbar .cz-tool svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .czbar .cz-tool svg .f { fill: currentColor; stroke: none; }
 .czbar .cz-wsbar { display: flex; align-items: center; gap: 4px; }
-.czbar .cz-wsbar .cz-wssel { width: 130px; height: 28px; }
+.czbar .cz-wsbar .cz-wssel { width: 176px; height: 28px; }
+.czbar .cz-wsname { width: 176px; height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 4px; border: 1px solid var(--hl); outline: none; background: var(--bg12); color: var(--tx100); font: inherit; user-select: text; }
+.ws-tag { margin-left: 7px; font-size: 10.5px; font-weight: 400; color: var(--tx67); }
+.selmenu .ws-tag { display: none; }
 .czbar .cz-wsbar .cz-wsbtns { display: flex; gap: 2px; }
 .czbar .cz-wsbar .cz-wsbtns .b { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; }
 .czbar .cz-wsbar .cz-wsbtns svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }

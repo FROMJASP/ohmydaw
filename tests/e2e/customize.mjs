@@ -40,7 +40,7 @@ ok((await mode()) && (await bar.count()) === 1 && (await win.count()) === 0, "Cu
 ok((await width()) === w0, "de studio schuift niet opzij");
 const bb = await bar.boundingBox();
 ok(bb.x >= 0 && bb.x + bb.width <= 1600 && bb.height < 80, "de balk past op één regel", JSON.stringify(bb));
-await bar.locator(".cz-grab").hover();
+await bar.locator(".cz-hint").hover({ position: { x: 4, y: 6 } });
 await p.mouse.down();
 await p.mouse.move(bb.x + 200, bb.y - 300, { steps: 6 });
 await p.mouse.up();
@@ -130,6 +130,7 @@ ok((await section()) === "header" && (await mode()), "rechtsklik spoorkop > Cust
 // Workspace in de balk: Voice-over kiezen en terug.
 const wsPick = async (name) => {
   await bar.locator(".osel.cz-wssel").click();
+  if (name === "Pro Tools") await p.locator(".selsub").hover();
   await p.locator(".selmenu [role=option]", { hasText: name }).first().click();
   await wait(300);
 };
@@ -144,9 +145,9 @@ ok((await p.evaluate(() => { const l = JSON.parse(localStorage.getItem("ohmydaw-
 await wsPick("Default");
 await bar.locator(".osel.cz-wssel").click();
 {
-  const m = await p.locator(".selmenu").boundingBox(), b = await bar.locator(".osel.cz-wssel").boundingBox();
+  const m = await p.locator(".selmenu:not(.selfly)").boundingBox(), b = await bar.locator(".osel.cz-wssel").boundingBox();
   ok(m.y >= 0 && m.y + m.height <= b.y + 1, "de lijst valt niet over zijn knop", JSON.stringify([m, b]));
-  ok((await p.locator(".selmenu [role=option]").count()) === 10, "Default, Voice-over en acht DAW's");
+  ok((await p.locator(".selmenu [role=option]").count()) === 2, "Default en Voice-over; de DAW's zitten in het submenu");
 }
 await p.keyboard.press("Escape");
 await wait();
@@ -164,6 +165,35 @@ await p.locator(".askover input").fill("Mine");
 await p.keyboard.press("Enter");
 await wait(300);
 ok((await ws()).includes("Mine"), "eigen workspace bewaard en actief", await ws());
+ok((await bar.locator(".ws-tag").count()) === 0, "een eigen workspace heeft geen Built in");
+await bar.locator("[data-ws-rename]").click();
+await p.keyboard.type("Studio B");
+await p.keyboard.press("Enter");
+await wait();
+ok((await ws()).includes("Studio B") && (await mode()), "hernoemen in de balk", await ws());
+await bar.locator("[data-ws-rename]").click();
+await p.keyboard.type("nope");
+await p.keyboard.press("Escape");
+await wait();
+ok((await ws()).includes("Studio B") && (await mode()), "Esc breekt hernoemen af, Customize blijft open");
+await bar.locator("[data-ws-rename]").click();
+await p.keyboard.type("Mine");
+await p.keyboard.press("Enter");
+await bar.locator(".osel.cz-wssel").click();
+ok((await p.locator(".emojibtn").count()) === 0, "geen los emoji-knopje na het bewaren");
+ok(await p.locator(".selmenu:not(.selfly)").evaluate((e) => e.scrollHeight <= e.clientHeight + 1), "de hele lijst past zonder scrollen");
+ok((await p.locator(".selmenu .selgrp").allTextContents()).join("|") === "Your workspaces|Built in", "eigen en ingebouwd apart in de lijst");
+ok((await p.locator(".selfly").count()) === 0, "de DAW's staan niet open");
+await p.locator(".selsub").hover();
+await wait();
+ok((await p.locator(".selfly button").count()) === 8, "de DAW's in een submenu", await p.locator(".selfly button").count());
+{
+  const f = await p.locator(".selfly").boundingBox();
+  ok(f.x >= 0 && f.y >= 0 && f.y + f.height <= 950, "het submenu valt binnen beeld", JSON.stringify(f));
+}
+if (process.env.WSSHOT) await p.screenshot({ path: process.env.WSSHOT });
+await p.keyboard.press("Escape");
+await wait();
 const dens = () => p.evaluate(() => document.documentElement.dataset.density);
 await show("header");
 await win.locator('[data-setting="look.density"] .lk-tile[data-v="roomy"]').click();

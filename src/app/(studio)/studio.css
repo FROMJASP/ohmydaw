@@ -1378,8 +1378,7 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .selmenu {
   position: fixed; z-index: 600; max-height: 320px; overflow-y: auto; padding: 5px; display: flex; flex-direction: column; gap: 1px;
   background: var(--bg18); border: 1px solid var(--ln5); border-radius: 6px; box-shadow: 0 14px 36px color-mix(in srgb, var(--shd) 55%, transparent);
-  color: var(--tx89); font: 500 12.5px/1.3 var(--font-inter), system-ui, sans-serif;
-
+  color: var(--tx89); /* het lettertype komt van de knop (Select.tsx): body kent --font-inter niet */
 }
 .selmenu button { all: unset; display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 4px; cursor: var(--cur-pointer); white-space: nowrap; }
 .selmenu button.hi:not(:disabled) { background: var(--selbg); color: var(--tx100); }
@@ -1398,6 +1397,9 @@ body.panel-dragging, body.panel-dragging * { cursor: var(--cur-grabbing) !import
 .chnames li { padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chnames .chhead { font-weight: 700; color: var(--tx54); }
 .selmenu .selsearch:focus { border-color: var(--acc-text); }
+.selmenu .selsub { margin-top: 5px; grid-template-columns: 16px 1fr auto; }
+.selmenu .selarr { width: 10px; height: 10px; margin-left: 14px; }
+.selmenu button + .selgrp { margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--ln15); }
 .selmenu .selgrp { padding: 7px 10px 3px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tx54); }
 
 /* Linialen (en de master in hun kop) altijd bovenaan, ook als je door de sporen scrolt. */
@@ -2679,3 +2681,5 @@ html.native-menu .studio .appbar .menus { display: none; }
 .studio .drumed.rack .rk-addsnd { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; flex: 1; border-radius: 4px; border: 1px dashed var(--ln15); color: var(--ink3); font-size: 11.5px; font-weight: 600; cursor: var(--cur-pointer); }
 .studio .drumed.rack .rk-addsnd:hover { color: var(--ink); border-color: var(--ln29); }
 .studio .drumed.rack .rk-addsnd.drop { color: var(--hl-text); border-color: var(--hl); background: color-mix(in srgb, var(--hl) 12%, transparent); }
+/* Eigen workspaces boven, een lijn, dan de ingebouwde. */
+.studio .viewdrop .wsrow.own + .wsrow:not(.own) { border-top: 1px solid var(--ln15); margin-top: 4px; padding-top: 6px; }

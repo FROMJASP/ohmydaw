@@ -201,6 +201,14 @@ export function saveWorkspace(name: string, studio: WorkspaceStudio, capture: Ca
   return w;
 }
 
+/** Een eigen workspace een andere naam geven. */
+export function renameWorkspace(id: string, name: string) {
+  const n = name.trim().slice(0, 60);
+  const cur = read();
+  if (!n || !cur.own.some((w) => w.id === id && w.name !== n)) return;
+  write({ ...cur, own: cur.own.map((w) => (w.id === id ? { ...w, name: n, updatedAt: Date.now() } : w)) });
+}
+
 export function deleteWorkspace(id: string) {
   const cur = read();
   write({ active: cur.active === id ? "default" : cur.active, own: cur.own.filter((w) => w.id !== id), deleted: [...cur.deleted.filter((d) => d !== id), id] });

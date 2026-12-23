@@ -28,6 +28,8 @@ export const DEVLOG: DevlogEntry[] = [
     items: [
       "Keys is now sorted into categories, with a search field that finds a command by name or by key. Click a key to change it.",
       "One list for your setup: pick your own workspace, Default, Voice-over, or one laid out like Pro Tools, Logic Pro, Ableton Live, Cubase, Studio One, REAPER, FL Studio or Bitwig Studio.",
+      "Your own workspaces are listed apart from the built-in ones, and a pencil next to the name renames them.",
+      "Drag the Customize bar from any empty spot.",
       "Your own workspaces keep your changes when you switch to another one.",
       "The example takes only show when you open Takes in Customize.",
     ],

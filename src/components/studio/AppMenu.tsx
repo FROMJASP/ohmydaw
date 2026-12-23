@@ -114,7 +114,7 @@ export function AppMenu({ s, hot }: { s: StudioDict; hot: HotkeysApi }) {
   /** Commando's die er misschien nog niet zijn (een andere sessie bouwt ze): alleen als ze bestaan. */
   const later = (...ids: string[]): Item[] =>
     ids.filter((id) => COMMANDS.some((x) => x.id === id) && (s.cmds as Record<string, string>)[id]).map((id) => c(id as CommandId));
-  const workspaces = [...BUILT_IN, ...ws.own].filter((w) => !w.like || w.id === ws.active);
+  const workspaces = [...ws.own, ...BUILT_IN].filter((w) => !w.like || w.id === ws.active);
   const menus: { text: string; items: Item[] }[] = [
     {
       text: "OhMyDAW",
@@ -236,7 +236,7 @@ export function AppMenu({ s, hot }: { s: StudioDict; hot: HotkeysApi }) {
     {
       text: M.view,
       items: [
-        ...workspaces.map((w): Item => ({ id: `ws:${w.id}`, text: w.builtIn ? (s.wsNames as Record<string, string>)[w.id] ?? w.name : w.name, check: true })),
+        ...workspaces.flatMap((w, i): Item[] => [...(i && w.builtIn && !workspaces[i - 1].builtIn ? [{ sep: true } as Item] : []), { id: `ws:${w.id}`, text: w.builtIn ? (s.wsNames as Record<string, string>)[w.id] ?? w.name : w.name, check: true }]),
         { id: "ws:save", text: `${s.wsSaveAs}…` },
         { id: "ws:shareThis", text: WS.shareThis },
         { id: "ws:browseShared", text: WS.browseShared },

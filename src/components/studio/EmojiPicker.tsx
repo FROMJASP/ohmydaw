@@ -354,6 +354,15 @@ export function EmojiInputs({ keys, mac }: { keys: () => string[]; mac: boolean 
     };
   }, []);
 
+  // Verdwijnt het veld zelf (een vraag die sluit), dan komt er geen focusout: het knopje bleef dan zweven (23-12-2026).
+  useEffect(() => {
+    if (!field) return;
+    const id = setInterval(() => {
+      if (!field.isConnected) setField(null);
+    }, 200);
+    return () => clearInterval(id);
+  }, [field]);
+
   if (!field || !box || box.width < 90 || typeof document === "undefined") return null;
   const size = Math.min(18, Math.max(14, box.height - 6));
   return createPortal(

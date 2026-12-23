@@ -18,6 +18,8 @@ import {
 } from "@/lib/layout";
 
 import { announceMenu, onOtherMenu } from "@/lib/menus";
+import { askConfirm } from "./Dialog";
+import { CZ } from "@/i18n/customize";
 import { applyWorkspace, BUILT_IN, deleteWorkspace, useWorkspaces, type WorkspaceStudio } from "@/lib/workspace";
 import { setStudioHost } from "@/lib/sharedOpen";
 
@@ -76,8 +78,8 @@ export function ViewMenu({ s, onCustomize, windows, capture, workspace, hk }: { 
           {workspace && (
             <>
               <span className="dtitle">{s.wsTitle}</span>
-              {[...BUILT_IN, ...ws.own].filter((w) => !w.like || w.id === ws.active).map((w) => (
-                <button key={w.id} className="wsrow" onClick={() => applyWorkspace(w, workspace.apply)}>
+              {[...ws.own, ...BUILT_IN].filter((w) => !w.like || w.id === ws.active).map((w) => (
+                <button key={w.id} className={`wsrow ${w.builtIn ? "" : "own"}`} onClick={() => applyWorkspace(w, workspace.apply)}>
                   <span className="chk">{ws.active === w.id ? "✓" : ""}</span>
                   {w.builtIn ? (s.wsNames as Record<string, string>)[w.id] ?? w.name : w.name}
                   {!w.builtIn && (
@@ -86,7 +88,7 @@ export function ViewMenu({ s, onCustomize, windows, capture, workspace, hk }: { 
                       title={s.wsDelete}
                       onClick={(e) => {
                         e.stopPropagation();
-                        deleteWorkspace(w.id);
+                        void askConfirm(CZ.wsDeleteAsk(w.name), { ok: s.askDelete, cancel: s.askCancel, danger: true }).then((y) => y && deleteWorkspace(w.id));
                       }}
                     >
                       ×

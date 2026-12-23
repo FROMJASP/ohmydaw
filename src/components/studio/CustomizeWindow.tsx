@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import type { StudioDict } from "@/i18n/studio";
 import { CZ } from "@/i18n/customize";
 import { CZ_TOOLS, customizeHost, openAudioSetup, openCustomize, type CustomizeAt, type CustomizeSection } from "@/lib/customize";
-import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, saveWorkspace, useWorkspaces, type Workspace } from "@/lib/workspace";
+import { activeWorkspace, applyWorkspace, BUILT_IN, deleteWorkspace, renameWorkspace, saveWorkspace, useWorkspaces, type Workspace } from "@/lib/workspace";
 import { captureNow } from "@/lib/captureSettings";
 import { openSharedWorkspaces } from "@/lib/sharedOpen";
 import { WS } from "@/i18n/workspaceShare";
@@ -170,24 +170,27 @@ export function CustomizeBar({ s, card, onClose }: { s: StudioDict; card: Custom
     }, 60);
   };
   return (
-    <div className="czbar" role="toolbar" aria-label={CZ.title} style={{ transform: `translate(calc(-50% + ${pos.x}px), ${pos.y}px)` }}>
+    <div className="czbar" role="toolbar" aria-label={CZ.title} style={{ transform: `translate(calc(-50% + ${pos.x}px), ${pos.y}px)` }}
+      // Slepen vanaf elke lege plek (Jasper, 23-12-2026: de zes puntjes waren "niet intuitief"); knoppen en velden niet.
+      onPointerDown={(e) => {
+        const t = e.target as Element;
+        if (e.button !== 0 || !e.currentTarget.contains(t) || t.closest("button, input, label, .cz-hits")) return;
+        e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        grab.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
+      }}
+      onPointerMove={(e) => {
+        const g = grab.current;
+        if (!g) return;
+        const x = Math.max(-window.innerWidth / 2 + 60, Math.min(window.innerWidth / 2 - 60, e.clientX - g.x));
+        setPos({ x, y: Math.max(90 - window.innerHeight, Math.min(0, e.clientY - g.y)) });
+      }}
+      onPointerUp={() => (grab.current = null)}
+      onPointerCancel={() => (grab.current = null)}
+    >
       {customizeHost() && <p className="cz-hint">{CZ.hint}</p>}
       <div className="cz-barrow">
-        <span
-          className="cz-grab"
-          aria-hidden
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            grab.current = { x: e.clientX - pos.x, y: e.clientY - pos.y };
-          }}
-          onPointerMove={(e) => {
-            const g = grab.current;
-            if (!g) return;
-            const x = Math.max(-window.innerWidth / 2 + 60, Math.min(window.innerWidth / 2 - 60, e.clientX - g.x));
-            setPos({ x, y: Math.max(90 - window.innerHeight, Math.min(0, e.clientY - g.y)) });
-          }}
-          onPointerUp={() => (grab.current = null)}
-        >⠿</span>
         <WorkspaceBar s={s} />
         <i className="cz-div" />
         {(["takes", ...CZ_TOOLS] as const).map((id) => (
@@ -236,6 +239,7 @@ export function CustomizeBar({ s, card, onClose }: { s: StudioDict; card: Custom
 
 const sectionName = (x: CustomizeSection | "workspace") => (x === "workspace" ? CZ.workspace : CZ.sections[x]);
 
+const ICON_RENAME = <svg viewBox="0 0 14 14" aria-hidden><path d="M2.5 11.5 3 9l6.2-6.2 2 2L5 11z" /><path d="m7.9 4.1 2 2" /></svg>;
 const ICON_SAVE = <svg viewBox="0 0 14 14" aria-hidden><path d="M2.5 2.5h7l2 2v7h-9z" /><path d="M4.5 2.5v3h4v-3M4.5 11.5v-3h5v3" /></svg>;
 
 /**
@@ -248,6 +252,7 @@ function WorkspaceBar({ s }: { s: StudioDict }) {
   const ctx = useContextMenu();
   const file = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState(false);
+  const [naming, setNaming] = useState(false);
   const all = [...BUILT_IN, ...ws.own];
   const active = all.find((w) => w.id === ws.active);
   const nameOf = (w: Workspace) => (w.builtIn ? s.wsNames[w.id] ?? w.name : w.name);
@@ -273,22 +278,40 @@ function WorkspaceBar({ s }: { s: StudioDict }) {
     { kind: "sep" },
     { label: s.layExport, onClick: toFile },
     { label: s.layImport, onClick: () => file.current?.click() },
-    ...(active && !active.builtIn ? [{ kind: "sep" as const }, { label: `${s.wsDelete}…`, onClick: () => void remove() }] : []),
+    ...(active && !active.builtIn ? [{ kind: "sep" as const }, { label: CZ.wsRename, onClick: () => setNaming(true) }, { label: `${s.wsDelete}…`, onClick: () => void remove() }] : []),
   ]);
-  const group = (label: string, list: Workspace[]) => list.length > 0 && (
-    <optgroup label={label}>{list.map((w) => <option key={w.id} value={w.id}>{nameOf(w)}</option>)}</optgroup>
+  const group = (label: string, list: Workspace[], sub?: boolean) => list.length > 0 && (
+    <optgroup label={label} data-sub={sub || undefined}>{list.map((w) => <option key={w.id} value={w.id}>{nameOf(w)}{w.builtIn && <small className="ws-tag">{CZ.wsBuiltIn}</small>}</option>)}</optgroup>
   );
   return (
     <div className="cz-wsbar" data-setting="workspace" title={CZ.wsIntro}>
-      <Select value={ws.active} className="cz-wssel" onChange={(e) => {
+      {naming && active && !active.builtIn ? (
+        <input
+          className="cz-wsname"
+          autoFocus
+          defaultValue={active.name}
+          maxLength={60}
+          aria-label={CZ.wsRename}
+          spellCheck={false}
+          data-noemoji
+          onFocus={(e) => e.currentTarget.select()}
+          onBlur={(e) => { renameWorkspace(active.id, e.currentTarget.value); setNaming(false); }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Escape") e.currentTarget.value = active.name;
+            if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+          }}
+        />
+      ) : <Select value={ws.active} className="cz-wssel" onChange={(e) => {
         const w = all.find((x) => x.id === e.target.value);
         if (w) applyWorkspace(w, host?.applyStudio);
       }}>
         {group(CZ.wsYours, ws.own)}
-        {group("OhMyDAW", BUILT_IN.filter((w) => !w.like))}
-        {group(CZ.wsLike, BUILT_IN.filter((w) => w.like))}
-      </Select>
+        {group(CZ.wsBuiltIn, BUILT_IN.filter((w) => !w.like))}
+        {group(CZ.wsLike, BUILT_IN.filter((w) => w.like), true)}
+      </Select>}
       <span className="cz-wsbtns">
+        {active && !active.builtIn && <button className="b" data-ws-rename title={CZ.wsRename} aria-label={CZ.wsRename} onClick={() => setNaming(true)}>{ICON_RENAME}</button>}
         <button className="b" data-ws-save title={`${s.wsSaveAs}…`} aria-label={`${s.wsSaveAs}…`} onClick={() => void saveAs()}>{ICON_SAVE}</button>
         <button className="b" data-ws-more title={CZ.wsMore} aria-label={CZ.wsMore} onClick={more}>⋯</button>
       </span>

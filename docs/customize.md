@@ -26,8 +26,11 @@ is om te customizen".
 
 - **Eén ding: de workspace** (23-12-2026, Jasper: "die layout kan toch gewoon weg? Fijn als we gewoon 1 ding hebben"): de knop en
   het kaartje Layout zijn weg. De keuzelijst heeft drie groepen: Yours, OhMyDAW (Default, Voice-over) en Like your DAW
-  (`dawWorkspaces` in workspace.ts: panelen, sporen, mixer en thema van die DAW, uit `TRACK_PRESETS`; `Workspace.like`). Het
-  View-menu toont die laatste alleen als ze gekozen zijn. Naast de lijst bewaren en ⋯ (Reset to, gedeelde bekijken, delen,
+  (`dawWorkspaces` in workspace.ts: panelen, sporen, mixer en thema van die DAW, uit `TRACK_PRESETS`; `Workspace.like`).
+  Ingebouwd en eigen staan apart (Your workspaces boven, Built in, een lijn ertussen, Like your DAW als submenu:
+  `<optgroup data-sub>` in Select.tsx); de gekozen ingebouwde draagt "Built in".
+  Hernoemen: het potlood naast de lijst, typen in het veld zelf (`renameWorkspace`). De balk sleep je vanaf elke lege plek.
+  Het View-menu toont die laatste alleen als ze gekozen zijn. Naast de lijst bewaren en ⋯ (Reset to, gedeelde bekijken, delen,
   exporteren, importeren, weggooien). **Eigen workspaces bewaren vanzelf** (Jasper, 23-12-2026): `keepActiveWorkspace` legt je
   stand vast vlak voor je wisselt (niet tijdens Try); Reset to gaat terug naar hoe je hem opende. `Workspace.updatedAt`: bij
   samenvoegen over computers wint de nieuwste.
